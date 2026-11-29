@@ -31,7 +31,8 @@ import { StateMessageComponent } from '../../shared/state-message/state-message.
   ],
 })
 export class LeaderboardComponent {
-  protected readonly entries = rxResource({ stream: () => inject(ApiService).getLeaderboard() });
+  private readonly api = inject(ApiService);
+  protected readonly entries = rxResource({ stream: () => this.api.getLeaderboard() });
   protected readonly me = inject(AuthService).username;
   protected readonly icons = { error: LucideServerCrash };
 }

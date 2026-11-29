@@ -26,7 +26,8 @@ import { StatTileComponent } from './components/stat-tile.component';
   imports: [LucideRefreshCw, LucideUser, SpinnerComponent, StateMessageComponent, StatTileComponent],
 })
 export class StatsPageComponent {
-  protected readonly stats = rxResource({ stream: () => inject(ApiService).getMyStats() });
+  private readonly api = inject(ApiService);
+  protected readonly stats = rxResource({ stream: () => this.api.getMyStats() });
   protected readonly icons = { error: LucideServerCrash };
 
   /** Share of rounds won; every finished game ends with exactly one lost round. */
