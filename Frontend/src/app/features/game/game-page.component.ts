@@ -60,7 +60,7 @@ export class GamePageComponent implements OnInit {
       .pipe(takeUntilDestroyed()),
     { initialValue: { matches: false, breakpoints: {} } },
   );
-  private readonly keypadPreference = signal(safeStorage.get(KEYPAD_STORAGE_KEY) === 'true');
+  private readonly keypadPreference = signal(safeStorage.get(KEYPAD_STORAGE_KEY) !== 'false');
   protected readonly canToggleKeypad = computed(() => !this.isSmallScreen().matches);
   protected readonly keypadVisible = computed(() => this.isSmallScreen().matches || this.keypadPreference());
   protected readonly inputLocked = computed(() => !this.game.isActive() || this.session.busy());
