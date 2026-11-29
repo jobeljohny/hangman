@@ -21,7 +21,6 @@
     "@angular/platform-browser-dynamic": "^16.1.2",
     "@angular/router": "^16.1.2",
     "firebase": "^13.4.0",
-    "party-js": "^2.1.2",
     "rxjs": "~7.4.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.13.1"

@@ -1,6 +1,6 @@
 import { Component, Inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import party from 'party-js';
+// import party from 'party-js'; // confetti disabled for now
 import { Result } from 'src/app/enums/config';
 import { AuthDialogService } from 'src/app/services/auth-dialog.service';
 import { AuthService } from 'src/app/services/auth.service';
@@ -40,14 +40,15 @@ export class ResultModalComponent {
     this.movie = data.name;
     this.Status = data.isWin;
     this.isGuestRun = data.isGuestRun;
-    if (this.Status)
-      setTimeout(
-        () =>
-          party.confetti(document.getElementById('dbody')!, {
-            count: party.variation.range(20, 100),
-          }),
-        500,
-      );
+    // Confetti disabled for now (party-js removed).
+    // if (this.Status)
+    //   setTimeout(
+    //     () =>
+    //       party.confetti(document.getElementById('dbody')!, {
+    //         count: party.variation.range(20, 100),
+    //       }),
+    //     500,
+    //   );
   }
 
   get isDarkMode() {
