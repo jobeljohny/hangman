@@ -1,0 +1,209 @@
+// Small shared primitives used across features (buttons, cards, page shell).
+
+.page {
+  width: 100%;
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4) var(--space-7);
+}
+
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: clamp(2rem, 5vw, 2.8rem);
+  margin-bottom: var(--space-5);
+
+  svg {
+    width: 1.1em;
+    height: 1.1em;
+    color: var(--accent);
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+  white-space: nowrap;
+  background: var(--surface-raised);
+  color: var(--text);
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast),
+    border-color var(--duration-fast),
+    opacity var(--duration-fast);
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(0);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &--primary {
+    background: var(--accent);
+    color: var(--on-accent);
+
+    &:hover:not(:disabled) {
+      background: var(--accent-strong);
+    }
+  }
+
+  &--secondary {
+    border-color: var(--border-strong);
+    background: transparent;
+
+    &:hover:not(:disabled) {
+      background: var(--surface-raised);
+    }
+  }
+
+  &--ghost {
+    background: transparent;
+    color: var(--text-muted);
+
+    &:hover:not(:disabled) {
+      color: var(--text);
+      background: var(--surface-raised);
+    }
+  }
+
+  &--danger {
+    border-color: var(--danger);
+    background: transparent;
+    color: var(--danger);
+
+    &:hover:not(:disabled) {
+      background: var(--danger);
+      color: #fff;
+    }
+  }
+
+  &--block {
+    width: 100%;
+  }
+
+  &--sm {
+    min-height: 36px;
+    padding: 0 var(--space-4);
+    font-size: 0.85rem;
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+
+  &__label {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  &__input {
+    width: 100%;
+    min-height: 46px;
+    padding: 0 var(--space-4);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    color: var(--text);
+
+    &::placeholder {
+      color: var(--text-faint);
+    }
+
+    &:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    &.ng-invalid.ng-touched {
+      border-color: var(--danger);
+    }
+  }
+
+  &__hint {
+    min-height: 1.2em;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+
+    &--error {
+      color: var(--danger);
+    }
+
+    &--ok {
+      color: var(--success);
+    }
+  }
+}
+
+// ---- dialogs (CDK overlay) -------------------------------------------------
+.app-dialog-backdrop {
+  background: var(--overlay);
+  backdrop-filter: blur(6px);
+}
+
+.app-dialog-panel {
+  width: min(92vw, 440px);
+  max-height: 92vh;
+  overflow: auto;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.7);
+  animation: dialog-in var(--duration) var(--ease-out);
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+}
+
+// ---- states ----------------------------------------------------------------
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-7) var(--space-4);
+  text-align: center;
+  color: var(--text-muted);
+
+  > svg {
+    width: 44px;
+    height: 44px;
+    color: var(--text-faint);
+  }
+}

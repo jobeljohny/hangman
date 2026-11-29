@@ -1,0 +1,50 @@
+@use 'breakpoints' as bp;
+
+.center {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-7) 0;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+
+  h1 {
+    font-size: clamp(2rem, 6vw, 3rem);
+    word-break: break-all;
+  }
+
+  p {
+    color: var(--text-muted);
+  }
+}
+
+.avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+
+  svg {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+
+  @include bp.up(md) {
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-4);
+  }
+}

@@ -1,0 +1,26 @@
+<section class="hero">
+  <p class="eyebrow">The movie guessing game</p>
+  <h1>Guess the film.<br /><span>Beat the gallows.</span></h1>
+  <p class="lead">
+    One title per round, sixty seconds on the clock, six lives to spend. How far can you get?
+  </p>
+  <a class="btn btn--primary play" routerLink="/game"><svg lucidePlay></svg> Start game</a>
+</section>
+
+<nav class="links" aria-label="More">
+  @for (link of links; track link.label) {
+    @if (link.route) {
+      <a class="link card" [routerLink]="link.route">
+        <svg [lucideIcon]="link.icon"></svg>
+        <span class="text"><strong>{{ link.label }}</strong><small>{{ link.description }}</small></span>
+      </a>
+    } @else {
+      <a class="link card" [href]="link.href" target="_blank" rel="noopener noreferrer">
+        <svg [lucideIcon]="link.icon"></svg>
+        <span class="text"><strong>{{ link.label }}</strong><small>{{ link.description }}</small></span>
+      </a>
+    }
+  }
+</nav>
+
+<div class="tip"><app-tip-card /></div>

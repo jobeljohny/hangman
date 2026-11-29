@@ -1,14 +1,21 @@
 import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { HeaderComponent } from './components/header/header.component';
-import { AuthDialogService } from './services/auth-dialog.service';
-import { AuthService } from './services/auth.service';
+import { AuthService } from './core/services/auth.service';
+import { AuthDialogService } from './features/auth/auth-dialog.service';
+import { HeaderComponent } from './layout/header/header.component';
+import { ToastContainerComponent } from './shared/toast-container/toast-container.component';
 
 @Component({
   selector: 'app-root',
-  templateUrl: './app.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HeaderComponent, RouterOutlet],
+  imports: [HeaderComponent, RouterOutlet, ToastContainerComponent],
+  template: `
+    <app-header />
+    <main>
+      <router-outlet />
+    </main>
+    <app-toast-container />
+  `,
 })
 export class AppComponent {
   constructor() {

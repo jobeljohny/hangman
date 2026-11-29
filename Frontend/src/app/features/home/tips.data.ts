@@ -1,0 +1,17 @@
+export const TIPS: readonly string[] = [
+  'Use process of elimination to narrow down your guesses.',
+  "Guessing 'Shrek' for every movie won't work, but it's worth a shot.",
+  "Don't stress if you can't solve it. Even Leonardo DiCaprio didn't win an Oscar on his first try.",
+  'Sign in to save your stats and ascend the leaderboard 🏆',
+  'Keep practicing to improve your guessing skills.',
+  'Take your time, but keep an eye on the timer ⏰ for an added challenge.',
+  '⚠️ Warning: excessive movie trivia knowledge acquired from this game may make you the designated film buff of your friend group.',
+  'Found a bug? Report it on the About page and we will squish it, gently.',
+  "Feeling lucky? Try guessing 'The Hangover' - it's a great excuse for any incorrect answer.",
+  'When in doubt, close your eyes, spin around three times and tap the keyboard. You never know.',
+  "Fun fact 💡: the true purpose of this game is to make you appreciate how weird movie titles can be.",
+  "Don't stress if you're on a losing streak. You'll still do better than the weather forecast.",
+  "Feeling adventurous? Try guessing a title backwards. It won't help, but it'll confuse your friends.",
+  'In case of frustration 😤, take a deep breath and repeat: "It\'s just a game".',
+  "Feeling like a rebel? Guess 'Fight Club' and break the first and second rules at once.",
+];

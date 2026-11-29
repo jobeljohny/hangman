@@ -1,0 +1,45 @@
+<section class="game">
+  <app-game-hud />
+
+  <div class="stage card">
+    @if (game.hasDigit()) {
+      <span class="digits-badge" title="This title contains digits">
+        <svg lucideBinary></svg>
+        Digits
+      </span>
+    }
+
+    <app-word-display class="word" [template]="game.template()" [flash]="flash()" />
+
+    <div class="gallows">
+      <app-hangman-figure [wrong]="game.wrongCount()" [max]="game.maxLives()" />
+      <div class="misses" aria-label="Wrong guesses">
+        @for (key of game.wrongKeys(); track key) {
+          <span class="miss">{{ key }}</span>
+        } @empty {
+          <span class="misses__empty">No misses yet</span>
+        }
+      </div>
+    </div>
+  </div>
+
+  <app-guess-feedback [feedback]="feedback()" />
+
+  @if (keypadVisible()) {
+    <app-keypad
+      [showDigits]="game.hasDigit()"
+      [correctKeys]="game.correctKeys()"
+      [wrongKeys]="game.wrongKeys()"
+      [pendingKeys]="game.pendingKeys()"
+      [disabled]="inputLocked()"
+      (keyPress)="press($event)"
+    />
+  }
+
+  @if (canToggleKeypad()) {
+    <button type="button" class="btn btn--ghost btn--sm toggle" (click)="toggleKeypad()" [attr.aria-pressed]="keypadVisible()">
+      <svg lucideKeyboard></svg>
+      {{ keypadVisible() ? 'Hide' : 'Show' }} on-screen keyboard
+    </button>
+  }
+</section>

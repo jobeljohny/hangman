@@ -1,0 +1,105 @@
+@use 'breakpoints' as bp;
+
+.center {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-7) 0;
+}
+
+.table-card {
+  overflow: hidden;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: var(--space-3) var(--space-3);
+  text-align: left;
+  white-space: nowrap;
+
+  @include bp.up(md) {
+    padding: var(--space-3) var(--space-4);
+  }
+}
+
+thead th {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: var(--surface-sunken);
+
+  svg {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    margin-right: 6px;
+    vertical-align: -2px;
+    color: var(--accent);
+  }
+}
+
+tbody tr {
+  border-top: 1px solid var(--border);
+  transition: background-color var(--duration-fast);
+
+  &:hover {
+    background: var(--surface-raised);
+  }
+
+  &.me {
+    background: var(--accent-soft);
+  }
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank {
+  width: 3.2rem;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  color: var(--text-muted);
+}
+
+[data-podium='1'] .rank { color: #f5c542; }
+[data-podium='2'] .rank { color: #c4c9d1; }
+[data-podium='3'] .rank { color: #d08a52; }
+
+.player {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.you {
+  margin-left: var(--space-2);
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.score {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  color: var(--accent);
+}
+
+// Secondary columns only fit on wider screens.
+.extra {
+  @include bp.down(md) {
+    display: none;
+  }
+}

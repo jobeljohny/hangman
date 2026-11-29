@@ -1,18 +1,16 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { AppComponent } from './app.component';
-import { AuthService } from './services/auth.service';
 
 describe('AppComponent', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [AppComponent],
-      providers: [provideRouter([]), { provide: AuthService, useValue: { needsUsername: () => false } }],
-    }).compileComponents();
-  });
-
-  it('should create the app', () => {
+  it('renders the header, outlet and toast container', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient()] });
     const fixture = TestBed.createComponent(AppComponent);
-    expect(fixture.componentInstance).toBeTruthy();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('app-header')).toBeTruthy();
+    expect(el.querySelector('router-outlet')).toBeTruthy();
+    expect(el.querySelector('app-toast-container')).toBeTruthy();
   });
 });

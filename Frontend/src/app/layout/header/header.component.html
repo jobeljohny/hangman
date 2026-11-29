@@ -1,0 +1,69 @@
+<header class="header">
+  <div class="bar">
+    <a class="brand" routerLink="/" aria-label="Hangman home" (click)="menuOpen.set(false)">
+      <app-logo />
+    </a>
+
+    <nav class="nav" aria-label="Main">
+      @for (item of items(); track item.route) {
+        <a class="nav-link" [routerLink]="item.route" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!item.exact }">
+          <svg [lucideIcon]="item.icon"></svg>
+          {{ item.label }}
+        </a>
+      }
+    </nav>
+
+    <div class="actions">
+      <button type="button" class="icon-btn" (click)="themeService.toggle()" [attr.aria-label]="themeService.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'">
+        @if (themeService.theme() === 'dark') {
+          <svg lucideSun></svg>
+        } @else {
+          <svg lucideMoon></svg>
+        }
+      </button>
+
+      <div class="auth">
+        @if (isSignedIn()) {
+          @if (username()) {
+            <span class="user"><svg lucideUser></svg>{{ username() }}</span>
+          } @else {
+            <button type="button" class="btn btn--secondary btn--sm" (click)="chooseUsername()">Choose username</button>
+          }
+          <button type="button" class="btn btn--ghost btn--sm" (click)="signOut()">Log out</button>
+        } @else {
+          <button type="button" class="btn btn--primary btn--sm" (click)="signIn()">Sign in</button>
+        }
+      </div>
+
+      <button type="button" class="icon-btn menu-btn" (click)="menuOpen.set(!menuOpen())" [attr.aria-expanded]="menuOpen()" aria-controls="mobile-menu" aria-label="Menu">
+        @if (menuOpen()) {
+          <svg lucideX></svg>
+        } @else {
+          <svg lucideMenu></svg>
+        }
+      </button>
+    </div>
+  </div>
+
+  @if (menuOpen()) {
+    <nav id="mobile-menu" class="mobile-menu" aria-label="Mobile">
+      @for (item of items(); track item.route) {
+        <a class="nav-link" [routerLink]="item.route" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!item.exact }" (click)="menuOpen.set(false)">
+          <svg [lucideIcon]="item.icon"></svg>
+          {{ item.label }}
+        </a>
+      }
+      <hr />
+      @if (isSignedIn()) {
+        @if (username()) {
+          <span class="nav-link user"><svg lucideUser></svg>{{ username() }}</span>
+        } @else {
+          <button type="button" class="nav-link" (click)="chooseUsername()"><svg lucideUser></svg>Choose username</button>
+        }
+        <button type="button" class="nav-link" (click)="signOut()"><svg lucideLogOut></svg>Log out</button>
+      } @else {
+        <button type="button" class="nav-link" (click)="signIn()"><svg lucideLogIn></svg>Sign in</button>
+      }
+    </nav>
+  }
+</header>

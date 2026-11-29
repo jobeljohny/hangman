@@ -1,0 +1,37 @@
+:host {
+  display: block;
+  width: 100%;
+  max-width: 220px;
+}
+
+svg {
+  width: 100%;
+  height: auto;
+}
+
+.gallows {
+  stroke: var(--text-faint);
+}
+
+.body {
+  stroke: var(--text);
+}
+
+.part {
+  opacity: 0;
+  transform: scale(0.6);
+  transform-box: fill-box;
+  transform-origin: top center;
+  transition:
+    opacity 0.3s ease,
+    transform 0.4s var(--ease-out);
+
+  &.on {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+:host(.dead) .body {
+  stroke: var(--danger);
+}

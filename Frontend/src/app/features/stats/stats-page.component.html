@@ -1,0 +1,27 @@
+<div class="page">
+  @if (stats.isLoading()) {
+    <div class="center"><app-spinner /></div>
+  } @else if (stats.error()) {
+    <app-state-message [icon]="icons.error" message="We couldn't load your stats.">
+      <button type="button" class="btn btn--secondary btn--sm" (click)="stats.reload()">
+        <svg lucideRefreshCw></svg> Try again
+      </button>
+    </app-state-message>
+  } @else if (stats.value(); as data) {
+    <header class="profile">
+      <div class="avatar"><svg lucideUser></svg></div>
+      <div>
+        <h1>{{ data.statistics.username }}</h1>
+        @if (data.statistics.firstName || data.statistics.lastName) {
+          <p>{{ data.statistics.firstName }} {{ data.statistics.lastName }}</p>
+        }
+      </div>
+    </header>
+
+    <div class="grid">
+      @for (tile of tiles(); track tile.label) {
+        <app-stat-tile [icon]="tile.icon" [label]="tile.label" [value]="tile.value" [suffix]="tile.suffix" />
+      }
+    </div>
+  }
+</div>

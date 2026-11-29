@@ -38,7 +38,7 @@
 
 | Layer    | Tech                                                        | Where       |
 | -------- | ----------------------------------------------------------- | ----------- |
-| Frontend | Angular 22 (standalone, signals, zoneless) + Angular Material                               | `Frontend/` |
+| Frontend | Angular 22 (standalone, signals, zoneless) + CDK (dialogs, layout)                              | `Frontend/` |
 | Auth     | Firebase Authentication (email/password + Google)           | Firebase    |
 | API      | Cloudflare Worker (Hono, TypeScript)                        | `worker/`   |
 | Database | Cloudflare D1 (SQLite): users, stats, sessions, ~12k movies | `worker/migrations/` |
@@ -74,3 +74,18 @@ Fill in the Firebase web config in `Frontend/src/environments/environment*.ts` a
 - The movie list is deliberately **not** in the repo (`worker/seed-sql/` and `scripts/data/` are
   gitignored) so the answers can't be read from GitHub. Keep a private backup of
   `scripts/data/legacy-movies.txt`; without it the seeder falls back to Wikidata only.
+
+## Frontend structure
+
+```
+Frontend/src/app
+├── core/        singletons: API/auth/theme/toast services, interceptors, guards, models, config
+├── shared/      reusable UI: logo, spinner, toast container, state message
+├── layout/      app shell (header / navigation)
+└── features/    one folder per screen, lazy-loaded
+    ├── auth/        login + username dialogs, validators
+    ├── game/        page, data-access (state, session, timer) and presentational components
+    ├── home/  leaderboard/  stats/  instructions/  admin/
+```
+
+Styling is driven by CSS custom properties in `src/styles/_tokens.scss` (dark and light themes).

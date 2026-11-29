@@ -1,0 +1,36 @@
+<div class="dialog">
+  <app-logo class="logo" />
+  <h2>Choose your username</h2>
+  <p class="hint">
+    Signed in as <b>{{ email() }}</b>. Your username appears on the leaderboard instead of your email.
+  </p>
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="field">
+      <label class="field__label" for="username">Username</label>
+      <input id="username" class="field__input" formControlName="username" placeholder="movie_buff" autocomplete="username" />
+      <app-username-hint [control]="form.controls.username" [submitted]="submitted()" />
+    </div>
+
+    <div class="names">
+      <div class="field">
+        <label class="field__label" for="firstName">First name</label>
+        <input id="firstName" class="field__input" formControlName="firstName" autocomplete="given-name" />
+        <p class="field__hint field__hint--error">{{ firstNameMissing() ? 'Name is required' : '' }}</p>
+      </div>
+      <div class="field">
+        <label class="field__label" for="lastName">Last name <span class="optional">(optional)</span></label>
+        <input id="lastName" class="field__input" formControlName="lastName" autocomplete="family-name" />
+        <p class="field__hint"></p>
+      </div>
+    </div>
+
+    @if (busy()) {
+      <div class="busy"><app-spinner [size]="32" /></div>
+    } @else {
+      <button type="submit" class="btn btn--primary btn--block" [disabled]="checking()">Save and continue</button>
+    }
+  </form>
+
+  <button type="button" class="btn btn--ghost btn--sm" (click)="signOut()">Sign out instead</button>
+</div>

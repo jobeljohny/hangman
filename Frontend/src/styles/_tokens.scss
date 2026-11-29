@@ -1,0 +1,88 @@
+// Design tokens. Components only ever read these custom properties, so a theme
+// is just a different set of values.
+:root {
+  --font-display: 'Bebas Neue', 'Impact', sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  --header-height: 64px;
+  --content-width: 1080px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration: 280ms;
+
+  color-scheme: dark;
+}
+
+// Dark is the default; `data-theme` (set by ThemeService) overrides it.
+:root,
+:root[data-theme='dark'] {
+  --bg: #0d0d10;
+  --bg-glow: rgba(236, 131, 0, 0.14);
+  --surface: #17171c;
+  --surface-raised: #1f1f26;
+  --surface-sunken: #121216;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+
+  --text: #f5f2ec;
+  --text-muted: #a29e96;
+  --text-faint: #6f6c66;
+
+  --accent: #f29216;
+  --accent-strong: #ffa940;
+  --accent-soft: rgba(242, 146, 22, 0.14);
+  --on-accent: #1a1000;
+
+  --success: #3ecf8e;
+  --success-soft: rgba(62, 207, 142, 0.16);
+  --danger: #ff5c5c;
+  --danger-soft: rgba(255, 92, 92, 0.15);
+  --info: #5aa9ff;
+
+  --shadow-card: 0 10px 30px -12px rgba(0, 0, 0, 0.6);
+  --overlay: rgba(6, 6, 8, 0.7);
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --bg: #fbf6ee;
+  --bg-glow: rgba(236, 131, 0, 0.16);
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f3ece0;
+  --border: rgba(40, 25, 0, 0.1);
+  --border-strong: rgba(40, 25, 0, 0.22);
+
+  --text: #1d1a15;
+  --text-muted: #6a6358;
+  --text-faint: #9a9284;
+
+  --accent: #d46f00;
+  --accent-strong: #b85f00;
+  --accent-soft: rgba(212, 111, 0, 0.12);
+  --on-accent: #ffffff;
+
+  --success: #11925a;
+  --success-soft: rgba(17, 146, 90, 0.13);
+  --danger: #d6342f;
+  --danger-soft: rgba(214, 52, 47, 0.12);
+  --info: #1f6fd1;
+
+  --shadow-card: 0 10px 30px -14px rgba(60, 35, 0, 0.25);
+  --overlay: rgba(40, 25, 0, 0.45);
+  color-scheme: light;
+}

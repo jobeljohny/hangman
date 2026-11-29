@@ -1,0 +1,69 @@
+:host {
+  display: block;
+}
+
+.stats {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+
+  &--end {
+    align-items: flex-end;
+  }
+}
+
+.label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.value {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock {
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+
+  &.low {
+    color: var(--danger);
+    animation: pulse 1s ease-in-out infinite;
+  }
+}
+
+.track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+}
+
+.fill {
+  height: 100%;
+  border-radius: inherit;
+  transition:
+    width 1s linear,
+    background-color 1s linear;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}

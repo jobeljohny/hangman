@@ -1,0 +1,56 @@
+import { LucideDynamicIcon, LucideIcon } from '@lucide/angular';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+
+@Component({
+  selector: 'app-stat-tile',
+  imports: [LucideDynamicIcon],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <svg [lucideIcon]="icon()"></svg>
+    <span class="value">{{ value() }}{{ suffix() }}</span>
+    <span class="label">{{ label() }}</span>
+  `,
+  styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      padding: var(--space-4);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+      transition: transform var(--duration) var(--ease-out), border-color var(--duration);
+
+      &:hover {
+        transform: translateY(-3px);
+        border-color: var(--accent);
+      }
+    }
+    svg {
+      width: 22px;
+      height: 22px;
+      margin-bottom: var(--space-2);
+      color: var(--accent);
+    }
+    .value {
+      font-family: var(--font-display);
+      font-size: 2.4rem;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .label {
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+  `,
+})
+export class StatTileComponent {
+  readonly icon = input.required<LucideIcon>();
+  readonly label = input.required<string>();
+  readonly value = input.required<number>();
+  readonly suffix = input('');
+}

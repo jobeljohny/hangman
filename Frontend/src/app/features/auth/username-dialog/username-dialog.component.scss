@@ -1,0 +1,49 @@
+@use 'breakpoints' as bp;
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-5);
+  text-align: center;
+}
+
+h2 {
+  font-size: 1.9rem;
+}
+
+.hint {
+  max-width: 38ch;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  word-break: break-word;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  margin-top: var(--space-2);
+  text-align: left;
+}
+
+.names {
+  display: grid;
+  gap: var(--space-3);
+
+  @include bp.up(sm) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.optional {
+  color: var(--text-faint);
+}
+
+.busy {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
