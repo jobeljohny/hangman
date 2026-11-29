@@ -2,17 +2,94 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <title>Hangman</title>
+  <title>Hangman Online – Free Movie Guessing Game</title>
   <base href="/">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Guess the movie title before the gallows is complete. Race the clock and climb the leaderboard.">
-  <meta name="theme-color" content="#0d0d10">
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Play Hangman online for free. Guess the hidden movie title letter by letter in 60 seconds with six lives, chain rounds for bonus points and climb the global leaderboard.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="application-name" content="Hangman Online">
+  <meta name="apple-mobile-web-app-title" content="Hangman">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0d0d10" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fbf6ee" media="(prefers-color-scheme: light)">
+  <meta name="format-detection" content="telephone=no">
+
+  <!-- Before first paint: apply the saved / system theme so light-mode users never see a dark flash. -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('theme');
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <!-- Open Graph / Twitter (title, description and url are updated per route) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Hangman Online">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Hangman Online – Free Movie Guessing Game">
+  <meta property="og:description" content="Play Hangman online for free. Guess the hidden movie title letter by letter in 60 seconds with six lives, chain rounds for bonus points and climb the global leaderboard.">
+  <meta property="og:image" content="https://hangmanonline.in/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Hangman Online – guess the movie before the gallows is complete">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Hangman Online – Free Movie Guessing Game">
+  <meta name="twitter:description" content="Play Hangman online for free. Guess the hidden movie title letter by letter in 60 seconds with six lives, chain rounds for bonus points and climb the global leaderboard.">
+  <meta name="twitter:image" content="https://hangmanonline.in/og-image.png">
+  <meta name="twitter:image:alt" content="Hangman Online – guess the movie before the gallows is complete">
+
+  <!-- Structured data: lets search engines understand this is a free browser game. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://hangmanonline.in/#website",
+        "url": "https://hangmanonline.in/",
+        "name": "Hangman Online",
+        "alternateName": ["Hangman", "Movie Hangman"],
+        "description": "A free online Hangman game where you guess movie titles against the clock.",
+        "inLanguage": "en"
+      },
+      {
+        "@type": ["VideoGame", "WebApplication"],
+        "@id": "https://hangmanonline.in/#game",
+        "name": "Hangman Online",
+        "url": "https://hangmanonline.in/",
+        "description": "Guess the hidden movie title letter by letter in 60 seconds with six lives. Chain rounds for bonus points and climb the global leaderboard.",
+        "image": "https://hangmanonline.in/og-image.png",
+        "genre": ["Word game", "Puzzle", "Trivia"],
+        "gamePlatform": "Web browser",
+        "playMode": "SinglePlayer",
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "isAccessibleForFree": true,
+        "inLanguage": "en",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "isPartOf": { "@id": "https://hangmanonline.in/#website" }
+      }
+    ]
+  }
+  </script>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://hangman-api.jobeljohny.workers.dev" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
   <app-root></app-root>
+  <noscript>Hangman Online needs JavaScript to play. Please enable it in your browser settings.</noscript>
 </body>
 </html>

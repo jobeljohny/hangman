@@ -25,7 +25,9 @@ const app = new Hono<AppEnv>();
 app.use(
   '/api/*',
   cors({
-    origin: (origin, c: Ctx) => ([c.env.ALLOWED_ORIGIN, 'http://localhost:4200'].includes(origin) ? origin : null),
+    // ALLOWED_ORIGIN is a comma-separated list (custom domain + legacy Firebase Hosting URL).
+    origin: (origin, c: Ctx) =>
+      [...c.env.ALLOWED_ORIGIN.split(',').map((o) => o.trim()), 'http://localhost:4200'].includes(origin) ? origin : null,
     allowHeaders: ['Authorization', 'Content-Type'],
     allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
     maxAge: 86400,

@@ -5,34 +5,60 @@ import { authGuard } from './core/guards/auth.guard';
 export const routes: Routes = [
   {
     path: '',
-    title: 'Hangman',
+    title: 'Hangman Online – Free Movie Guessing Game',
+    data: {
+      seo: {
+        description:
+          'Play Hangman online for free. Guess the hidden movie title letter by letter in 60 seconds with six lives, chain rounds for bonus points and climb the global leaderboard.',
+      },
+    },
     loadComponent: () => import('./features/home/home-page.component').then((m) => m.HomePageComponent),
   },
   {
     path: 'game',
-    title: 'Play · Hangman',
+    title: 'Play Hangman Online – Guess the Movie',
+    data: {
+      seo: {
+        description:
+          'Start a game of movie Hangman: a random film title, 60 seconds and six lives. No sign-up needed to play.',
+      },
+    },
     loadComponent: () => import('./features/game/game-page.component').then((m) => m.GamePageComponent),
   },
   {
     path: 'leaderboard',
-    title: 'Leaderboard · Hangman',
+    title: 'Leaderboard – Top Hangman Players | Hangman Online',
+    data: {
+      seo: {
+        description:
+          'The global Hangman Online leaderboard: top players ranked by highscore, rounds won and best streak. Sign in to save your runs and climb the ranks.',
+      },
+    },
     loadComponent: () => import('./features/leaderboard/leaderboard.component').then((m) => m.LeaderboardComponent),
   },
   {
     path: 'stats',
-    title: 'Your stats · Hangman',
+    title: 'Your Stats | Hangman Online',
+    data: { seo: { noindex: true } },
     canActivate: [authGuard],
     loadComponent: () => import('./features/stats/stats-page.component').then((m) => m.StatsPageComponent),
   },
   {
     path: 'instructions',
-    title: 'How to play · Hangman',
+    title: 'How to Play Hangman – Rules & Scoring | Hangman Online',
+    data: {
+      seo: {
+        description:
+          'Learn how to play movie Hangman: guess letters, keep your six lives, beat the 60-second clock and chain rounds for a higher score.',
+      },
+    },
     loadComponent: () =>
       import('./features/instructions/instructions-page.component').then((m) => m.InstructionsPageComponent),
   },
   {
     path: 'admin',
-    title: 'Admin · Hangman',
+    title: 'Admin | Hangman Online',
+    data: { seo: { noindex: true } },
     canActivate: [authGuard, adminGuard],
     loadComponent: () => import('./features/admin/admin-page.component').then((m) => m.AdminPageComponent),
   },

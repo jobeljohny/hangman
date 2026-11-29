@@ -6,7 +6,8 @@ import {
   LucideRefreshCw,
   LucideServerCrash,
 } from '@lucide/angular';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, PLATFORM_ID, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -24,13 +25,18 @@ import { StateMessageComponent } from '../../shared/state-message/state-message.
     LucideFlame,
     LucideGamepad2,
     LucideRefreshCw,
-      SpinnerComponent,
+    SpinnerComponent,
     StateMessageComponent,
   ],
 })
 export class LeaderboardComponent {
   private readonly api = inject(ApiService);
-  protected readonly entries = rxResource({ stream: () => this.api.getLeaderboard() });
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  // Live data only: the prerendered page ships the heading + spinner, scores load in the browser.
+  protected readonly entries = rxResource({
+    params: () => (this.isBrowser ? true : undefined),
+    stream: () => this.api.getLeaderboard(),
+  });
   protected readonly me = inject(AuthService).username;
   protected readonly icons = { error: LucideServerCrash };
 }

@@ -6,7 +6,7 @@ import {
   LucideIcon,
   LucidePlay,
 } from '@lucide/angular';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { interval } from 'rxjs';
@@ -72,8 +72,12 @@ export class HomePageComponent {
   });
 
   constructor() {
-    interval(STEP_MS)
-      .pipe(takeUntilDestroyed(inject(DestroyRef)))
-      .subscribe(() => this.tick.update((n) => n + 1));
+    const destroyRef = inject(DestroyRef);
+    // Browser only: the prerendered page ships the first frame, the animation starts after hydration.
+    afterNextRender(() =>
+      interval(STEP_MS)
+        .pipe(takeUntilDestroyed(destroyRef))
+        .subscribe(() => this.tick.update((n) => n + 1)),
+    );
   }
 }

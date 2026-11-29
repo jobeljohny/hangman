@@ -1,5 +1,5 @@
 import { LucideLightbulb } from '@lucide/angular';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
 import { TIPS } from '../tips.data';
@@ -47,12 +47,17 @@ import { TIPS } from '../tips.data';
   `,
 })
 export class TipCardComponent {
-  private readonly index = signal(Math.floor(Math.random() * TIPS.length));
+  // Prerendered HTML always shows the first tip; the browser jumps to a random one after hydration.
+  private readonly index = signal(0);
   protected readonly tip = computed(() => TIPS[this.index()]);
 
   constructor() {
-    interval(7000)
-      .pipe(takeUntilDestroyed(inject(DestroyRef)))
-      .subscribe(() => this.index.update((i) => (i + 1) % TIPS.length));
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      this.index.set(Math.floor(Math.random() * TIPS.length));
+      interval(7000)
+        .pipe(takeUntilDestroyed(destroyRef))
+        .subscribe(() => this.index.update((i) => (i + 1) % TIPS.length));
+    });
   }
 }

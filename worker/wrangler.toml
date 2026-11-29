@@ -6,7 +6,8 @@ compatibility_flags = ["nodejs_compat"]
 # Public, non-secret configuration.
 [vars]
 FIREBASE_PROJECT_ID = "hangmanblitz"
-ALLOWED_ORIGIN = "https://hangmanblitz.web.app"
+# Comma-separated list of frontend origins allowed to call the API.
+ALLOWED_ORIGIN = "https://hangmanonline.in,https://www.hangmanonline.in,https://hangmanblitz.web.app"
 
 # Create with:  npx wrangler d1 create hangman-db
 # then paste the printed database_id below.

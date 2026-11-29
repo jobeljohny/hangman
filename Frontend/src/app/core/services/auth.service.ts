@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { GoogleAuthProvider, User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+import type { User } from 'firebase/auth';
 import { Observable, filter, firstValueFrom, take } from 'rxjs';
 import { Profile } from '../models/profile.model';
 import { ApiService } from './api.service';
@@ -61,15 +62,15 @@ export class AuthService {
   );
 
   constructor() {
-    onAuthStateChanged(this.firebase.auth, (user) => void this.onAuthChange(user));
+    // Prerendering has no session to restore: render the signed-out shell and let the browser take over.
+    if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
+    void this.firebase.onAuthStateChanged((user) => void this.onAuthChange(user));
   }
 
   // ---- auth actions -------------------------------------------------------
   /** Google is the only sign-in method. First sign-in creates the Firebase account. */
   async loginWithGoogle() {
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-    await signInWithPopup(this.firebase.auth, provider);
+    await this.firebase.signInWithGoogle();
   }
 
   async completeProfile(username: string, firstName: string, lastName: string) {
@@ -89,7 +90,7 @@ export class AuthService {
   }
 
   async logout() {
-    await signOut(this.firebase.auth);
+    await this.firebase.signOut();
     this.notify.signedOut();
     const url = this.router.url;
     if (url.startsWith('/stats') || url.startsWith('/admin')) this.router.navigate(['/']);
