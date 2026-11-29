@@ -1,3 +1,4 @@
+import { LucideAward, LucideCrown, LucideFlame, LucideGamepad2, LucideListOrdered, LucideTarget, LucideTrophy, LucideUser } from '@lucide/angular';
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
@@ -10,7 +11,7 @@ import { ToasterService } from '../../services/toaster.service';
   selector: 'app-leaderboard',
   templateUrl: './leaderboard.component.html',
   styleUrl: './leaderboard.component.scss',
-  imports: [MatProgressSpinner],
+  imports: [LucideAward, LucideCrown, LucideFlame, LucideGamepad2, LucideListOrdered, LucideTarget, LucideTrophy, LucideUser, MatProgressSpinner],
 })
 export class LeaderboardComponent {
   protected readonly loading = inject(SpinnerService).visible;

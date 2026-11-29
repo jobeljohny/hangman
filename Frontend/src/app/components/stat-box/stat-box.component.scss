@@ -19,9 +19,10 @@ $border-color: rgb(79, 79, 79);
       justify-content: center;
       width: 50px;
       border-right: 1px solid $border-color;
-      img {
+      svg {
         width: 30px;
-        filter: $svg-filter;
+        height: 30px;
+        color: $theme-foreground;
       }
     }
     .title-holder {
@@ -53,8 +54,9 @@ $border-color: rgb(79, 79, 79);
       height: 40px;
       .img-holder {
         width: 40px;
-        img {
+        svg {
           width: 20px;
+          height: 20px;
         }
       }
       .title-holder {

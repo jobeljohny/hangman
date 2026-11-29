@@ -1,3 +1,4 @@
+import { LucideCircleQuestionMark, LucideGamepad2, LucideInfo } from '@lucide/angular';
 import { Component } from '@angular/core';
 import { HomeOptionComponent } from '../home-option/home-option.component';
 import { TipsSliderComponent } from '../tips-slider/tips-slider.component';
@@ -8,4 +9,10 @@ import { TipsSliderComponent } from '../tips-slider/tips-slider.component';
     styleUrl: './homepage.component.scss',
     imports: [HomeOptionComponent, TipsSliderComponent]
 })
-export class HomepageComponent {}
+export class HomepageComponent {
+  protected readonly icons = {
+    help: LucideCircleQuestionMark,
+    game: LucideGamepad2,
+    about: LucideInfo,
+  };
+}

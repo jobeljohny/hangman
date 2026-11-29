@@ -17,8 +17,10 @@
       justify-content: center;
 
       #resultImage {
-        max-width: 40%;
-        height: auto;
+        width: 96px;
+        height: 96px;
+        stroke-width: 1.5;
+        color: #ec8300;
       }
     }
     #movie-name {

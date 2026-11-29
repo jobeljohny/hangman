@@ -1,10 +1,12 @@
+import { LucideKeyboard } from '@lucide/angular';
 import { Component, output } from '@angular/core';
 
 @Component({
     selector: 'app-keyboard-toggle',
+    imports: [LucideKeyboard],
     template: `
     <div class="keyboard-toggle" (click)="toggleKeyboard()">
-      <img src="../../../assets/keyboard.svg" alt="" />
+      <svg lucideKeyboard></svg>
     </div>
   `,
     styles: [
@@ -21,10 +23,10 @@ import { Component, output } from '@angular/core';
         justify-content: center;
         bottom: 16px;
         left: 16px;
-        img {
+        svg {
           width: 30px;
-          filter: $svg-filter;
-          margin-bottom: 3px;
+          height: 30px;
+          color: $theme-foreground;
         }
         &:hover {
           cursor: pointer;

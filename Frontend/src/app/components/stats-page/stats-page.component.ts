@@ -1,3 +1,4 @@
+import { LucideAward, LucideChartNoAxesColumn, LucideCrown, LucideFlame, LucideGamepad2, LucideTarget, LucideTrophy, LucideZap } from '@lucide/angular';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
@@ -15,6 +16,16 @@ import { StatProfileComponent } from '../stat-profile/stat-profile.component';
   imports: [MatProgressSpinner, StatProfileComponent, StatBoxComponent],
 })
 export class StatsPageComponent {
+  protected readonly icons = {
+    Award: LucideAward,
+    ChartNoAxesColumn: LucideChartNoAxesColumn,
+    Crown: LucideCrown,
+    Flame: LucideFlame,
+    Gamepad2: LucideGamepad2,
+    Target: LucideTarget,
+    Trophy: LucideTrophy,
+    Zap: LucideZap,
+  };
   protected readonly loading = inject(SpinnerService).visible;
   protected readonly userStat = signal<UserStat | undefined>(undefined);
 

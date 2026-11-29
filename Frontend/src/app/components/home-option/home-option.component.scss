@@ -17,9 +17,11 @@
   text-decoration: none;
   .logo-container {
     overflow: hidden;
-    img {
+    svg {
       width: 70px;
-      filter: $svg-filter;
+      height: 70px;
+      stroke-width: 1.5;
+      color: $theme-foreground;
       transition: all 0.5s;
     }
   }
@@ -32,7 +34,7 @@
     cursor: pointer;
     transform: scale(1.02);
     .logo-container {
-      img {
+      svg {
         transform: rotateY(360deg);
       }
     }
@@ -49,8 +51,9 @@
 
     gap: 12px;
     .logo-container {
-      img {
+      svg {
         width: 32px;
+        height: 32px;
       }
     }
     .option-tile {

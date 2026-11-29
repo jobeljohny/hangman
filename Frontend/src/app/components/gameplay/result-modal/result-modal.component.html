@@ -7,11 +7,11 @@
       </p>
     }
     <div id="imageContainer">
-      <img
-        id="resultImage"
-        [src]="data.isWin ? '../../../../assets/trophy.svg' : '../../../../assets/cry.svg'"
-        alt="My Happy SVG"
-        />
+      @if (data.isWin) {
+        <svg lucideTrophy id="resultImage"></svg>
+      } @else {
+        <svg lucideFrown id="resultImage"></svg>
+      }
     </div>
 
     <p id="movie-name" class="lead">

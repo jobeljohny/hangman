@@ -3,9 +3,11 @@
   color: white;
   display: flex;
   .image-container {
-    img {
+    svg {
       width: 80px;
-      filter: $svg-filter;
+      height: 80px;
+      stroke-width: 1.5;
+      color: $theme-foreground;
     }
   }
   .name-container {
@@ -32,8 +34,9 @@
     padding: 10px 10px;
     justify-content: center;
     .image-container {
-      img {
+      svg {
         width: 50px;
+        height: 50px;
       }
     }
     .name-container {

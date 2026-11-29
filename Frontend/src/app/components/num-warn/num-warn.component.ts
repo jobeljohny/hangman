@@ -1,3 +1,4 @@
+import { LucideBinary } from '@lucide/angular';
 import { Component } from '@angular/core';
 import { MatTooltip } from '@angular/material/tooltip';
 
@@ -5,16 +6,17 @@ import { MatTooltip } from '@angular/material/tooltip';
     selector: 'app-num-warn',
     template: `
     <div matTooltip="digits present">
-      <img src="assets/nums-block.svg" alt="" />
+      <svg lucideBinary></svg>
     </div>
   `,
     styles: [
         `
       @use '../../Styles/palette' as *;
       div {
-        img {
+        svg {
           width: 30px;
-          filter: $svg-filter;
+          height: 30px;
+          color: $theme-foreground;
         }
         &:hover {
           cursor: pointer;
@@ -22,6 +24,6 @@ import { MatTooltip } from '@angular/material/tooltip';
       }
     `,
     ],
-    imports: [MatTooltip]
+    imports: [MatTooltip, LucideBinary]
 })
 export class NumWarnComponent {}

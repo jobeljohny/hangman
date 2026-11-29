@@ -1,3 +1,4 @@
+import { LucideFrown, LucideTrophy } from '@lucide/angular';
 import { Component, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Result } from '../../../enums/config';
@@ -18,6 +19,7 @@ export interface ResultModalData {
   selector: 'app-result-modal',
   templateUrl: './result-modal.component.html',
   styleUrl: './result-modal.component.scss',
+  imports: [LucideFrown, LucideTrophy],
 })
 export class ResultModalComponent {
   private readonly authDialogs = inject(AuthDialogService);

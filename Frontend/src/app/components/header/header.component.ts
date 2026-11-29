@@ -1,3 +1,4 @@
+import { LucideChartNoAxesColumn, LucideHouse, LucideMenu, LucideShieldUser, LucideTrophy, LucideUser } from '@lucide/angular';
 import { Component, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { RouterLink, RouterLinkActive } from '@angular/router';
@@ -9,7 +10,7 @@ import { HeaderOptionsDialogComponent } from '../header-options-dialog/header-op
   selector: 'app-header',
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [LucideChartNoAxesColumn, LucideHouse, LucideMenu, LucideShieldUser, LucideTrophy, LucideUser, RouterLink, RouterLinkActive],
 })
 export class HeaderComponent {
   private readonly dialog = inject(MatDialog);

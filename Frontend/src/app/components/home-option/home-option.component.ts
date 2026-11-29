@@ -1,3 +1,4 @@
+import { LucideDynamicIcon, LucideIcon } from '@lucide/angular';
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -5,10 +6,10 @@ import { RouterLink } from '@angular/router';
     selector: 'app-home-option',
     templateUrl: './home-option.component.html',
     styleUrl: './home-option.component.scss',
-    imports: [RouterLink]
+    imports: [RouterLink, LucideDynamicIcon]
 })
 export class HomeOptionComponent {
-  readonly logo = input('');
+  readonly icon = input.required<LucideIcon>();
   readonly title = input('');
   readonly route = input('');
 }

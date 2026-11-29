@@ -14,9 +14,10 @@ $title: #131f2b;
   margin-bottom: 26px;
   gap: 12px;
 
-  img {
-    filter: $svg-filter;
+  svg {
+    color: $theme-foreground;
     width: 40px;
+    height: 40px;
   }
   span {
     font-size: 2.2rem;
@@ -48,11 +49,11 @@ $title: #131f2b;
           span {
             font-size: 1.2rem;
           }
-          img {
+          svg {
             width: 22px;
             height: 22px;
             margin-right: 8px;
-            filter: $svg-filter;
+            color: $theme-foreground;
           }
         }
       }
@@ -141,8 +142,9 @@ tbody {
 @media only screen and (max-width: 576px) {
   .heading {
     margin-bottom: 10px;
-    img {
+    svg {
       width: 30px;
+      height: 30px;
     }
     span {
       font-size: 1.5rem;
@@ -164,7 +166,7 @@ tbody {
             span {
               font-size: 0.8rem;
             }
-            img {
+            svg {
               width: 18px;
               height: 18px;
               margin-right: 0px;

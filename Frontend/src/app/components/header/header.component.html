@@ -4,7 +4,7 @@
       <img src="../../../assets/hangman-menu-logo.png" alt="" />
     </a>
     <div class="navbar-hamburger" (click)="openHeaderOptions()">
-      <img src="../../../assets/hamburger.svg" alt="" />
+      <svg lucideMenu></svg>
     </div>
     <div class="content">
       <div class="navbar-container">
@@ -17,7 +17,7 @@
               [routerLinkActiveOptions]="{ exact: true }"
               routerLinkActive="activeLink"
               >
-              <img src="../../../assets/home-icon.svg" alt="" />
+              <svg lucideHouse></svg>
               Home</a
               >
             </li>
@@ -27,7 +27,7 @@
                 routerLink="/leaderboard"
                 routerLinkActive="activeLink"
                 >
-                <img src="../../../assets/trophyIcon.svg" alt="" />
+                <svg lucideTrophy></svg>
                 Leaderboard</a
                 >
               </li>
@@ -38,7 +38,7 @@
                   class="nav-link"
                   routerLinkActive="activeLink"
                   >
-                  <img src="../../../assets/stats.svg" alt="" />
+                  <svg lucideChartNoAxesColumn></svg>
                   Stats</a
                   >
                 </li>
@@ -49,7 +49,7 @@
                       class="nav-link"
                       routerLinkActive="activeLink"
                       >
-                      <img src="../../../assets/user.svg" alt="" />
+                      <svg lucideShieldUser></svg>
                       Admin</a
                       >
                     </li>
@@ -65,7 +65,7 @@
                 @if (isLoggedIn()) {
                   <div class="user-panel">
                     <div class="profile-panel">
-                      <img src="../../../assets/user.svg" alt="profile" />
+                      <svg lucideUser></svg>
                       @if (username()) {
                         <span>{{ username() }}</span>
                       }

@@ -17,35 +17,35 @@
     <div class="stats-container">
       <app-stat-box [title]="'Global Rank'"
         [value]="userStat.rank"
-        [imgSrc]="'../../../assets/crown.svg'"
+        [icon]="icons.Crown"
        />
       <app-stat-box [title]="'Highscore'"
         [value]="userStat.statistics.highscore"
-        [imgSrc]="'../../../assets/trophyIcon.svg'"
+        [icon]="icons.Trophy"
        />
       <app-stat-box [title]="'Peak Round'"
         [value]="userStat.statistics.highestRound"
-        [imgSrc]="'../../../assets/hround.svg'"
+        [icon]="icons.Target"
        />
       <app-stat-box [title]="'Games Played'"
         [value]="userStat.statistics.gamesPlayed"
-        [imgSrc]="'../../../assets/joystick.svg'"
+        [icon]="icons.Gamepad2"
        />
       <app-stat-box [title]="'Rounds Won'"
         [value]="userStat.statistics.roundsWon"
-        [imgSrc]="'../../../assets/ribbon.svg'"
+        [icon]="icons.Award"
        />
       <app-stat-box [title]="'Win Rate %'"
         [value]="winRate()"
-        [imgSrc]="'../../../assets/stats.svg'"
+        [icon]="icons.ChartNoAxesColumn"
        />
       <app-stat-box [title]="'Current Streak'"
         [value]="userStat.statistics.currentStreak"
-        [imgSrc]="'../../../assets/leaderboard.svg'"
+        [icon]="icons.Zap"
        />
       <app-stat-box [title]="'Best Streak'"
         [value]="userStat.statistics.bestStreak"
-        [imgSrc]="'../../../assets/trophy.svg'"
+        [icon]="icons.Flame"
        />
     </div>
   </div>

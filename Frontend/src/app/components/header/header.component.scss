@@ -31,10 +31,10 @@ $login-btn-color: $theme-foreground;
             align-items: center;
             justify-content: center;
             gap: 6px;
-            img {
+            svg {
               width: 22px;
-              filter: $svg-filter;
-              margin-bottom: 4px;
+              height: 22px;
+              color: $theme-foreground;
             }
             &:hover {
               transform: scale(1.06);
@@ -72,10 +72,10 @@ $login-btn-color: $theme-foreground;
             display: flex;
             align-items: center;
             gap: 8px;
-            img {
+            svg {
               width: 28px;
               height: 28px;
-              filter: $svg-filter;
+              color: $theme-foreground;
             }
             span {
               margin-top: 4px;
@@ -118,9 +118,10 @@ $login-btn-color: $theme-foreground;
       }
       .navbar-hamburger {
         display: block !important;
-        img {
+        svg {
           width: 40px;
-          filter: $svg-filter;
+          height: 40px;
+          color: $theme-foreground;
         }
       }
       .content {
@@ -140,7 +141,7 @@ $login-btn-color: $theme-foreground;
             gap: 16px;
             .profile-panel {
               gap: 8px;
-              img {
+              svg {
                 width: 20px !important;
                 height: 20px !important;
               }
