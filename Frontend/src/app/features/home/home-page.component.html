@@ -32,13 +32,11 @@
           <a class="link" [routerLink]="link.route">
             <svg [lucideIcon]="link.icon"></svg>
             <span class="text"><strong>{{ link.label }}</strong><small>{{ link.description }}</small></span>
-            <svg lucideChevronRight class="go"></svg>
           </a>
         } @else {
           <a class="link" [href]="link.href" target="_blank" rel="noopener noreferrer">
             <svg [lucideIcon]="link.icon"></svg>
             <span class="text"><strong>{{ link.label }}</strong><small>{{ link.description }}</small></span>
-            <svg lucideChevronRight class="go"></svg>
           </a>
         }
       }

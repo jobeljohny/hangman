@@ -1,5 +1,4 @@
 import {
-  LucideChevronRight,
   LucideCircleHelp,
   LucideCodeXml,
   LucideCrown,
@@ -32,7 +31,7 @@ const HOLD_TICKS = 4;
   templateUrl: './home-page.component.html',
   styleUrl: './home-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TipCardComponent, LucidePlay, LucideChevronRight, LucideDynamicIcon],
+  imports: [RouterLink, TipCardComponent, LucidePlay, LucideDynamicIcon],
 })
 export class HomePageComponent {
   protected readonly links: readonly HomeLink[] = [

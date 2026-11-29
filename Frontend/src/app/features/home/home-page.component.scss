@@ -128,7 +128,6 @@ h1 {
   font-family: var(--font-display);
   font-size: 2rem;
   letter-spacing: 0.14em;
-  animation: pulse 2.4s ease-in-out infinite;
 
   svg {
     width: 26px;
@@ -138,18 +137,19 @@ h1 {
 }
 
 .links {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   align-self: stretch;
   gap: var(--space-2);
-  text-align: left;
+  text-align: center;
 }
 
 .link {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -162,41 +162,35 @@ h1 {
 
   &:hover,
   &:focus-visible {
-    transform: translateX(6px);
+    transform: translateY(-3px);
     border-color: var(--accent);
     background: var(--surface-raised);
-
-    .go {
-      color: var(--accent);
-      transform: translateX(3px);
-    }
   }
 
   > svg {
-    flex-shrink: 0;
-    width: 24px;
-    height: 24px;
+    width: 26px;
+    height: 26px;
     color: var(--accent);
   }
 
   .text {
     display: flex;
-    flex: 1;
     flex-direction: column;
-    line-height: 1.3;
+    line-height: 1.25;
+  }
+
+  strong {
+    font-size: 0.9rem;
   }
 
   small {
+    display: none;
     color: var(--text-muted);
-  }
 
-  .go {
-    width: 18px;
-    height: 18px;
-    color: var(--text-faint);
-    transition:
-      transform var(--duration) var(--ease-out),
-      color var(--duration);
+    @include bp.up(md) {
+      display: block;
+      font-size: 0.75rem;
+    }
   }
 }
 
@@ -222,19 +216,8 @@ h1 {
   }
 }
 
-@keyframes pulse {
-  0%,
-  100% {
-    box-shadow: 0 10px 26px -12px var(--accent);
-  }
-  50% {
-    box-shadow: 0 14px 40px -6px var(--accent);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .gallows .swing,
-  .play {
+  .gallows .swing {
     animation: none;
   }
 }
