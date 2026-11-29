@@ -1,64 +1,26 @@
 import { Injectable } from '@angular/core';
-import {
-  HttpRequest,
-  HttpHandler,
-  HttpEvent,
-  HttpInterceptor,
-  HttpErrorResponse,
-} from '@angular/common/http';
-import { Observable, catchError, switchMap, throwError } from 'rxjs';
-import { AuthService } from '../services/auth.service';
-import { ToasterService } from '../services/toaster.service';
-import { TokenApiModel } from '../Models/token-api.model';
+import { HttpEvent, HttpHandler, HttpInterceptor, HttpRequest } from '@angular/common/http';
+import { Observable, from, switchMap } from 'rxjs';
+import { baseUrl } from '../Config/api-config';
+import { FirebaseService } from '../services/firebase.service';
+import { SKIP_AUTH } from './http-context';
 
+/**
+ * Attaches `Authorization: Bearer <Firebase ID token>` to API calls when a user is
+ * signed in. Guests' requests go out unchanged. The Firebase SDK refreshes the
+ * token itself, so there is no refresh-token retry logic here.
+ */
 @Injectable()
 export class TokenInterceptor implements HttpInterceptor {
-  constructor(
-    private auth: AuthService,
-    private toasterService: ToasterService
-  ) {}
+  constructor(private firebase: FirebaseService) {}
 
-  intercept(
-    request: HttpRequest<unknown>,
-    next: HttpHandler
-  ): Observable<HttpEvent<unknown>> {
-    const myToken = this.auth.getToken();
-    if (myToken) {
-      request = request.clone({
-        setHeaders: { Authorization: `Bearer ${myToken}` },
-      });
-    }
-    return next.handle(request).pipe(
-      catchError((err: any) => {
-        if (err instanceof HttpErrorResponse) {
-          if (err.status == 401) {
-            return this.handleUnAuthorizedRequest(request, next);
-          }
-        }
-        return throwError(() => err);
-      })
-    );
-  }
-  handleUnAuthorizedRequest(req: HttpRequest<any>, next: HttpHandler) {
-    let tokenApiModel = new TokenApiModel();
-    tokenApiModel.accessToken = this.auth.getToken()!;
-    tokenApiModel.refreshToken = this.auth.getRefreshToken()!;
-
-    return this.auth.renewToken(tokenApiModel).pipe(
-      switchMap((data: TokenApiModel) => {
-        this.auth.storeRefreshToken(data.refreshToken);
-        this.auth.storeToken(data.accessToken);
-        req = req.clone({
-          setHeaders: { Authorization: `Bearer ${data.accessToken}` },
-        });
-        return next.handle(req);
-      }),
-      catchError((err) => {
-        console.log(err);
-        return throwError(() => {
-          this.toasterService.tokenExpired();
-        });
-      })
+  intercept(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
+    // Never leak the token to third-party hosts.
+    if (!request.url.startsWith(baseUrl) || request.context.get(SKIP_AUTH)) return next.handle(request);
+    return from(this.firebase.getIdToken()).pipe(
+      switchMap((token) =>
+        next.handle(token ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : request),
+      ),
     );
   }
 }

@@ -1,0 +1,21 @@
+name = "hangman-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Public, non-secret configuration.
+[vars]
+FIREBASE_PROJECT_ID = "hangmanblitz"
+ALLOWED_ORIGIN = "https://hangmanblitz.web.app"
+
+# Create with:  npx wrangler d1 create hangman-db
+# then paste the printed database_id below.
+[[d1_databases]]
+binding = "DB"
+database_name = "hangman-db"
+database_id = "97913f05-d9df-4e78-842c-840363a98ac8"
+migrations_dir = "migrations"
+
+# Secrets (never commit):
+#   npx wrangler secret put GAME_SECRET     # e.g. output of: openssl rand -base64 48
+# For local dev copy .dev.vars.example -> .dev.vars

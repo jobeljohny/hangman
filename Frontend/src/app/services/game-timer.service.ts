@@ -26,14 +26,16 @@ export class GameTimerService {
     this.getProgressValue = this.progressValue$.asObservable();
   }
   start() {
+    this.stop();
     this.timerDestroy$ = new Subject<void>();
     this.progressValue = 0.0;
     this.progressValue$.next(0);
     timer(0, 1000)
       .pipe(
-        take(GameConfig.GAME_TIME),
+        // 60, 59, ... 0: the timeout fires after the full 60 s, matching the server clock.
+        take(GameConfig.GAME_TIME + 1),
         takeUntil(this.timerDestroy$),
-        map((elapsed) => GameConfig.GAME_TIME - elapsed - 1)
+        map((elapsed) => GameConfig.GAME_TIME - elapsed)
       )
       .subscribe((secondsLeft) => {
         this.updateProgress(secondsLeft);

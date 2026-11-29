@@ -33,6 +33,21 @@
             >
           </div>
         </th>
+        <th class="extra">
+          <div class="head-content">
+            <img src="../../../assets/joystick.svg" alt="icon" /><span>Games</span>
+          </div>
+        </th>
+        <th class="extra">
+          <div class="head-content">
+            <img src="../../../assets/hround.svg" alt="icon" /><span>Rounds Won</span>
+          </div>
+        </th>
+        <th class="extra">
+          <div class="head-content">
+            <img src="../../../assets/stats.svg" alt="icon" /><span>Best Streak</span>
+          </div>
+        </th>
         <th>
           <div class="head-content">
             <img src="../../../assets/trophyIcon.svg" alt="icon" /><span
@@ -48,6 +63,9 @@
         <td class="rank">#{{ i + 1 }}</td>
         <td class="username">{{ item.username }}</td>
         <td class="round">{{ item.highestRound }}</td>
+        <td class="round extra">{{ item.gamesPlayed }}</td>
+        <td class="round extra">{{ item.roundsWon }}</td>
+        <td class="round extra">{{ item.bestStreak }}</td>
         <td class="score">{{ item.highscore }}</td>
       </tr>
     </tbody>

@@ -1,34 +1,22 @@
 import { Injectable } from '@angular/core';
-import {
-  HttpRequest,
-  HttpHandler,
-  HttpEvent,
-  HttpInterceptor,
-  HttpResponse,
-} from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { HttpEvent, HttpHandler, HttpInterceptor, HttpRequest } from '@angular/common/http';
+import { Observable, finalize } from 'rxjs';
 import { SpinnerService } from '../services/spinner.service';
+import { SKIP_SPINNER } from './http-context';
 
 @Injectable()
 export class HttpLoaderInterceptor implements HttpInterceptor {
+  private inFlight = 0;
+
   constructor(private spinner: SpinnerService) {}
 
-  intercept(
-    request: HttpRequest<unknown>,
-    next: HttpHandler
-  ): Observable<HttpEvent<unknown>> {
-    this.spinner.show();
+  intercept(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
+    if (request.context.get(SKIP_SPINNER)) return next.handle(request);
+    if (this.inFlight++ === 0) this.spinner.show();
     return next.handle(request).pipe(
-      tap({
-        next: (event: HttpEvent<any>) => {
-          if (event instanceof HttpResponse) {
-            this.spinner.hide();
-          }
-        },
-        error: (error) => {
-          this.spinner.hide();
-        },
-      })
+      finalize(() => {
+        if (--this.inFlight === 0) this.spinner.hide();
+      }),
     );
   }
 }

@@ -1,6 +1,17 @@
 import { Injectable } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 
+const FIREBASE_ERRORS: Record<string, string> = {
+  'auth/too-many-requests': 'Too many attempts. Please wait a moment and try again.',
+  'auth/user-disabled': 'This account has been disabled.',
+  'auth/network-request-failed': 'Network error. Check your connection and try again.',
+  'auth/popup-blocked': 'The sign-in popup was blocked by your browser.',
+  'auth/operation-not-allowed': 'This sign-in method is not enabled.',
+  'auth/unauthorized-domain': 'This domain is not authorised for sign-in.',
+};
+/** User-initiated cancellations: no error toast. */
+const SILENT_ERRORS = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled']);
+
 @Injectable({
   providedIn: 'root',
 })
@@ -11,20 +22,31 @@ export class ToasterService {
     this.toast.success('Succesfully logged in');
   }
 
-  LoginToastFail(err: any) {
-    let error = err.error;
-    if (error?.id == 'USER_NOT_FOUND') this.toast.error(error.message);
-    else if (error?.id == 'INVALID_PASSWORD') this.toast.error(error.message);
-    else this.toast.error('Something went wrong');
+  /** Maps Firebase auth error codes to friendly messages. */
+  authError(err: unknown) {
+    const code = (err as { code?: string })?.code ?? '';
+    if (SILENT_ERRORS.has(code)) return;
+    this.toast.error(FIREBASE_ERRORS[code] ?? 'Something went wrong');
   }
 
-  RegisterToastSuccess() {
-    this.toast.success('Registered Succesfully!');
+  usernameTaken() {
+    this.toast.warning('That username was just taken. Please choose another one.');
   }
-  RegisterToastFail(err: any) {
-    let error = err.error;
-    if (error?.id == 'USER_EXIST') this.toast.warning(error.message);
-    else this.toast.error('Something went wrong');
+
+  profileSaved(username: string) {
+    this.toast.success(`Welcome, ${username}!`);
+  }
+
+  chooseUsernameFirst() {
+    this.toast.info('Choose a username to finish setting up your account');
+  }
+
+  signInToViewStats() {
+    this.toast.info('Sign in to view your stats');
+  }
+
+  chooseUsernameToPlay() {
+    this.toast.info('Choose a username to start playing');
   }
 
   notLoggedIn() {
@@ -35,8 +57,12 @@ export class ToasterService {
     this.toast.info('You are signed out');
   }
 
-  tokenExpired() {
-    this.toast.warning('token expired, Please login again');
+  gameError() {
+    this.toast.error('Could not reach the game server. Please try again.');
+  }
+
+  sessionReplaced() {
+    this.toast.warning('This game was replaced by a newer one (another tab?).');
   }
 
   errorLeaderboard() {

@@ -2,16 +2,12 @@
   <h5 class="lead" id="title">YOU {{ Status ? "WON" : "LOST" }}</h5>
   <div class="dialog-body">
     <p *ngIf="!Status" id="score-card" class="lead">
-      Your Score : <b>{{ score }}</b>
+      Your Score : <b>{{ score }}</b> &middot; Round <b>{{ round }}</b>
     </p>
     <div id="imageContainer">
       <img
         id="resultImage"
-        [src]="
-          Status
-            ? '../../../../assets/trophy.svg'
-            : '../../../../assets/cry.svg'
-        "
+        [src]="Status ? '../../../../assets/trophy.svg' : '../../../../assets/cry.svg'"
         alt="My Happy SVG"
       />
     </div>
@@ -19,27 +15,29 @@
     <p id="movie-name" class="lead">
       Movie : <b>{{ movie }}</b>
     </p>
+
+    <ng-container *ngIf="!Status">
+      <p class="save-note" *ngIf="!isGuestRun">Your stats have been updated.</p>
+      <p class="save-note" *ngIf="isGuestRun && !isLoggedIn">
+        Guest games aren't saved. Sign in next time to save your progress and climb the leaderboard.
+      </p>
+      <p class="save-note" *ngIf="isGuestRun && isLoggedIn">
+        You're signed in now. Your next game will be saved.
+      </p>
+    </ng-container>
   </div>
   <div class="dialog-footer">
-    <button
-      type="button"
-      (click)="onClick(Result.PASSED)"
-      *ngIf="Status"
-      class="btn bg-green"
-      data-dismiss="modal"
-    >
+    <button type="button" (click)="onClick(Result.PASSED)" *ngIf="Status" class="btn bg-green">
       Go To Round {{ round + 1 }}
     </button>
-    <button
-      type="button"
-      (click)="onClick(Result.FAILED)"
-      *ngIf="!Status"
-      class="btn bg-blue"
-      data-dismiss="modal"
-    >
-      Main Menu
-    </button>
-
-    <!-- green button for go to next round another button if lost only one button at a time, if lost show score too else show 'go to round x (->)' -->
+    <ng-container *ngIf="!Status">
+      <button type="button" *ngIf="isGuestRun && !isLoggedIn" (click)="signIn()" class="btn bg-green cta">
+        Sign in with Google
+      </button>
+      <div class="btn-row">
+        <button type="button" (click)="onClick(Result.RETRY)" class="btn bg-green">Play Again</button>
+        <button type="button" (click)="onClick(Result.FAILED)" class="btn bg-blue">Home</button>
+      </div>
+    </ng-container>
   </div>
 </div>

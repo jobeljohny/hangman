@@ -25,12 +25,27 @@
       text-align: center;
       margin-top: 5px;
       color: white;
+      text-transform: capitalize;
+    }
+    .save-note {
+      text-align: center;
+      color: #c9d1db;
+      font-size: 0.9rem;
     }
   }
 
   .dialog-footer {
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    .btn-row {
+      display: flex;
+      gap: 12px;
+    }
+    .cta {
+      white-space: normal;
+    }
 
     .btn {
       display: inline-block;

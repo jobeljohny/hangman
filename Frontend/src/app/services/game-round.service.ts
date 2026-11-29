@@ -1,29 +1,20 @@
 import { Injectable } from '@angular/core';
-import { Round } from '../Classes/Round';
-import { ApiService } from './api.service';
 import { KeyStates } from '../Classes/key-states';
-import { containsNumber, getAlphanumericCharacter } from '../Classes/common';
 
+/** Virtual keypad state for the current round. */
 @Injectable({
   providedIn: 'root',
 })
 export class GameRoundService {
-  round!: Round;
-  keyMap!: KeyStates;
-  isNumberPresent: boolean = false;
+  keyMap = new KeyStates();
 
-  constructor(private api: ApiService) {
-    this.keyMap = new KeyStates();
-    this.initialize();
+  /** Re-enables every key, then disables everything already guessed (incl. the free hint). */
+  sync(guessedKeys: string[]) {
+    this.keyMap.resetAllKeys();
+    guessedKeys.forEach((k) => this.keyMap.disableKey(k));
   }
 
-  initialize(): void {
-    let movieName = this.api.getMovie();
-    this.round = new Round(movieName);
-    this.isNumberPresent = containsNumber(movieName);
-    this.keyMap.resetAllKeys();
-    this.keyMap.disableKey(
-      getAlphanumericCharacter(this.round.template.join(''))!
-    );
+  enable(key: string) {
+    this.keyMap.enableKey(key);
   }
 }

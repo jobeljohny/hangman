@@ -1,10 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { Login } from 'src/app/enums/config';
-import { LoginSignupComponent } from '../login-signup/login-signup.component';
+import { AuthDialogService } from 'src/app/services/auth-dialog.service';
 import { AuthService } from 'src/app/services/auth.service';
-import { ToasterService } from 'src/app/services/toaster.service';
-import { UserStoreService } from 'src/app/services/user-store.service';
 import { HeaderOptionsDialogComponent } from '../header-options-dialog/header-options-dialog.component';
 
 @Component({
@@ -12,50 +9,42 @@ import { HeaderOptionsDialogComponent } from '../header-options-dialog/header-op
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.scss'],
 })
-export class HeaderComponent implements OnInit {
-  username: string = '';
+export class HeaderComponent {
   constructor(
     private dialog: MatDialog,
     private auth: AuthService,
-    private toast: ToasterService,
-    private userStore: UserStoreService
+    private authDialogs: AuthDialogService,
   ) {}
 
-  ngOnInit(): void {
-    this.userStore.getUserName().subscribe((val) => {
-      let uname = this.auth.getUsername();
-      this.username = val || uname;
-    });
-  }
-
-  get Login() {
-    return Login;
-  }
-
+  /** Signed in with Firebase (profile may still be pending). */
   get isLoggedIn() {
-    return this.auth.isLoggedIn();
+    return this.auth.isSignedIn;
   }
 
-  loginSignup(loginType: Login) {
-    const dialogRef = this.dialog.open(LoginSignupComponent, {
-      width: '450px',
-      data: loginType,
-    });
+  get username() {
+    return this.auth.username;
+  }
+
+  get Role() {
+    return this.auth.role;
+  }
+
+  login() {
+    this.authDialogs.openLogin();
+  }
+
+  chooseUsername() {
+    this.authDialogs.openOnboarding();
   }
 
   openHeaderOptions() {
-    const dialogRef = this.dialog.open(HeaderOptionsDialogComponent, {
+    this.dialog.open(HeaderOptionsDialogComponent, {
       width: '100%',
       backdropClass: 'headerOptionBackdrop',
     });
   }
 
   signOut() {
-    this.auth.signOut();
-    this.toast.signedOut();
-  }
-
-  get Role() {
-    return this.auth.getRole();
+    void this.auth.logout();
   }
 }

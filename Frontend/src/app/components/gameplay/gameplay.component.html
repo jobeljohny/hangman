@@ -14,17 +14,17 @@
           class="text not-selectable"
           [style.color]="guessBlinker"
         >
-          {{ round.template.join("") }}
+          {{ game.template }}
         </p>
       </div>
       <div id="hangArea">
         <img
           id="hangImage"
-          src="assets/hang-states/hangman{{ Lives - round.lives }}.png"
+          src="assets/hang-states/hangman{{ game.maxLives - game.lives }}.png"
           alt="lives"
         />
         <p id="errorBuffer" [style.color]="errorBlinker">
-          {{ round.wrongBuffer.join("") }}
+          {{ game.wrongKeys.join("") }}
         </p>
       </div>
     </div>

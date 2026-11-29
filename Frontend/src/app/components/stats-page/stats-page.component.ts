@@ -22,7 +22,7 @@ export class StatsPageComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.subscription = this.api
-      .getUserStatistics()
+      .getMyStats()
       .pipe(
         catchError((error) => {
           console.error(error);
@@ -39,6 +39,13 @@ export class StatsPageComponent implements OnInit, OnDestroy {
   }
   get stat() {
     return this.userStat.statistics;
+  }
+
+  /** Share of rounds won; every finished game ends with exactly one lost round. */
+  get winRate() {
+    const won = this.stat.roundsWon;
+    const played = won + this.stat.gamesPlayed;
+    return played ? Math.round((100 * won) / played) : 0;
   }
 
   ngOnDestroy(): void {

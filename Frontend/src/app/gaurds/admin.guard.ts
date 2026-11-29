@@ -1,9 +1,10 @@
 import { inject } from '@angular/core';
-import { CanActivateFn } from '@angular/router';
+import { CanActivateFn, Router } from '@angular/router';
+import { map } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 
-export const adminGuard: CanActivateFn = (route, state) => {
-  let role = inject(AuthService).getRole();
-  if (role == 'admin') return true;
-  return false;
+export const adminGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  return auth.authReady$.pipe(map(() => auth.role === 'admin' || router.createUrlTree(['/'])));
 };

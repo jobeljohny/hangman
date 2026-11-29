@@ -14,9 +14,9 @@
   <div class="hr-bar"></div>
   <div class="stats-container">
     <app-stat-box
-      [title]="'Rounds Won'"
-      [value]="stat.gamesPlayed"
-      [ImgSrc]="'../../../assets/joystick.svg'"
+      [title]="'Global Rank'"
+      [value]="userStat.rank"
+      [ImgSrc]="'../../../assets/crown.svg'"
     ></app-stat-box>
     <app-stat-box
       [title]="'Highscore'"
@@ -29,9 +29,29 @@
       [ImgSrc]="'../../../assets/hround.svg'"
     ></app-stat-box>
     <app-stat-box
-      [title]="'Global Rank'"
-      [value]="userStat.rank"
-      [ImgSrc]="'../../../assets/crown.svg'"
+      [title]="'Games Played'"
+      [value]="stat.gamesPlayed"
+      [ImgSrc]="'../../../assets/joystick.svg'"
+    ></app-stat-box>
+    <app-stat-box
+      [title]="'Rounds Won'"
+      [value]="stat.roundsWon"
+      [ImgSrc]="'../../../assets/ribbon.svg'"
+    ></app-stat-box>
+    <app-stat-box
+      [title]="'Win Rate %'"
+      [value]="winRate"
+      [ImgSrc]="'../../../assets/stats.svg'"
+    ></app-stat-box>
+    <app-stat-box
+      [title]="'Current Streak'"
+      [value]="stat.currentStreak"
+      [ImgSrc]="'../../../assets/leaderboard.svg'"
+    ></app-stat-box>
+    <app-stat-box
+      [title]="'Best Streak'"
+      [value]="stat.bestStreak"
+      [ImgSrc]="'../../../assets/trophy.svg'"
     ></app-stat-box>
   </div>
 </div>

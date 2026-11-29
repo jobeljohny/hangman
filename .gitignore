@@ -49,10 +49,21 @@
 /Frontend/Thumbs.db
 
 
-#Backend
-
-/Server/.vs
-/Server/Hangman Backend/bin
-/Server/Hangman Backend/obj
+#Worker (see also worker/.gitignore)
+# Movie catalogue: never commit the answer list (generated SQL + legacy title snapshot)
+/worker/seed-sql/
+/scripts/data/
 
 /.vscode
+
+# Secrets / local env (anywhere in the repo)
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.pem
+*.key
+service-account*.json
+.wrangler/

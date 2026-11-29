@@ -15,7 +15,7 @@ export class HeaderOptionsDialogComponent {
     public dialogRef: MatDialogRef<HeaderOptionsDialogComponent>
   ) {}
   get Role() {
-    return this.auth.getRole();
+    return this.auth.role;
   }
 
   optionClicked(route: string) {

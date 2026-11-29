@@ -193,3 +193,9 @@ tbody {
     width: 3px;
   }
 }
+
+@media only screen and (max-width: 768px) {
+  .extra {
+    display: none;
+  }
+}

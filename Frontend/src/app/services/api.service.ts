@@ -1,41 +1,58 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { MyMovies } from '../Classes/movies';
-import { UserRoundStat } from '../Models/user-round-stat.model';
-import { UserStatistic } from '../Models/user-statistics.model';
-import { AuthService } from './auth.service';
-import { UserStat } from '../Models/stats.model';
 import { baseUrl } from '../Config/api-config';
+import { SKIP_AUTH, quiet } from '../interceptors/http-context';
+import { GameRef, GameView } from '../Models/game.model';
+import { Profile, UsernameCheck } from '../Models/profile.model';
+import { UserStat } from '../Models/stats.model';
+import { LeaderboardEntry } from '../Models/user-statistics.model';
 
 @Injectable({
   providedIn: 'root',
 })
 export class ApiService {
-  constructor(private http: HttpClient, private auth: AuthService) {}
+  constructor(private http: HttpClient) {}
 
-  getMovie() {
-    const movie = MyMovies[Math.floor(Math.random() * MyMovies.length)];
-    return movie;
+  // ---- gameplay (server-driven; no spinner) -------------------------------
+  /** Signed-in users (with a username) get a saved D1 run; guests get an unsaved stateless run. */
+  startGame() {
+    return this.http.post<GameView>(baseUrl + 'games/start', {}, { context: quiet() });
   }
 
-  updateUserStat(score: number, round: number) {
-    let url = baseUrl + 'Statistics/updateStat';
-    const statObj = new UserRoundStat();
-    statObj.username = this.auth.getUsername();
-    statObj.highscore = score;
-    statObj.highestRound = round;
-
-    return this.http.put<any>(url, statObj);
+  submitGuess(payload: GameRef & { key: string }) {
+    return this.http.post<GameView>(baseUrl + 'games/guess', payload, { context: quiet() });
   }
 
+  reportTimeout(payload: GameRef) {
+    return this.http.post<GameView>(baseUrl + 'games/timeout', payload, { context: quiet() });
+  }
+
+  nextRound(payload: GameRef) {
+    return this.http.post<GameView>(baseUrl + 'games/next', payload, { context: quiet() });
+  }
+
+  // ---- stats ---------------------------------------------------------------
   getLeaderboard() {
-    let url = baseUrl + 'Statistics/leaderboard';
-    return this.http.get<UserStatistic[]>(url);
+    return this.http.get<LeaderboardEntry[]>(baseUrl + 'leaderboard');
   }
 
-  getUserStatistics() {
-    let url =
-      baseUrl + `Statistics/getUserStat?username=${this.auth.getUsername()}`;
-    return this.http.get<UserStat>(url);
+  getMyStats() {
+    return this.http.get<UserStat>(baseUrl + 'me/stats');
+  }
+
+  // ---- profile -------------------------------------------------------------
+  getMe() {
+    return this.http.get<Profile>(baseUrl + 'me', { context: quiet() });
+  }
+
+  createProfile(body: { username: string; firstName: string; lastName: string }) {
+    return this.http.post<Profile>(baseUrl + 'profile', body, { context: quiet() });
+  }
+
+  checkUsername(username: string) {
+    return this.http.get<UsernameCheck>(baseUrl + 'users/check-username', {
+      params: { username },
+      context: quiet(new HttpContext().set(SKIP_AUTH, true)),
+    });
   }
 }

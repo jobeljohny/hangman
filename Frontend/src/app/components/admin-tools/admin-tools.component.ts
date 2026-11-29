@@ -21,13 +21,20 @@ export class AdminToolsComponent {
     });
   }
   removeUser(user: string) {
-    this.api.removeUser(user).subscribe({
-      next: (res) => {
+    const username = user.trim();
+    if (!username) return;
+    this.api.removeUser(username).subscribe({
+      next: () => {
         this.toast.success('User removed succesfully');
       },
       error: (err) => {
-        console.error(err);
-        this.toast.error('something went wrong');
+        const code = err?.error?.error;
+        if (code === 'USER_NOT_FOUND') this.toast.warning(`No user named "${username}"`);
+        else if (code === 'CANNOT_DELETE_SELF') this.toast.warning('You cannot delete your own account here');
+        else {
+          console.error(err);
+          this.toast.error('something went wrong');
+        }
       },
     });
   }

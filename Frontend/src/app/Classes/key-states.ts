@@ -17,6 +17,15 @@ export class KeyStates {
       });
     });
   }
+  enableKey(key: string) {
+    for (const row of Object.values(this.keys)) {
+      const foundKey = row.find((k: keyState) => k.key === key);
+      if (foundKey) {
+        foundKey.enabled = true;
+        break;
+      }
+    }
+  }
   disableKey(key: string) {
     for (const row of Object.values(this.keys)) {
       const foundKey = row.find((k: keyState) => k.key === key);

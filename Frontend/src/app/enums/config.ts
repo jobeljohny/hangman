@@ -18,11 +18,7 @@ export enum Vals {
 export enum Result {
   PASSED = 'PASSED',
   FAILED = 'FAILED',
-}
-
-export enum Login {
-  LOGIN = 'LOGIN',
-  SIGNUP = 'SIGNIN',
+  RETRY = 'RETRY',
 }
 
 export const tips = [

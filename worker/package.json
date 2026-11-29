@@ -1,0 +1,36 @@
+{
+  "name": "hangman-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "seed:generate": "node ../scripts/seed-movies.mjs",
+    "seed:generate:existing": "node ../scripts/seed-movies.mjs --existing-only",
+    "db:migrate:local": "wrangler d1 migrations apply hangman-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply hangman-db --remote",
+    "db:seed:local": "node ../scripts/apply-seed.mjs --local",
+    "db:seed:remote": "node ../scripts/apply-seed.mjs --remote",
+    "db:setup:local": "npm run db:migrate:local && npm run seed:generate:existing && npm run db:seed:local"
+  },
+  "dependencies": {
+    "hono": "^4.13.23",
+    "jose": "^6.2.18"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.0",
+    "@cloudflare/workers-types": "^5.20261128.1",
+    "@types/node": "^22.20.7",
+    "typescript": "~5.9.3",
+    "vitest": "^4.1.0",
+    "wrangler": "^4.169.0"
+  },
+  "allowScripts": {
+    "workerd@1.20261127.1": true,
+    "esbuild@0.28.1": true,
+    "esbuild@0.28.2": true
+  }
+}

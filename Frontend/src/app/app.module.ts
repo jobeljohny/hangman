@@ -32,6 +32,8 @@ import { KeypadKeyComponent } from './components/keypad-key/keypad-key.component
 import { KeyboardToggleComponent } from './components/keyboard-toggle/keyboard-toggle.component';
 import { TipsSliderComponent } from './components/tips-slider/tips-slider.component';
 import { NumWarnComponent } from './components/num-warn/num-warn.component';
+import { UsernameOnboardingComponent } from './components/username-onboarding/username-onboarding.component';
+import { UsernameErrorsComponent } from './components/username-onboarding/username-errors.component';
 @NgModule({
   declarations: [
     AppComponent,
@@ -56,6 +58,8 @@ import { NumWarnComponent } from './components/num-warn/num-warn.component';
     KeyboardToggleComponent,
     TipsSliderComponent,
     NumWarnComponent,
+    UsernameOnboardingComponent,
+    UsernameErrorsComponent,
   ],
   imports: [
     BrowserModule,

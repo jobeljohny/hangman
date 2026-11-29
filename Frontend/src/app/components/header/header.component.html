@@ -56,25 +56,13 @@
       </div>
       <div class="auth-panel">
         <div *ngIf="!isLoggedIn" class="login-panel">
-          <button
-            class="login-btn"
-            id="login"
-            (click)="loginSignup(Login.LOGIN)"
-          >
-            Login
-          </button>
-          <button
-            class="login-btn"
-            id="sign-up"
-            (click)="loginSignup(Login.SIGNUP)"
-          >
-            Sign up
-          </button>
+          <button class="login-btn" id="login" (click)="login()">Sign in</button>
         </div>
         <div *ngIf="isLoggedIn" class="user-panel">
           <div class="profile-panel">
             <img src="../../../assets/user.svg" alt="profile" />
-            <span>{{ username }}</span>
+            <span *ngIf="username">{{ username }}</span>
+            <span *ngIf="!username" style="cursor: pointer; text-decoration: underline" (click)="chooseUsername()">Choose username</span>
           </div>
           <button class="signout-btn" (click)="signOut()">Log out</button>
         </div>
