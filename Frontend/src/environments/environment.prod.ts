@@ -1,7 +1,7 @@
 export const environment = {
   production: true,
-  /** Deployed Worker URL. Must end with a slash. */
-  API_URL: 'https://hangman-api.jobeljohny.workers.dev/api/',
+  /** Same origin: the Worker that serves the site also serves /api. Must end with a slash. */
+  API_URL: '/api/',
   firebase: {
     apiKey: "AIzaSyDrsQSYZsP9cPgMrHAXge4mQ38TO5xYQGc",
     authDomain: "hangmanblitz.firebaseapp.com",

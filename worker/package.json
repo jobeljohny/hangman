@@ -4,8 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
+    "dev": "node -e \"require('fs').mkdirSync('../Frontend/dist/hangman',{recursive:true})\" && wrangler dev",
+    "build:frontend": "npm --prefix ../Frontend run build",
+    "deploy": "npm run build:frontend && wrangler deploy",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "seed:generate": "node ../scripts/seed-movies.mjs",

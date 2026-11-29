@@ -3,8 +3,8 @@
 
 export const environment = {
   production: false,
-  /** Cloudflare Worker API (`cd worker && npm run dev`). Must end with a slash. */
-  API_URL: 'http://localhost:8787/api/',
+  /** Same origin as production: `ng serve` proxies /api to the local Worker (see proxy.conf.json). */
+  API_URL: '/api/',
   /** Firebase console -> Project settings -> Your apps -> Web app config. These values are public. */
   firebase: {
     apiKey: "AIzaSyDrsQSYZsP9cPgMrHAXge4mQ38TO5xYQGc",

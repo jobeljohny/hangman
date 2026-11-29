@@ -38,10 +38,15 @@
 
 | Layer    | Tech                                                        | Where       |
 | -------- | ----------------------------------------------------------- | ----------- |
-| Frontend | Angular 22 (standalone, signals, zoneless) + CDK (dialogs, layout)                              | `Frontend/` |
+| Frontend | Angular 22 (standalone, signals, zoneless) + CDK, prerendered at build time | `Frontend/` |
 | Auth     | Firebase Authentication (email/password + Google)           | Firebase    |
-| API      | Cloudflare Worker (Hono, TypeScript)                        | `worker/`   |
+| Hosting + API | One Cloudflare Worker: static assets for the site, Hono for `/api/*` | `worker/` |
 | Database | Cloudflare D1 (SQLite): users, stats, sessions, ~12k movies | `worker/migrations/` |
+
+The site and the API share one origin (https://hangmanonline.in): the Worker serves the Angular build
+as static assets and only runs code for `/api/*`, so there is no CORS and no preflight.
+`/`, `/instructions` and `/leaderboard` are prerendered to HTML; `/game`, `/stats` and `/admin` render in the
+browser from `index.csr.html` (see `Frontend/public/_redirects`).
 
 The server owns every round: the client never sees the movie title until the round ends.
 Guests play statelessly (encrypted `stateToken`, zero D1 writes); signed-in players get a single
@@ -58,10 +63,20 @@ cp .dev.vars.example .dev.vars          # set GAME_SECRET
 npm run db:setup:local                  # migrate + seed the 2.2k legacy titles (offline)
 npm run dev
 
-# 2. Frontend (http://localhost:4200)
+# 2. Frontend (http://localhost:4200, proxies /api to the Worker via proxy.conf.json)
 cd Frontend
 npm install
 npm start
+```
+
+To try the production setup locally (prerendered pages + API on one origin), run `npm run build` in
+`Frontend/`, then `npm run dev` in `worker/` and open http://localhost:8787.
+
+## Deployment
+
+```bash
+cd worker
+npm run deploy      # builds Frontend/ (prerender) then `wrangler deploy` (site + API)
 ```
 
 Fill in the Firebase web config in `Frontend/src/environments/environment*.ts` and

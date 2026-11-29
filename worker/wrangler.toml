@@ -3,10 +3,20 @@ main = "src/index.ts"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
 
+# One Worker serves both the site and the API (same origin: no CORS, no preflight).
+# Static files come from the Angular build; only /api/* runs the code in src/.
+# Build the frontend first (`npm run deploy` does this).
+[assets]
+directory = "../Frontend/dist/hangman"
+run_worker_first = ["/api/*"]
+not_found_handling = "404-page"
+html_handling = "drop-trailing-slash"
+
 # Public, non-secret configuration.
 [vars]
 FIREBASE_PROJECT_ID = "hangmanblitz"
-# Comma-separated list of frontend origins allowed to call the API.
+# Comma-separated list of cross-origin callers. The site itself is same-origin and needs no entry;
+# this only covers the legacy Firebase Hosting site until it redirects to hangmanonline.in.
 ALLOWED_ORIGIN = "https://hangmanonline.in,https://www.hangmanonline.in,https://hangmanblitz.web.app"
 
 # Create with:  npx wrangler d1 create hangman-db
