@@ -3,8 +3,13 @@
     "public": "public",
     "redirects": [
       {
-        "source": "/:path*",
-        "destination": "https://hangmanonline.in/:path*",
+        "source": "/",
+        "destination": "https://hangmanonline.in/",
+        "type": 301
+      },
+      {
+        "regex": "^/(?P<path>(?:[^_]|_[^_]).*|_)$",
+        "destination": "https://hangmanonline.in/:path",
         "type": 301
       }
     ]

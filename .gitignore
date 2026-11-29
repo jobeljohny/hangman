@@ -67,3 +67,6 @@
 *.key
 service-account*.json
 .wrangler/
+
+# Firebase CLI deploy cache
+.firebase/
