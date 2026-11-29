@@ -1,7 +1,6 @@
 export interface Env {
   DB: D1Database;
   FIREBASE_PROJECT_ID: string;
-  ALLOWED_ORIGIN: string;
   GAME_SECRET: string;
 }
 

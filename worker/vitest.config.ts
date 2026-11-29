@@ -12,7 +12,6 @@ export default defineConfig(async () => {
           bindings: {
             GAME_SECRET: 'test-secret-do-not-use-in-prod',
             FIREBASE_PROJECT_ID: 'test-project',
-            ALLOWED_ORIGIN: 'https://hangman.example',
             TEST_MIGRATIONS: migrations,
           },
         },

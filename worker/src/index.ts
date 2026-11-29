@@ -1,5 +1,4 @@
 import { Hono, type Context } from 'hono';
-import { cors } from 'hono/cors';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { optionalAuth, requireAdmin, requireAuth } from './auth';
 import {
@@ -22,17 +21,8 @@ type Ctx = Context<AppEnv>;
 
 const app = new Hono<AppEnv>();
 
-app.use(
-  '/api/*',
-  cors({
-    // ALLOWED_ORIGIN is a comma-separated list (custom domain + legacy Firebase Hosting URL).
-    origin: (origin, c: Ctx) =>
-      [...c.env.ALLOWED_ORIGIN.split(',').map((o) => o.trim()), 'http://localhost:4200'].includes(origin) ? origin : null,
-    allowHeaders: ['Authorization', 'Content-Type'],
-    allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
-    maxAge: 86400,
-  }),
-);
+// No CORS: the site is served by this same Worker (same origin), and local dev proxies /api through `ng serve`.
+// Browsers therefore block any other site from reading API responses.
 
 app.onError((err, c) => {
   console.error(err);

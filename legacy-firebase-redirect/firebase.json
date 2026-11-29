@@ -1,0 +1,12 @@
+{
+  "hosting": {
+    "public": "public",
+    "redirects": [
+      {
+        "source": "/:path*",
+        "destination": "https://hangmanonline.in/:path*",
+        "type": 301
+      }
+    ]
+  }
+}

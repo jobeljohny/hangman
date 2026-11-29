@@ -15,9 +15,6 @@ html_handling = "drop-trailing-slash"
 # Public, non-secret configuration.
 [vars]
 FIREBASE_PROJECT_ID = "hangmanblitz"
-# Comma-separated list of cross-origin callers. The site itself is same-origin and needs no entry;
-# this only covers the legacy Firebase Hosting site until it redirects to hangmanonline.in.
-ALLOWED_ORIGIN = "https://hangmanonline.in,https://www.hangmanonline.in,https://hangmanblitz.web.app"
 
 # Create with:  npx wrangler d1 create hangman-db
 # then paste the printed database_id below.

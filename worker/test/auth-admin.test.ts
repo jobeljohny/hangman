@@ -67,10 +67,9 @@ describe('leaderboard', () => {
     await createProfile('u-lb3', 'charlie');
     await env.DB.prepare('UPDATE statistics SET highscore = 50, best_streak = 2 WHERE uid = ?').bind('u-lb1').run();
     await env.DB.prepare('UPDATE statistics SET highscore = 50, best_streak = 5 WHERE uid = ?').bind('u-lb2').run();
-    const res = await call('GET', '/api/leaderboard', { headers: { Origin: 'https://hangman.example' } });
+    const res = await call('GET', '/api/leaderboard');
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toContain('max-age=30');
-    expect(res.headers.get('access-control-allow-origin')).toBe('https://hangman.example');
     expect(res.body.map((r: any) => r.username)).toEqual(['bravo', 'alpha']); // charlie has 0 => hidden
     expect(Object.keys(res.body[0]).sort()).toEqual(
       ['bestStreak', 'gamesPlayed', 'highscore', 'roundsWon', 'username'].sort(),
@@ -78,7 +77,7 @@ describe('leaderboard', () => {
     expect(JSON.stringify(res.body)).not.toContain('@');
   });
 
-  it('does not grant CORS to unknown origins', async () => {
+  it('never grants CORS: only the same-origin site can read the API', async () => {
     const res = await call('GET', '/api/leaderboard', { headers: { Origin: 'https://evil.example' } });
     expect(res.headers.get('access-control-allow-origin')).toBeNull();
   });
