@@ -8,20 +8,77 @@
       </button>
     </app-state-message>
   } @else if (stats.value(); as data) {
-    <header class="profile">
-      <div class="avatar"><svg lucideUser></svg></div>
-      <div>
-        <h1>{{ data.statistics.username }}</h1>
-        @if (data.statistics.firstName || data.statistics.lastName) {
-          <p>{{ data.statistics.firstName }} {{ data.statistics.lastName }}</p>
+    @if (derived(); as d) {
+      <header class="profile">
+        <div class="avatar"><svg lucideUser></svg></div>
+        <div class="who">
+          <h1>{{ data.statistics.username }}</h1>
+          <span class="tier">{{ d.tier }}</span>
+          @if (data.statistics.firstName || data.statistics.lastName) {
+            <p>{{ data.statistics.firstName }} {{ data.statistics.lastName }}</p>
+          }
+        </div>
+      </header>
+
+      <div class="tier-progress">
+        <div class="meter" role="progressbar" [attr.aria-valuenow]="d.tierProgress" aria-valuemin="0" aria-valuemax="100" aria-label="Progress to next title">
+          <span class="fill" [style.width.%]="d.tierProgress"></span>
+        </div>
+        <p>
+          @if (d.next; as next) {
+            <strong>{{ d.toNext }}</strong> more {{ d.toNext === 1 ? 'win' : 'wins' }} to become
+            <strong>{{ next.name }}</strong>
+          } @else {
+            Top title reached. You are a legend.
+          }
+        </p>
+      </div>
+
+      <div class="hero-row">
+        <section class="hero hero--score">
+          <svg lucideTrophy></svg>
+          <span class="big">{{ data.statistics.highscore }}</span>
+          <span class="cap">Highscore</span>
+        </section>
+        <section class="hero hero--rank">
+          <svg lucideCrown></svg>
+          <span class="big"><small>#</small>{{ data.rank }}</span>
+          <span class="cap">Global rank</span>
+        </section>
+      </div>
+
+      <div class="panels">
+        <section class="panel">
+          <h2>Round record</h2>
+          <div class="record" role="img" [attr.aria-label]="data.statistics.roundsWon + ' rounds won, ' + d.lost + ' lost'">
+            <span class="won" [style.flex-grow]="d.wonPct"></span>
+            <span class="lost" [style.flex-grow]="d.lostPct"></span>
+          </div>
+          <div class="legend">
+            <span><i class="dot dot--won"></i><strong>{{ data.statistics.roundsWon }}</strong> won</span>
+            <span><i class="dot dot--lost"></i><strong>{{ d.lost }}</strong> lost</span>
+          </div>
+        </section>
+
+        <section class="panel panel--streak" [class.hot]="data.statistics.currentStreak > 0">
+          <h2>Streak</h2>
+          <div class="flame-row">
+            <svg lucideFlame class="flame"></svg>
+            <span class="big">{{ data.statistics.currentStreak }}</span>
+            <span class="of">best {{ data.statistics.bestStreak }}</span>
+          </div>
+          <div class="meter meter--streak">
+            <span class="fill" [style.width.%]="d.streakPct"></span>
+          </div>
+          <p class="caption">{{ d.streakCaption }}</p>
+        </section>
+      </div>
+
+      <div class="grid">
+        @for (tile of tiles(); track tile.label) {
+          <app-stat-tile [icon]="tile.icon" [label]="tile.label" [value]="tile.value" />
         }
       </div>
-    </header>
-
-    <div class="grid">
-      @for (tile of tiles(); track tile.label) {
-        <app-stat-tile [icon]="tile.icon" [label]="tile.label" [value]="tile.value" [suffix]="tile.suffix" />
-      }
-    </div>
+    }
   }
 </div>

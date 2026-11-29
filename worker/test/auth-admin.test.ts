@@ -65,15 +65,15 @@ describe('leaderboard', () => {
     await createProfile('u-lb1', 'alpha');
     await createProfile('u-lb2', 'bravo');
     await createProfile('u-lb3', 'charlie');
-    await env.DB.prepare('UPDATE statistics SET highscore = 50, highest_round = 2 WHERE uid = ?').bind('u-lb1').run();
-    await env.DB.prepare('UPDATE statistics SET highscore = 50, highest_round = 5 WHERE uid = ?').bind('u-lb2').run();
+    await env.DB.prepare('UPDATE statistics SET highscore = 50, best_streak = 2 WHERE uid = ?').bind('u-lb1').run();
+    await env.DB.prepare('UPDATE statistics SET highscore = 50, best_streak = 5 WHERE uid = ?').bind('u-lb2').run();
     const res = await call('GET', '/api/leaderboard', { headers: { Origin: 'https://hangman.example' } });
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toContain('max-age=30');
     expect(res.headers.get('access-control-allow-origin')).toBe('https://hangman.example');
     expect(res.body.map((r: any) => r.username)).toEqual(['bravo', 'alpha']); // charlie has 0 => hidden
     expect(Object.keys(res.body[0]).sort()).toEqual(
-      ['bestStreak', 'gamesPlayed', 'highestRound', 'highscore', 'roundsWon', 'username'].sort(),
+      ['bestStreak', 'gamesPlayed', 'highscore', 'roundsWon', 'username'].sort(),
     );
     expect(JSON.stringify(res.body)).not.toContain('@');
   });

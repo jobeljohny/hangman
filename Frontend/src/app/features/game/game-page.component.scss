@@ -20,18 +20,21 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-5);
-  padding: var(--space-5) var(--space-4);
+  padding: var(--space-4) 0;
 
   @include bp.up(md) {
     flex-direction: row;
     justify-content: space-between;
-    padding: var(--space-6);
+    gap: var(--space-7);
+    padding: var(--space-5) var(--space-4);
   }
 }
 
 .word {
   flex: 1;
   width: 100%;
+  padding: var(--space-5) 0;
+  background: radial-gradient(60% 70% at 50% 50%, var(--accent-soft), transparent 75%);
 }
 
 .gallows {
@@ -41,6 +44,11 @@
   gap: var(--space-3);
   width: 100%;
   max-width: 220px;
+
+  @include bp.up(md) {
+    padding-left: var(--space-6);
+    border-left: 1px solid var(--border);
+  }
 
   @include bp.down(md) {
     max-width: 140px;

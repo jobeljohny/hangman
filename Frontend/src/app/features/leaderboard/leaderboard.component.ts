@@ -5,7 +5,6 @@ import {
   LucideGamepad2,
   LucideRefreshCw,
   LucideServerCrash,
-  LucideTarget,
 } from '@lucide/angular';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -25,8 +24,7 @@ import { StateMessageComponent } from '../../shared/state-message/state-message.
     LucideFlame,
     LucideGamepad2,
     LucideRefreshCw,
-    LucideTarget,
-    SpinnerComponent,
+      SpinnerComponent,
     StateMessageComponent,
   ],
 })

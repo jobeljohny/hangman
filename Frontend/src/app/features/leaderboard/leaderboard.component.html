@@ -18,10 +18,9 @@
             <tr>
               <th scope="col">#</th>
               <th scope="col">Player</th>
-              <th scope="col" class="num"><svg lucideTarget></svg><span>Peak round</span></th>
               <th scope="col" class="num extra"><svg lucideGamepad2></svg><span>Games</span></th>
               <th scope="col" class="num extra"><svg lucideAward></svg><span>Rounds won</span></th>
-              <th scope="col" class="num extra"><svg lucideFlame></svg><span>Best streak</span></th>
+              <th scope="col" class="num"><svg lucideFlame></svg><span>Best streak</span></th>
               <th scope="col" class="num">Score</th>
             </tr>
           </thead>
@@ -30,10 +29,9 @@
               <tr [class.me]="row.username === me()" [attr.data-podium]="i < 3 ? i + 1 : null">
                 <td class="rank">{{ i + 1 }}</td>
                 <td class="player">{{ row.username }}@if (row.username === me()) {<span class="you">you</span>}</td>
-                <td class="num">{{ row.highestRound }}</td>
                 <td class="num extra">{{ row.gamesPlayed }}</td>
                 <td class="num extra">{{ row.roundsWon }}</td>
-                <td class="num extra">{{ row.bestStreak }}</td>
+                <td class="num">{{ row.bestStreak }}</td>
                 <td class="num score">{{ row.highscore }}</td>
               </tr>
             }

@@ -2,19 +2,38 @@
   <button type="button" class="close btn btn--ghost" aria-label="Close" (click)="close()">
     <svg lucideX></svg>
   </button>
-  <app-logo class="logo" />
-  <h2>Sign in to save your progress</h2>
-  <p class="hint">
-    Track your stats and climb the leaderboard. New here? Signing in creates your account, then you'll pick a
-    username.
-  </p>
 
-  @if (busy()) {
-    <app-spinner />
-  } @else {
-    <button type="button" class="btn btn--secondary btn--block google" (click)="signInWithGoogle()">
-      <img src="assets/google.svg" alt="" width="18" height="18" />
-      Continue with Google
-    </button>
-  }
+  <div class="banner" aria-hidden="true">
+    @for (l of letters; track $index) {
+      <span class="float" [style.--x.%]="l.x" [style.--d.s]="l.delay" [style.--s.rem]="l.size">{{ l.char }}</span>
+    }
+    <svg viewBox="0 0 200 230" fill="none" stroke-linecap="round" stroke-width="7" class="gallows">
+      <path class="frame" d="M20 215h110M50 215V20h100v28" />
+      <g class="swing">
+        <circle cx="150" cy="72" r="24" />
+        <path d="M150 96v62M150 112l-30 24M150 112l30 24M150 158l-26 40M150 158l26 40" />
+      </g>
+    </svg>
+  </div>
+
+  <div class="body">
+    <h2>Don't leave your<br />streak <span>hanging</span></h2>
+    <p class="hint">Sign in to save every round and take your place on the leaderboard.</p>
+
+    <ul class="perks">
+      <li><svg lucideFlame></svg> Streaks</li>
+      <li><svg lucideTrophy></svg> Highscores</li>
+      <li><svg lucideCrown></svg> Rankings</li>
+    </ul>
+
+    @if (busy()) {
+      <app-spinner />
+    } @else {
+      <button type="button" class="btn btn--primary btn--block google" (click)="signInWithGoogle()">
+        <span class="g"><img src="assets/google.svg" alt="" width="18" height="18" /></span>
+        Continue with Google
+      </button>
+      <p class="fine">New here? We'll create your account, then you pick a username.</p>
+    }
+  </div>
 </div>

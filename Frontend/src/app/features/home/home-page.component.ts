@@ -1,6 +1,16 @@
-import { LucideCircleHelp, LucideCrown, LucideCodeXml, LucidePlay, LucideDynamicIcon, LucideIcon } from '@lucide/angular';
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import {
+  LucideChevronRight,
+  LucideCircleHelp,
+  LucideCodeXml,
+  LucideCrown,
+  LucideDynamicIcon,
+  LucideIcon,
+  LucidePlay,
+} from '@lucide/angular';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { interval } from 'rxjs';
 import { TipCardComponent } from './components/tip-card.component';
 
 interface HomeLink {
@@ -11,12 +21,18 @@ interface HomeLink {
   readonly href?: string;
 }
 
+/** Decorative demo puzzles for the title screen. */
+const DEMO_TITLES = ['Casablanca', 'The Matrix', 'Jaws', 'Pulp Fiction', 'Inception', 'Star Wars'];
+const STEP_MS = 650;
+/** Extra ticks to hold the solved title before moving on. */
+const HOLD_TICKS = 4;
+
 @Component({
   selector: 'app-home-page',
   templateUrl: './home-page.component.html',
   styleUrl: './home-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TipCardComponent, LucidePlay, LucideDynamicIcon],
+  imports: [RouterLink, TipCardComponent, LucidePlay, LucideChevronRight, LucideDynamicIcon],
 })
 export class HomePageComponent {
   protected readonly links: readonly HomeLink[] = [
@@ -29,4 +45,36 @@ export class HomePageComponent {
       href: 'https://github.com/jobeljohny/hangman',
     },
   ];
+
+  private readonly tick = signal(0);
+
+  /** The current demo title with letters revealed one at a time (in a shuffled-looking but fixed order). */
+  protected readonly demoWords = computed(() => {
+    let t = this.tick();
+    let idx = 0;
+    // Each title lasts (letters + hold) ticks.
+    for (;;) {
+      const title = DEMO_TITLES[idx % DEMO_TITLES.length];
+      const len = title.replace(/\s/g, '').length + HOLD_TICKS;
+      if (t < len) break;
+      t -= len;
+      idx++;
+    }
+    const title = DEMO_TITLES[idx % DEMO_TITLES.length];
+    const letters = [...title.replace(/\s/g, '')];
+    // Reveal order: rotate by a fixed stride so letters appear scattered.
+    const order = letters.map((_, i) => (i * 3) % letters.length);
+    const stride = new Set(order).size === letters.length ? order : letters.map((_, i) => i);
+    const revealed = new Set(stride.slice(0, t));
+    let n = 0;
+    return title.split(' ').map((word) =>
+      [...word].map((char) => ({ char: char.toUpperCase(), shown: revealed.has(n++) })),
+    );
+  });
+
+  constructor() {
+    interval(STEP_MS)
+      .pipe(takeUntilDestroyed(inject(DestroyRef)))
+      .subscribe(() => this.tick.update((n) => n + 1));
+  }
 }

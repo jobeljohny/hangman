@@ -1,26 +1,49 @@
-<section class="hero">
-  <p class="eyebrow">The movie guessing game</p>
-  <h1>Guess the film.<br /><span>Beat the gallows.</span></h1>
-  <p class="lead">
-    One title per round, sixty seconds on the clock, six lives to spend. How far can you get?
-  </p>
-  <a class="btn btn--primary play" routerLink="/game"><svg lucidePlay></svg> Start game</a>
-</section>
+<section class="title-screen">
+  <div class="scene" aria-hidden="true">
+    <svg viewBox="0 0 200 230" fill="none" stroke-linecap="round" stroke-width="6" class="gallows">
+      <path class="frame" d="M20 215h110M50 215V20h100v28" />
+      <g class="swing">
+        <circle cx="150" cy="72" r="24" />
+        <path d="M150 96v62M150 112l-30 24M150 112l30 24M150 158l-26 40M150 158l26 40" />
+        <path class="face" d="M141 68l6 6m0-6l-6 6M153 68l6 6m0-6l-6 6" stroke-width="3" />
+      </g>
+    </svg>
+    <div class="board" [attr.aria-label]="'Sample puzzle'">
+      @for (word of demoWords(); track $index) {
+        <span class="word">
+          @for (slot of word; track $index) {
+            <span class="slot" [class.on]="slot.shown">{{ slot.shown ? slot.char : '' }}</span>
+          }
+        </span>
+      }
+    </div>
+  </div>
 
-<nav class="links" aria-label="More">
-  @for (link of links; track link.label) {
-    @if (link.route) {
-      <a class="link card" [routerLink]="link.route">
-        <svg [lucideIcon]="link.icon"></svg>
-        <span class="text"><strong>{{ link.label }}</strong><small>{{ link.description }}</small></span>
-      </a>
-    } @else {
-      <a class="link card" [href]="link.href" target="_blank" rel="noopener noreferrer">
-        <svg [lucideIcon]="link.icon"></svg>
-        <span class="text"><strong>{{ link.label }}</strong><small>{{ link.description }}</small></span>
-      </a>
-    }
-  }
-</nav>
+  <div class="menu">
+    <p class="eyebrow">The movie guessing game</p>
+    <h1>Hang<span>man</span></h1>
+    <p class="lead">One film per round. Sixty seconds. Six lives.</p>
+
+    <a class="btn btn--primary play" routerLink="/game"><svg lucidePlay></svg> Play</a>
+
+    <nav class="links" aria-label="More">
+      @for (link of links; track link.label) {
+        @if (link.route) {
+          <a class="link" [routerLink]="link.route">
+            <svg [lucideIcon]="link.icon"></svg>
+            <span class="text"><strong>{{ link.label }}</strong><small>{{ link.description }}</small></span>
+            <svg lucideChevronRight class="go"></svg>
+          </a>
+        } @else {
+          <a class="link" [href]="link.href" target="_blank" rel="noopener noreferrer">
+            <svg [lucideIcon]="link.icon"></svg>
+            <span class="text"><strong>{{ link.label }}</strong><small>{{ link.description }}</small></span>
+            <svg lucideChevronRight class="go"></svg>
+          </a>
+        }
+      }
+    </nav>
+  </div>
+</section>
 
 <div class="tip"><app-tip-card /></div>

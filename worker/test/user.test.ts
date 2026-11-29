@@ -84,7 +84,6 @@ describe('logged-in gameplay', () => {
       rounds_won: 1,
       current_streak: 1,
       best_streak: 1,
-      highest_round: 1,
       highscore: won.body.score,
     });
 

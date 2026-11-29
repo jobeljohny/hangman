@@ -1,9 +1,8 @@
 import { DialogRef } from '@angular/cdk/dialog';
-import { LucideX } from '@lucide/angular';
+import { LucideCrown, LucideFlame, LucideTrophy, LucideX } from '@lucide/angular';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { LogoComponent } from '../../../shared/logo/logo.component';
 import { SpinnerComponent } from '../../../shared/spinner/spinner.component';
 
 /** Sign-in dialog. Google is the only supported provider; new users pick a username right after. */
@@ -12,7 +11,7 @@ import { SpinnerComponent } from '../../../shared/spinner/spinner.component';
   templateUrl: './login-dialog.component.html',
   styleUrl: './login-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LogoComponent, SpinnerComponent, LucideX],
+  imports: [SpinnerComponent, LucideX, LucideFlame, LucideTrophy, LucideCrown],
 })
 export class LoginDialogComponent {
   private readonly auth = inject(AuthService);
@@ -20,6 +19,16 @@ export class LoginDialogComponent {
   private readonly dialogRef = inject<DialogRef<boolean>>(DialogRef);
 
   protected readonly busy = signal(false);
+
+  /** Decorative letters drifting up behind the gallows. */
+  protected readonly letters = [
+    { char: 'A', x: 6, delay: 0, size: 2.2 },
+    { char: 'M', x: 20, delay: 2.4, size: 1.6 },
+    { char: 'E', x: 34, delay: 4.1, size: 2.6 },
+    { char: 'R', x: 66, delay: 1.2, size: 2 },
+    { char: 'O', x: 80, delay: 3.3, size: 2.8 },
+    { char: 'T', x: 90, delay: 0.6, size: 1.5 },
+  ];
 
   async signInWithGoogle() {
     if (this.busy()) return;

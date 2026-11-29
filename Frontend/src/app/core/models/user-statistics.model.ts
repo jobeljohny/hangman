@@ -2,7 +2,6 @@
 export interface LeaderboardEntry {
   username: string;
   highscore: number;
-  highestRound: number;
   gamesPlayed: number;
   roundsWon: number;
   bestStreak: number;

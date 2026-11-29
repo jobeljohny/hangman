@@ -103,11 +103,11 @@ app.get('/api/leaderboard', async (c) => {
   if (cached) return new Response(cached.body, { headers });
 
   const { results } = await c.env.DB.prepare(
-    `SELECT u.username, s.highscore, s.highest_round AS highestRound, s.games_played AS gamesPlayed,
+    `SELECT u.username, s.highscore, s.games_played AS gamesPlayed,
             s.rounds_won AS roundsWon, s.best_streak AS bestStreak
        FROM statistics s JOIN users u ON u.uid = s.uid
       WHERE s.highscore > 0
-      ORDER BY s.highscore DESC, s.highest_round DESC
+      ORDER BY s.highscore DESC, s.best_streak DESC
       LIMIT 50`,
   ).all();
   const body = JSON.stringify(results);
@@ -166,7 +166,7 @@ app.get('/api/me/stats', requireAuth, async (c) => {
   const uid = c.get('authUser')!.uid;
   const row = await c.env.DB.prepare(
     `SELECT u.username, u.first_name AS firstName, u.last_name AS lastName,
-            s.highscore, s.highest_round AS highestRound, s.games_played AS gamesPlayed,
+            s.highscore, s.games_played AS gamesPlayed,
             s.rounds_won AS roundsWon, s.current_streak AS currentStreak, s.best_streak AS bestStreak,
             (SELECT COUNT(*) FROM statistics o WHERE o.highscore > s.highscore) + 1 AS rank
        FROM statistics s JOIN users u ON u.uid = s.uid
@@ -282,11 +282,10 @@ app.post('/api/games/guess', optionalAuth, async (c) => {
                current_streak = current_streak + 1,
                best_streak = MAX(best_streak, current_streak + 1),
                highscore = MAX(highscore, ?),
-               highest_round = MAX(highest_round, ?),
                updated_at = ?
              WHERE uid = ? AND changes() = 1`,
           )
-          .bind(next.score, next.round, now, game.uid),
+          .bind(next.score, now, game.uid),
       );
     } else if (next.status === 'lost') {
       stmts.push(streakResetIfChanged(c, game.uid, now));
@@ -346,7 +345,7 @@ app.post('/api/games/next', optionalAuth, async (c) => {
 // ---------------------------------------------------------------------------
 app.post('/api/admin/reset-stats', requireAuth, requireAdmin, async (c) => {
   const res = await c.env.DB.prepare(
-    `UPDATE statistics SET highscore = 0, highest_round = 0, games_played = 0, rounds_won = 0,
+    `UPDATE statistics SET highscore = 0, games_played = 0, rounds_won = 0,
        current_streak = 0, best_streak = 0, updated_at = ?`,
   )
     .bind(Date.now())
