@@ -8,8 +8,8 @@ describe('GameplayComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ GameplayComponent ]
-    })
+    imports: [GameplayComponent]
+})
     .compileComponents();
   });
 

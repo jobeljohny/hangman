@@ -3,28 +3,34 @@
   <div class="loginBox">
     <h3 class="lead registration mb-2 mt-2">Choose your username</h3>
     <p class="onboarding-hint">
-      Signed in as <b>{{ email }}</b>. Your username is shown on the leaderboard instead of your email.
+      Signed in as <b>{{ email() }}</b>. Your username is shown on the leaderboard instead of your email.
     </p>
     <form class="form regForm" [formGroup]="form" (ngSubmit)="save()">
       <div class="form-wrapper">
         <input type="text" class="form-control" formControlName="username" placeholder="Username" autocomplete="username" />
-        <app-username-errors [control]="f['username']" [submitted]="submitted"></app-username-errors>
+        <app-username-errors [control]="form.controls.username" [submitted]="submitted()" />
       </div>
       <div class="form-group">
         <div class="form-wrapper">
           <input type="text" class="form-control" formControlName="firstName" placeholder="First Name" />
-          <span class="text-danger" *ngIf="(f['firstName'].touched || submitted) && f['firstName'].errors?.['required']">
-            Name is required
-          </span>
+          @if (firstNameMissing()) {
+            <span class="text-danger">
+              Name is required
+            </span>
+          }
         </div>
         <div class="form-wrapper">
           <input type="text" class="form-control" formControlName="lastName" placeholder="Last Name (optional)" />
         </div>
       </div>
-      <input *ngIf="!busy" type="submit" value="Save username" [disabled]="form.pending" />
-      <div *ngIf="busy" class="mt-3 d-flex justify-content-center">
-        <mat-spinner [diameter]="50"></mat-spinner>
-      </div>
+      @if (!busy()) {
+        <input type="submit" value="Save username" [disabled]="pending()" />
+      }
+      @if (busy()) {
+        <div class="mt-3 d-flex justify-content-center">
+          <mat-spinner [diameter]="50" />
+        </div>
+      }
     </form>
     <button type="button" class="link-btn" (click)="signOut()">Sign out instead</button>
   </div>

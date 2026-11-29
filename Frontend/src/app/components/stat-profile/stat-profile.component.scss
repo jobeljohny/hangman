@@ -1,4 +1,4 @@
-@import "../../Styles/palette.scss";
+@use "../../Styles/palette" as *;
 .profile-container {
   color: white;
   display: flex;

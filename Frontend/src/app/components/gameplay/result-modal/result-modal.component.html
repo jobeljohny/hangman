@@ -1,43 +1,55 @@
 <div id="dbody" class="dialog-container">
-  <h5 class="lead" id="title">YOU {{ Status ? "WON" : "LOST" }}</h5>
+  <h5 class="lead" id="title">YOU {{ data.isWin ? "WON" : "LOST" }}</h5>
   <div class="dialog-body">
-    <p *ngIf="!Status" id="score-card" class="lead">
-      Your Score : <b>{{ score }}</b> &middot; Round <b>{{ round }}</b>
-    </p>
+    @if (!data.isWin) {
+      <p id="score-card" class="lead">
+        Your Score : <b>{{ data.score }}</b> &middot; Round <b>{{ data.round }}</b>
+      </p>
+    }
     <div id="imageContainer">
       <img
         id="resultImage"
-        [src]="Status ? '../../../../assets/trophy.svg' : '../../../../assets/cry.svg'"
+        [src]="data.isWin ? '../../../../assets/trophy.svg' : '../../../../assets/cry.svg'"
         alt="My Happy SVG"
-      />
+        />
     </div>
 
     <p id="movie-name" class="lead">
-      Movie : <b>{{ movie }}</b>
+      Movie : <b>{{ data.name }}</b>
     </p>
 
-    <ng-container *ngIf="!Status">
-      <p class="save-note" *ngIf="!isGuestRun">Your stats have been updated.</p>
-      <p class="save-note" *ngIf="isGuestRun && !isLoggedIn">
-        Guest games aren't saved. Sign in next time to save your progress and climb the leaderboard.
-      </p>
-      <p class="save-note" *ngIf="isGuestRun && isLoggedIn">
-        You're signed in now. Your next game will be saved.
-      </p>
-    </ng-container>
+    @if (!data.isWin) {
+      @if (!data.isGuestRun) {
+        <p class="save-note">Your stats have been updated.</p>
+      }
+      @if (data.isGuestRun && !isLoggedIn()) {
+        <p class="save-note">
+          Guest games aren't saved. Sign in next time to save your progress and climb the leaderboard.
+        </p>
+      }
+      @if (data.isGuestRun && isLoggedIn()) {
+        <p class="save-note">
+          You're signed in now. Your next game will be saved.
+        </p>
+      }
+    }
   </div>
   <div class="dialog-footer">
-    <button type="button" (click)="onClick(Result.PASSED)" *ngIf="Status" class="btn bg-green">
-      Go To Round {{ round + 1 }}
-    </button>
-    <ng-container *ngIf="!Status">
-      <button type="button" *ngIf="isGuestRun && !isLoggedIn" (click)="signIn()" class="btn bg-green cta">
-        Sign in with Google
+    @if (data.isWin) {
+      <button type="button" (click)="onClick(Result.PASSED)" class="btn bg-green">
+        Go To Round {{ data.round + 1 }}
       </button>
+    }
+    @if (!data.isWin) {
+      @if (data.isGuestRun && !isLoggedIn()) {
+        <button type="button" (click)="signIn()" class="btn bg-green cta">
+          Sign in with Google
+        </button>
+      }
       <div class="btn-row">
         <button type="button" (click)="onClick(Result.RETRY)" class="btn bg-green">Play Again</button>
         <button type="button" (click)="onClick(Result.FAILED)" class="btn bg-blue">Home</button>
       </div>
-    </ng-container>
+    }
   </div>
 </div>

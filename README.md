@@ -9,7 +9,7 @@
 <p align="center">
 
 <img src="https://img.shields.io/badge/version-1.0.0-blue">
-<img src="https://img.shields.io/badge/Angular-16.1.1-red">
+<img src="https://img.shields.io/badge/Angular-22.3.0-red">
 <img src="https://img.shields.io/badge/Cloudflare-Workers%20%2B%20D1-orange">
 <img src="https://img.shields.io/badge/Firebase-Auth-yellow">
 <img src="https://img.shields.io/github/issues/jobeljohny/hangman.svg">
@@ -38,7 +38,7 @@
 
 | Layer    | Tech                                                        | Where       |
 | -------- | ----------------------------------------------------------- | ----------- |
-| Frontend | Angular 16 + Angular Material                               | `Frontend/` |
+| Frontend | Angular 22 (standalone, signals, zoneless) + Angular Material                               | `Frontend/` |
 | Auth     | Firebase Authentication (email/password + Google)           | Firebase    |
 | API      | Cloudflare Worker (Hono, TypeScript)                        | `worker/`   |
 | Database | Cloudflare D1 (SQLite): users, stats, sessions, ~12k movies | `worker/migrations/` |

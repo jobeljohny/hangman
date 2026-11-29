@@ -1,14 +1,16 @@
-import { Component } from '@angular/core';
-import { ToastService } from 'src/app/services/toast.service';
-import { AdminApiService } from 'src/app/services/admin-api.service';
+import { Component, inject } from '@angular/core';
+import { ToastService } from '../../services/toast.service';
+import { AdminApiService } from '../../services/admin-api.service';
 
 @Component({
-  selector: 'app-admin-tools',
-  templateUrl: './admin-tools.component.html',
-  styleUrls: ['./admin-tools.component.scss'],
+    selector: 'app-admin-tools',
+    templateUrl: './admin-tools.component.html',
+    styleUrl: './admin-tools.component.scss',
 })
 export class AdminToolsComponent {
-  constructor(private toast: ToastService, private api: AdminApiService) {}
+  private toast = inject(ToastService);
+  private api = inject(AdminApiService);
+
   resetStats() {
     this.api.resetStatistics().subscribe({
       next: (res) => {

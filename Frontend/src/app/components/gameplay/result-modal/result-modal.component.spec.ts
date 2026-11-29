@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { provideRouter } from '@angular/router';
 
 import { ResultModalComponent } from './result-modal.component';
 
@@ -8,7 +10,12 @@ describe('ResultModalComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ ResultModalComponent ]
+    imports: [ResultModalComponent],
+      providers: [
+        provideRouter([]),
+        { provide: MatDialogRef, useValue: { close: vi.fn() } },
+        { provide: MAT_DIALOG_DATA, useValue: { round: 1, name: 'x', isWin: true, score: 0, roundsWon: 0, isGuestRun: true } },
+      ],
     })
     .compileComponents();
   });

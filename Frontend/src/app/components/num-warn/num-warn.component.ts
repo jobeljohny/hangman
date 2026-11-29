@@ -1,15 +1,16 @@
 import { Component } from '@angular/core';
+import { MatTooltip } from '@angular/material/tooltip';
 
 @Component({
-  selector: 'app-num-warn',
-  template: `
+    selector: 'app-num-warn',
+    template: `
     <div matTooltip="digits present">
       <img src="assets/nums-block.svg" alt="" />
     </div>
   `,
-  styles: [
-    `
-      @import '../../Styles/palette.scss';
+    styles: [
+        `
+      @use '../../Styles/palette' as *;
       div {
         img {
           width: 30px;
@@ -20,6 +21,7 @@ import { Component } from '@angular/core';
         }
       }
     `,
-  ],
+    ],
+    imports: [MatTooltip]
 })
 export class NumWarnComponent {}

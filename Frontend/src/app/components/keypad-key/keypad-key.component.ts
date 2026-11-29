@@ -1,18 +1,20 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { keyState } from 'src/app/enums/config';
+import { Component, output, input } from '@angular/core';
+import { keyState } from '../../enums/config';
+
 
 @Component({
-  selector: 'app-keypad-key',
-  template: `
+    selector: 'app-keypad-key',
+    template: `
     <div
-      [ngClass]="{ 'not-selectable': true, disabled: !keyState.enabled }"
-      (click)="keyClick()"
+      class="not-selectable"
+      [class.disabled]="!key().enabled"
+      (click)="onClick()"
     >
-      {{ keyState.key }}
+      {{ key().key }}
     </div>
   `,
-  styles: [
-    `
+    styles: [
+        `
       div {
         text-align: center;
         color: white;
@@ -35,7 +37,7 @@ import { keyState } from 'src/app/enums/config';
         background: #292828;
       }
     `,
-    `
+        `
       @media only screen and (max-width: 576px) {
         div {
           width: 27px;
@@ -45,13 +47,14 @@ import { keyState } from 'src/app/enums/config';
         }
       }
     `,
-  ],
+    ],
 })
 export class KeypadKeyComponent {
-  @Input('key') keyState: keyState = { key: ' ', enabled: false };
-  @Output() onKeyClicked = new EventEmitter<string>();
+  readonly key = input.required<keyState>();
+  readonly keyClicked = output<string>();
 
-  keyClick() {
-    if (this.keyState.enabled) this.onKeyClicked.emit(this.keyState.key);
+  onClick() {
+    const { key, enabled } = this.key();
+    if (enabled) this.keyClicked.emit(key);
   }
 }

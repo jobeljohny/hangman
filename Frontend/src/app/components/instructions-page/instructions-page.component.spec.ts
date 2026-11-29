@@ -8,8 +8,8 @@ describe('InstructionsPageComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [InstructionsPageComponent]
-    });
+    imports: [InstructionsPageComponent]
+});
     fixture = TestBed.createComponent(InstructionsPageComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

@@ -1,15 +1,15 @@
-import { Component, EventEmitter, Output } from '@angular/core';
+import { Component, output } from '@angular/core';
 
 @Component({
-  selector: 'app-keyboard-toggle',
-  template: `
+    selector: 'app-keyboard-toggle',
+    template: `
     <div class="keyboard-toggle" (click)="toggleKeyboard()">
       <img src="../../../assets/keyboard.svg" alt="" />
     </div>
   `,
-  styles: [
-    `
-      @import '../../Styles/palette.scss';
+    styles: [
+        `
+      @use '../../Styles/palette' as *;
       .keyboard-toggle {
         position: absolute;
         border: 2px solid $theme-foreground;
@@ -32,45 +32,23 @@ import { Component, EventEmitter, Output } from '@angular/core';
         }
       }
     `,
-    `
+        `
       @media only screen and (max-width: 576px) {
         .keyboard-toggle {
           display: none;
         }
       }
     `,
-  ],
+    ],
 })
 export class KeyboardToggleComponent {
-  @Output() toggle = new EventEmitter<boolean>();
+  readonly toggle = output<boolean>();
   private readonly localStorageKey = 'keyboardToggleState';
-  private isKeyboardVisible: boolean = false;
-
-  constructor() {
-    this.loadToggleState();
-  }
+  private isKeyboardVisible = localStorage.getItem(this.localStorageKey) === 'true';
 
   toggleKeyboard() {
     this.isKeyboardVisible = !this.isKeyboardVisible;
-    this.saveToggleState();
+    localStorage.setItem(this.localStorageKey, String(this.isKeyboardVisible));
     this.toggle.emit(this.isKeyboardVisible);
-  }
-
-  private loadToggleState() {
-    const state = localStorage.getItem(this.localStorageKey);
-    this.isKeyboardVisible = state === 'true';
-    if (state === null) {
-      this.isKeyboardVisible = false;
-    }
-  }
-
-  private saveToggleState() {
-    localStorage.setItem(
-      this.localStorageKey,
-      this.isKeyboardVisible.toString()
-    );
-  }
-  getState() {
-    return this.isKeyboardVisible;
   }
 }

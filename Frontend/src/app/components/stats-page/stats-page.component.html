@@ -1,64 +1,61 @@
-<div
-  *ngIf="Spinner.visibility | async"
-  class="d-flex flex-column justify-content-center align-items-center"
-  style="margin-top: 16rem"
->
-  <mat-spinner [diameter]="50"> </mat-spinner>
-  <p class="lead mt-4 text-white">Stats are brewing... Almost ready!</p>
-</div>
-<div *ngIf="userStat" class="page-container">
-  <div class="mt-5">
-    <app-stat-profile [profile]="stat"></app-stat-profile>
+@if (loading()) {
+  <div
+    class="d-flex flex-column justify-content-center align-items-center"
+    style="margin-top: 16rem"
+    >
+    <mat-spinner [diameter]="50" />
+    <p class="lead mt-4 text-white">Stats are brewing... Almost ready!</p>
   </div>
-  <div class="career-stats lead">YOUR STATS</div>
-  <div class="hr-bar"></div>
-  <div class="stats-container">
-    <app-stat-box
-      [title]="'Global Rank'"
-      [value]="userStat.rank"
-      [ImgSrc]="'../../../assets/crown.svg'"
-    ></app-stat-box>
-    <app-stat-box
-      [title]="'Highscore'"
-      [value]="stat.highscore"
-      [ImgSrc]="'../../../assets/trophyIcon.svg'"
-    ></app-stat-box>
-    <app-stat-box
-      [title]="'Peak Round'"
-      [value]="stat.highestRound"
-      [ImgSrc]="'../../../assets/hround.svg'"
-    ></app-stat-box>
-    <app-stat-box
-      [title]="'Games Played'"
-      [value]="stat.gamesPlayed"
-      [ImgSrc]="'../../../assets/joystick.svg'"
-    ></app-stat-box>
-    <app-stat-box
-      [title]="'Rounds Won'"
-      [value]="stat.roundsWon"
-      [ImgSrc]="'../../../assets/ribbon.svg'"
-    ></app-stat-box>
-    <app-stat-box
-      [title]="'Win Rate %'"
-      [value]="winRate"
-      [ImgSrc]="'../../../assets/stats.svg'"
-    ></app-stat-box>
-    <app-stat-box
-      [title]="'Current Streak'"
-      [value]="stat.currentStreak"
-      [ImgSrc]="'../../../assets/leaderboard.svg'"
-    ></app-stat-box>
-    <app-stat-box
-      [title]="'Best Streak'"
-      [value]="stat.bestStreak"
-      [ImgSrc]="'../../../assets/trophy.svg'"
-    ></app-stat-box>
+}
+@if (userStat(); as userStat) {
+  <div class="page-container">
+    <div class="mt-5">
+      <app-stat-profile [profile]="userStat.statistics" />
+    </div>
+    <div class="career-stats lead">YOUR STATS</div>
+    <div class="hr-bar"></div>
+    <div class="stats-container">
+      <app-stat-box [title]="'Global Rank'"
+        [value]="userStat.rank"
+        [imgSrc]="'../../../assets/crown.svg'"
+       />
+      <app-stat-box [title]="'Highscore'"
+        [value]="userStat.statistics.highscore"
+        [imgSrc]="'../../../assets/trophyIcon.svg'"
+       />
+      <app-stat-box [title]="'Peak Round'"
+        [value]="userStat.statistics.highestRound"
+        [imgSrc]="'../../../assets/hround.svg'"
+       />
+      <app-stat-box [title]="'Games Played'"
+        [value]="userStat.statistics.gamesPlayed"
+        [imgSrc]="'../../../assets/joystick.svg'"
+       />
+      <app-stat-box [title]="'Rounds Won'"
+        [value]="userStat.statistics.roundsWon"
+        [imgSrc]="'../../../assets/ribbon.svg'"
+       />
+      <app-stat-box [title]="'Win Rate %'"
+        [value]="winRate()"
+        [imgSrc]="'../../../assets/stats.svg'"
+       />
+      <app-stat-box [title]="'Current Streak'"
+        [value]="userStat.statistics.currentStreak"
+        [imgSrc]="'../../../assets/leaderboard.svg'"
+       />
+      <app-stat-box [title]="'Best Streak'"
+        [value]="userStat.statistics.bestStreak"
+        [imgSrc]="'../../../assets/trophy.svg'"
+       />
+    </div>
   </div>
-</div>
-<div class="error-msg" *ngIf="!userStat && !(Spinner.visibility | async)">
-  <img src="assets/warning.png" alt="" />
-  <p class="lead text-white">
-    Our stat-fetching hamsters encountered a virtual traffic jam, causing a
-    delay in loading your numbers. We're coaxing them back on track!
-  </p>
-</div>
+}
+@if (!userStat() && !loading()) {
+  <div class="error-msg">
+    <img src="assets/warning.png" alt="" />
+    <p class="lead text-white">
+      Our stat-fetching hamsters encountered a virtual traffic jam, causing a
+      delay in loading your numbers. We're coaxing them back on track!
+    </p>
+  </div>
+}

@@ -8,8 +8,8 @@ describe('NumWarnComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [NumWarnComponent]
-    });
+    imports: [NumWarnComponent]
+});
     fixture = TestBed.createComponent(NumWarnComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

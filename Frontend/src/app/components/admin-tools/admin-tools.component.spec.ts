@@ -8,8 +8,8 @@ describe('AdminToolsComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [AdminToolsComponent]
-    });
+    imports: [AdminToolsComponent]
+});
     fixture = TestBed.createComponent(AdminToolsComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

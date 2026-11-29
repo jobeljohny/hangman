@@ -1,13 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Injectable, NgZone } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { GoogleAuthProvider, User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
-import { BehaviorSubject, Observable, combineLatest, filter, firstValueFrom, map, take } from 'rxjs';
+import { Observable, filter, firstValueFrom, take } from 'rxjs';
 import { Profile } from '../Models/profile.model';
 import { ApiService } from './api.service';
 import { FirebaseService } from './firebase.service';
 import { ToasterService } from './toaster.service';
-import { UserStoreService } from './user-store.service';
 
 export class UsernameTakenError extends Error {}
 
@@ -15,71 +15,53 @@ export class UsernameTakenError extends Error {}
   providedIn: 'root',
 })
 export class AuthService {
-  private readonly userSubject = new BehaviorSubject<User | null>(null);
-  private readonly profileSubject = new BehaviorSubject<Profile | null>(null);
-  private readonly readySubject = new BehaviorSubject<boolean>(false);
-  private readonly needsUsernameSubject = new BehaviorSubject<boolean>(false);
+  private firebase = inject(FirebaseService);
+  private api = inject(ApiService);
+  private router = inject(Router);
+  private toaster = inject(ToasterService);
+
+  private readonly _user = signal<User | null>(null);
+  private readonly _profile = signal<Profile | null>(null);
+  private readonly _ready = signal(false);
+  private readonly _needsUsername = signal(false);
 
   /** Firebase user (may not have a profile yet). */
-  readonly user$ = this.userSubject.asObservable();
+  readonly user = this._user.asReadonly();
   /** D1 profile; null for guests and users who haven't chosen a username. */
-  readonly profile$ = this.profileSubject.asObservable();
+  readonly profile = this._profile.asReadonly();
+  /** True while a signed-in user still has to pick a username. */
+  readonly needsUsername = this._needsUsername.asReadonly();
+
+  /** Signed in AND has a completed profile: the only state in which games are saved. */
+  readonly isLoggedIn = computed(() => !!this._user() && !!this._profile());
+  /** Signed in with Firebase (profile may still be pending). */
+  readonly isSignedIn = computed(() => !!this._user());
+  readonly username = computed(() => this._profile()?.username ?? '');
+  readonly role = computed(() => this._profile()?.role ?? '');
+  /** Splits the Google display name for pre-filling the onboarding form. */
+  readonly suggestedNames = computed(() => {
+    const parts = (this._user()?.displayName ?? '').trim().split(/\s+/).filter(Boolean);
+    return { firstName: parts[0] ?? '', lastName: parts.slice(1).join(' ') };
+  });
+
+  /**
+   * A game may start: either a guest (not signed in) or a signed-in user with a
+   * username. Signed-in users without a username must finish onboarding first.
+   */
+  private readonly readyToPlay = computed(() => this._ready() && (!this._user() || !!this._profile()));
+
   /** Emits once the initial session restore + profile lookup has finished. */
-  readonly authReady$: Observable<true> = this.readySubject.pipe(
+  readonly authReady$: Observable<true> = toObservable(this._ready).pipe(
     filter((ready): ready is true => ready),
     take(1),
   );
-  /** True while a signed-in user still has to pick a username. */
-  readonly needsUsername$ = this.needsUsernameSubject.asObservable();
-  /**
-   * Emits once a game may start: either a guest (not signed in) or a signed-in
-   * user with a username. Signed-in users without a username must finish onboarding first.
-   */
-  readonly readyToPlay$: Observable<true> = combineLatest([this.readySubject, this.userSubject, this.profileSubject]).pipe(
-    filter(([ready, user, profile]) => ready && (!user || !!profile)),
-    map((): true => true),
+  readonly readyToPlay$: Observable<true> = toObservable(this.readyToPlay).pipe(
+    filter((ready): ready is true => ready),
     take(1),
   );
 
-  constructor(
-    private firebase: FirebaseService,
-    private api: ApiService,
-    private zone: NgZone,
-    private router: Router,
-    private toaster: ToasterService,
-    private userStore: UserStoreService,
-  ) {
-    onAuthStateChanged(this.firebase.auth, (user) => this.zone.run(() => this.onAuthChange(user)));
-  }
-
-  // ---- synchronous accessors (used by templates and guards) ---------------
-  get currentUser(): User | null {
-    return this.userSubject.value;
-  }
-  get profile(): Profile | null {
-    return this.profileSubject.value;
-  }
-  /** Signed in AND has a completed profile: the only state in which games are saved. */
-  get isLoggedIn(): boolean {
-    return !!this.currentUser && !!this.profile;
-  }
-  get isSignedIn(): boolean {
-    return !!this.currentUser;
-  }
-  get needsUsername(): boolean {
-    return this.isSignedIn && !this.profile;
-  }
-  get username(): string {
-    return this.profile?.username ?? '';
-  }
-  get role(): string {
-    return this.profile?.role ?? '';
-  }
-
-  /** Splits the Google display name for pre-filling the onboarding form. */
-  get suggestedNames(): { firstName: string; lastName: string } {
-    const parts = (this.currentUser?.displayName ?? '').trim().split(/\s+/).filter(Boolean);
-    return { firstName: parts[0] ?? '', lastName: parts.slice(1).join(' ') };
+  constructor() {
+    onAuthStateChanged(this.firebase.auth, (user) => void this.onAuthChange(user));
   }
 
   // ---- auth actions -------------------------------------------------------
@@ -98,8 +80,8 @@ export class AuthService {
       return profile;
     } catch (err) {
       if (err instanceof HttpErrorResponse && err.status === 409 && err.error?.error === 'PROFILE_EXISTS') {
-        await this.loadProfile(this.currentUser!);
-        return this.profile!;
+        await this.loadProfile(this._user()!);
+        return this._profile()!;
       }
       if (err instanceof HttpErrorResponse && err.status === 409) throw new UsernameTakenError('TAKEN');
       throw err;
@@ -119,28 +101,28 @@ export class AuthService {
 
   // ---- internals ----------------------------------------------------------
   private async onAuthChange(user: User | null) {
-    this.userSubject.next(user);
+    this._user.set(user);
     if (!user) {
       this.setProfile(null);
-      this.needsUsernameSubject.next(false);
-      this.readySubject.next(true);
+      this._needsUsername.set(false);
+      this._ready.set(true);
       return;
     }
     await this.loadProfile(user);
-    this.readySubject.next(true);
+    this._ready.set(true);
   }
 
   private async loadProfile(user: User) {
     try {
       const profile = await firstValueFrom(this.api.getMe());
-      if (this.currentUser?.uid !== user.uid) return; // signed out / switched meanwhile
+      if (this._user()?.uid !== user.uid) return; // signed out / switched meanwhile
       this.setProfile(profile);
     } catch (err) {
-      if (this.currentUser?.uid !== user.uid || this.profile) return; // stale response
+      if (this._user()?.uid !== user.uid || this._profile()) return; // stale response
       if (err instanceof HttpErrorResponse && err.status === 404) {
         // First sign-in: prompt for a username immediately.
         this.setProfile(null);
-        this.needsUsernameSubject.next(true);
+        this._needsUsername.set(true);
       } else {
         this.toaster.gameError();
       }
@@ -148,9 +130,7 @@ export class AuthService {
   }
 
   private setProfile(profile: Profile | null) {
-    this.profileSubject.next(profile);
-    if (profile) this.needsUsernameSubject.next(false);
-    this.userStore.setUserName(profile?.username ?? '');
-    this.userStore.setRole(profile?.role ?? '');
+    this._profile.set(profile);
+    if (profile) this._needsUsername.set(false);
   }
 }

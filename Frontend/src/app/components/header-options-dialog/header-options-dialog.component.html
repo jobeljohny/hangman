@@ -19,15 +19,16 @@
         Stats
       </div>
     </li>
-    <li
-      *ngIf="Role == 'admin'"
-      class="nav-item"
-      (click)="optionClicked('/admin')"
-    >
-      <div class="nav-link">
-        <img src="../../../assets/user.svg" alt="" />
-        Admin
-      </div>
-    </li>
+    @if (role() === 'admin') {
+      <li
+        class="nav-item"
+        (click)="optionClicked('/admin')"
+        >
+        <div class="nav-link">
+          <img src="../../../assets/user.svg" alt="" />
+          Admin
+        </div>
+      </li>
+    }
   </ul>
 </div>

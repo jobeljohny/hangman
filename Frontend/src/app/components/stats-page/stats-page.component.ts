@@ -1,56 +1,42 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
-import { Subscription, catchError, throwError } from 'rxjs';
-import { UserStat } from 'src/app/Models/stats.model';
-import { ApiService } from 'src/app/services/api.service';
-import { SpinnerService } from 'src/app/services/spinner.service';
-import { ToasterService } from 'src/app/services/toaster.service';
+import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { UserStat } from '../../Models/stats.model';
+import { ApiService } from '../../services/api.service';
+import { SpinnerService } from '../../services/spinner.service';
+import { ToasterService } from '../../services/toaster.service';
+import { StatBoxComponent } from '../stat-box/stat-box.component';
+import { StatProfileComponent } from '../stat-profile/stat-profile.component';
 
 @Component({
   selector: 'app-stats-page',
   templateUrl: './stats-page.component.html',
-  styleUrls: ['./stats-page.component.scss'],
+  styleUrl: './stats-page.component.scss',
+  imports: [MatProgressSpinner, StatProfileComponent, StatBoxComponent],
 })
-export class StatsPageComponent implements OnInit, OnDestroy {
-  userStat!: UserStat;
-  private subscription!: Subscription;
-
-  constructor(
-    private api: ApiService,
-    private spinner: SpinnerService,
-    private Toaster: ToasterService
-  ) {}
-
-  ngOnInit(): void {
-    this.subscription = this.api
-      .getMyStats()
-      .pipe(
-        catchError((error) => {
-          console.error(error);
-          this.Toaster.errorUserStat();
-          return throwError(() => error);
-        })
-      )
-      .subscribe((data) => {
-        this.userStat = data;
-      });
-  }
-  get Spinner() {
-    return this.spinner;
-  }
-  get stat() {
-    return this.userStat.statistics;
-  }
+export class StatsPageComponent {
+  protected readonly loading = inject(SpinnerService).visible;
+  protected readonly userStat = signal<UserStat | undefined>(undefined);
 
   /** Share of rounds won; every finished game ends with exactly one lost round. */
-  get winRate() {
-    const won = this.stat.roundsWon;
-    const played = won + this.stat.gamesPlayed;
-    return played ? Math.round((100 * won) / played) : 0;
-  }
+  protected readonly winRate = computed(() => {
+    const stat = this.userStat()?.statistics;
+    if (!stat) return 0;
+    const played = stat.roundsWon + stat.gamesPlayed;
+    return played ? Math.round((100 * stat.roundsWon) / played) : 0;
+  });
 
-  ngOnDestroy(): void {
-    if (this.subscription) {
-      this.subscription.unsubscribe();
-    }
+  constructor() {
+    const toaster = inject(ToasterService);
+    inject(ApiService)
+      .getMyStats()
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (data) => this.userStat.set(data),
+        error: (error) => {
+          console.error(error);
+          toaster.errorUserStat();
+        },
+      });
   }
 }

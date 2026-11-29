@@ -1,29 +1,20 @@
-import { Component, OnDestroy } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+import { HeaderComponent } from './components/header/header.component';
 import { AuthDialogService } from './services/auth-dialog.service';
 import { AuthService } from './services/auth.service';
-import { ThemeService } from './services/theme.service';
 
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
-  styleUrls: ['./app.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [HeaderComponent, RouterOutlet],
 })
-export class AppComponent implements OnDestroy {
-  title = 'hangman';
-  private sub: Subscription;
-
-  constructor(private theme: ThemeService, auth: AuthService, dialogs: AuthDialogService) {
+export class AppComponent {
+  constructor() {
+    const auth = inject(AuthService);
+    const dialogs = inject(AuthDialogService);
     // Any signed-in account without a username (e.g. first Google sign-in) must pick one.
-    this.sub = auth.needsUsername$.subscribe((needed) => (needed ? dialogs.openOnboarding() : dialogs.closeOnboarding()));
-  }
-  get isDarkMode() {
-    return this.theme.isDarkMode;
-  }
-  darkMode() {
-    this.theme.toggleMode();
-  }
-  ngOnDestroy() {
-    this.sub.unsubscribe();
+    effect(() => (auth.needsUsername() ? dialogs.openOnboarding() : dialogs.closeOnboarding()));
   }
 }

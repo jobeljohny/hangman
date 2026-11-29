@@ -1,12 +1,14 @@
-import { Component, Input } from '@angular/core';
+import { Component, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 @Component({
-  selector: 'app-home-option',
-  templateUrl: './home-option.component.html',
-  styleUrls: ['./home-option.component.scss'],
+    selector: 'app-home-option',
+    templateUrl: './home-option.component.html',
+    styleUrl: './home-option.component.scss',
+    imports: [RouterLink]
 })
 export class HomeOptionComponent {
-  @Input('logo') imgPath = '';
-  @Input('title') title = '';
-  @Input('route') route = '';
+  readonly logo = input('');
+  readonly title = input('');
+  readonly route = input('');
 }

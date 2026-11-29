@@ -1,5 +1,5 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { baseUrl } from '../Config/api-config';
 import { SKIP_AUTH, quiet } from '../interceptors/http-context';
 import { GameRef, GameView } from '../Models/game.model';
@@ -11,7 +11,8 @@ import { LeaderboardEntry } from '../Models/user-statistics.model';
   providedIn: 'root',
 })
 export class ApiService {
-  constructor(private http: HttpClient) {}
+  private http = inject(HttpClient);
+
 
   // ---- gameplay (server-driven; no spinner) -------------------------------
   /** Signed-in users (with a username) get a saved D1 run; guests get an unsaved stateless run. */

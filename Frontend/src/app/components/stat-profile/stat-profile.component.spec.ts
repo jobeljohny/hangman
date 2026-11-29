@@ -8,10 +8,11 @@ describe('StatProfileComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [StatProfileComponent]
-    });
+    imports: [StatProfileComponent]
+});
     fixture = TestBed.createComponent(StatProfileComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('profile', { username: 'u', highscore: 0, highestRound: 0, gamesPlayed: 0, roundsWon: 0, bestStreak: 0, firstName: null, lastName: null, currentStreak: 0 });
     fixture.detectChanges();
   });
 

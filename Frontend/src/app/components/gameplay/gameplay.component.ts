@@ -1,34 +1,51 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { EMPTY, Observable, Subject, Subscription, catchError, concatMap, defer, map, retry, take, throwError, timer } from 'rxjs';
-import { AuthDialogService } from 'src/app/services/auth-dialog.service';
-import { Result, Vals } from 'src/app/enums/config';
-import { GameView } from 'src/app/Models/game.model';
-import { ApiService } from 'src/app/services/api.service';
-import { AuthService } from 'src/app/services/auth.service';
-import { GameRoundService } from 'src/app/services/game-round.service';
-import { GameStateService } from 'src/app/services/game-state.service';
-import { GameTimerService } from 'src/app/services/game-timer.service';
-import { ThemeService } from 'src/app/services/theme.service';
-import { ToasterService } from 'src/app/services/toaster.service';
+import { AuthDialogService } from '../../services/auth-dialog.service';
+import { Result, Vals } from '../../enums/config';
+import { GameView } from '../../Models/game.model';
+import { ApiService } from '../../services/api.service';
+import { AuthService } from '../../services/auth.service';
+import { GameRoundService } from '../../services/game-round.service';
+import { GameStateService } from '../../services/game-state.service';
+import { GameTimerService } from '../../services/game-timer.service';
+import { ToasterService } from '../../services/toaster.service';
 import { ResultModalComponent, ResultModalData } from './result-modal/result-modal.component';
-import { KeyStates } from 'src/app/Classes/key-states';
+import { KeyStates } from '../../Classes/key-states';
+import { KeyboardToggleComponent } from '../keyboard-toggle/keyboard-toggle.component';
+import { ScorebarComponent } from './scorebar/scorebar.component';
+import { ProgressbarComponent } from './progressbar/progressbar.component';
+import { NumWarnComponent } from '../num-warn/num-warn.component';
+import { MessagePanelComponent } from './message-panel/message-panel.component';
+import { VirtualKeypadComponent } from '../virtual-keypad/virtual-keypad.component';
 
 const KEY_RE = /^[a-z0-9]$/;
 
 @Component({
-  selector: 'app-gameplay',
-  templateUrl: './gameplay.component.html',
-  styleUrls: ['./gameplay.component.scss'],
+    selector: 'app-gameplay',
+    templateUrl: './gameplay.component.html',
+    styleUrl: './gameplay.component.scss',
+    host: { '(document:keydown)': 'onKeyPress($event)' },
+    imports: [KeyboardToggleComponent, ScorebarComponent, ProgressbarComponent, NumWarnComponent, MessagePanelComponent, VirtualKeypadComponent]
 })
 export class GameplayComponent implements OnInit, OnDestroy {
-  pressedKey = '';
-  panelMsgType = -1;
-  guessBlinker: string = Vals.NORMAL;
-  errorBlinker: string = Vals.NORMAL;
-  isKeyboardVisible: boolean = true;
+  private gameRound = inject(GameRoundService);
+  private router = inject(Router);
+  private dialog = inject(MatDialog);
+  private timer = inject(GameTimerService);
+  private gameState = inject(GameStateService);
+  private api = inject(ApiService);
+  private auth = inject(AuthService);
+  private authDialogs = inject(AuthDialogService);
+  private toaster = inject(ToasterService);
+
+  protected readonly pressedKey = signal('');
+  protected readonly panelMsgType = signal(-1);
+  protected readonly guessBlinker = signal<string>(Vals.NORMAL);
+  protected readonly errorBlinker = signal<string>(Vals.NORMAL);
+  protected readonly isKeyboardVisible = signal(true);
 
   /** Keys sent to the server but not answered yet (dedupes double taps). */
   private pendingKeys = new Set<string>();
@@ -38,20 +55,7 @@ export class GameplayComponent implements OnInit, OnDestroy {
    */
   private guesses$ = new Subject<string>();
   private subs = new Subscription();
-  private busy = false; // start / next-round / timeout in flight
-
-  constructor(
-    private gameRound: GameRoundService,
-    private router: Router,
-    private theme: ThemeService,
-    private dialog: MatDialog,
-    private timer: GameTimerService,
-    private gameState: GameStateService,
-    private api: ApiService,
-    private auth: AuthService,
-    private authDialogs: AuthDialogService,
-    private toaster: ToasterService,
-  ) {}
+  private busy = false;
 
   ngOnInit(): void {
     this.timer.setTimeOutFn(() => this.onTimeout());
@@ -60,7 +64,7 @@ export class GameplayComponent implements OnInit, OnDestroy {
       this.guesses$
         .pipe(
           concatMap((key) =>
-            defer(() => (this.gameState.isActive ? this.sendGuess(key) : EMPTY)).pipe(
+            defer(() => (this.gameState.isActive() ? this.sendGuess(key) : EMPTY)).pipe(
               map((view) => ({ key, view })),
               catchError((err) => {
                 this.onGuessError(key, err);
@@ -77,30 +81,15 @@ export class GameplayComponent implements OnInit, OnDestroy {
   private loadKeypadToggleState() {
     if (window.innerWidth >= 576) {
       const state = localStorage.getItem('keyboardToggleState');
-      this.isKeyboardVisible = state === 'true';
-      if (state === null) {
-        this.isKeyboardVisible = false;
-      }
+      this.isKeyboardVisible.set(state === 'true');
     }
   }
-  toggleKeyboardVisibility(vilisbility: boolean) {
-    this.isKeyboardVisible = vilisbility;
-  }
-  get isDarkMode() {
-    return this.theme.isDarkMode;
+  toggleKeyboardVisibility(visible: boolean) {
+    this.isKeyboardVisible.set(visible);
   }
 
-  get game(): GameStateService {
-    return this.gameState;
-  }
-
-  get keys(): KeyStates {
-    return this.gameRound.keyMap;
-  }
-
-  get isDigitPresent() {
-    return this.gameState.hasDigit;
-  }
+  protected readonly game = this.gameState;
+  protected readonly keys: KeyStates = this.gameRound.keyMap;
 
   // ---- lifecycle of a run -------------------------------------------------
   /**
@@ -115,7 +104,7 @@ export class GameplayComponent implements OnInit, OnDestroy {
     this.busy = true;
     this.subs.add(
       this.auth.authReady$.subscribe(() => {
-        if (this.auth.needsUsername) {
+        if (this.auth.needsUsername()) {
           this.toaster.chooseUsernameToPlay();
           this.authDialogs.openOnboarding();
         }
@@ -149,7 +138,6 @@ export class GameplayComponent implements OnInit, OnDestroy {
   }
 
   // ---- input --------------------------------------------------------------
-  @HostListener('document:keydown', ['$event'])
   onKeyPress(event: KeyboardEvent) {
     if (event.ctrlKey || event.metaKey || event.altKey) return; // e.g. Cmd+R
     if (this.dialog.openDialogs.length) return; // typing in login/onboarding dialogs
@@ -163,10 +151,10 @@ export class GameplayComponent implements OnInit, OnDestroy {
 
   process(key: string) {
     key = key.toLowerCase();
-    if (!KEY_RE.test(key) || !this.gameState.isActive || this.busy) return;
-    if (this.gameState.guessedKeys.includes(key)) {
+    if (!KEY_RE.test(key) || !this.gameState.isActive() || this.busy) return;
+    if (this.gameState.guessedKeys().includes(key)) {
       // Repeats never cost a life; answer locally without a round-trip.
-      if (this.gameState.wrongKeys.includes(key)) {
+      if (this.gameState.wrongKeys().includes(key)) {
         this.blink('ERROR_BUFFER', Vals.ERROR);
         this.setPanelMsg(Vals.ERRORLIST_MSG, key);
       } else {
@@ -229,7 +217,7 @@ export class GameplayComponent implements OnInit, OnDestroy {
   }
 
   private onTimeout() {
-    if (!this.gameState.isActive || this.busy) return;
+    if (!this.gameState.isActive() || this.busy) return;
     this.busy = true;
     defer(() => this.api.reportTimeout(this.gameState.ref))
       .pipe(
@@ -276,20 +264,20 @@ export class GameplayComponent implements OnInit, OnDestroy {
   }
 
   // ---- presentation -------------------------------------------------------
-  setPanelMsg(type: any, value: string) {
-    this.pressedKey = value;
-    this.panelMsgType = type;
+  setPanelMsg(type: number, value: string) {
+    this.pressedKey.set(value);
+    this.panelMsgType.set(type);
   }
 
   blink(entity: string, blinker: string) {
     switch (entity) {
       case 'GUESSER':
-        this.guessBlinker = blinker;
-        setTimeout(() => (this.guessBlinker = Vals.WHITE), Vals.BLINK_TIMER);
+        this.guessBlinker.set(blinker);
+        setTimeout(() => this.guessBlinker.set(Vals.WHITE), Vals.BLINK_TIMER);
         break;
       case 'ERROR_BUFFER':
-        this.errorBlinker = blinker;
-        setTimeout(() => (this.errorBlinker = Vals.WHITE), Vals.BLINK_TIMER);
+        this.errorBlinker.set(blinker);
+        setTimeout(() => this.errorBlinker.set(Vals.WHITE), Vals.BLINK_TIMER);
         break;
     }
   }
@@ -297,13 +285,13 @@ export class GameplayComponent implements OnInit, OnDestroy {
   showModal(isWin: boolean) {
     const g = this.gameState;
     const data: ResultModalData = {
-      round: g.Round,
-      name: g.answer,
+      round: g.round(),
+      name: g.answer(),
       isWin,
-      score: g.Score,
-      roundsWon: g.roundsWon,
+      score: g.score(),
+      roundsWon: g.roundsWon(),
       // A run started as a guest stays unsaved even if the player signs in mid-run.
-      isGuestRun: g.mode === 'guest',
+      isGuestRun: g.mode() === 'guest',
     };
     const dialogRef = this.dialog.open(ResultModalComponent, { width: '500px', data });
     dialogRef

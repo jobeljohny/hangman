@@ -8,8 +8,8 @@ describe('KeyboardToggleComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [KeyboardToggleComponent]
-    });
+    imports: [KeyboardToggleComponent]
+});
     fixture = TestBed.createComponent(KeyboardToggleComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

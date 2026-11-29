@@ -8,8 +8,8 @@ describe('MessagePanelComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ MessagePanelComponent ]
-    })
+    imports: [MessagePanelComponent]
+})
     .compileComponents();
 
     fixture = TestBed.createComponent(MessagePanelComponent);

@@ -13,8 +13,8 @@ export const authGuard: CanActivateFn = () => {
   const router = inject(Router);
   return auth.authReady$.pipe(
     map(() => {
-      if (auth.isLoggedIn) return true;
-      if (auth.isSignedIn) {
+      if (auth.isLoggedIn()) return true;
+      if (auth.isSignedIn()) {
         toaster.chooseUsernameFirst();
         dialogs.openOnboarding();
       } else {

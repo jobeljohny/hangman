@@ -1,21 +1,17 @@
-import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { Injectable, signal } from '@angular/core';
 
 @Injectable({
   providedIn: 'root',
 })
 export class SpinnerService {
-  visibility: BehaviorSubject<boolean>;
-
-  constructor() {
-    this.visibility = new BehaviorSubject(false);
-  }
+  private readonly _visible = signal(false);
+  readonly visible = this._visible.asReadonly();
 
   show() {
-    this.visibility.next(true);
+    this._visible.set(true);
   }
 
   hide() {
-    this.visibility.next(false);
+    this._visible.set(false);
   }
 }

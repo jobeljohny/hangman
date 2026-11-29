@@ -1,36 +1,20 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
-import { Subscription, interval } from 'rxjs';
-import { tips } from 'src/app/enums/config';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { interval } from 'rxjs';
+import { tips } from '../../enums/config';
 
 @Component({
   selector: 'app-tips-slider',
   templateUrl: './tips-slider.component.html',
-  styleUrls: ['./tips-slider.component.scss'],
+  styleUrl: './tips-slider.component.scss',
 })
-export class TipsSliderComponent implements OnInit, OnDestroy {
-  currentTipIndex = 0;
-  currentTip = tips[this.currentTipIndex];
-  private timerSubscription!: Subscription;
-  constructor() {}
+export class TipsSliderComponent {
+  private readonly index = signal(0);
+  protected readonly currentTip = computed(() => tips[this.index()]);
 
-  ngOnInit() {
-    this.startSlideshow();
-  }
-
-  ngOnDestroy() {
-    this.stopSlideshow();
-  }
-
-  startSlideshow() {
-    this.timerSubscription = interval(5000).subscribe(() => {
-      this.currentTipIndex = (this.currentTipIndex + 1) % tips.length;
-      this.currentTip = tips[this.currentTipIndex];
-    });
-  }
-
-  stopSlideshow() {
-    if (this.timerSubscription) {
-      this.timerSubscription.unsubscribe();
-    }
+  constructor() {
+    interval(5000)
+      .pipe(takeUntilDestroyed(inject(DestroyRef)))
+      .subscribe(() => this.index.update((i) => (i + 1) % tips.length));
   }
 }
