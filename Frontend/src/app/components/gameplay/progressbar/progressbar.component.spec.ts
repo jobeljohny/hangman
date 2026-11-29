@@ -8,8 +8,8 @@ describe('ProgressbarComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ ProgressbarComponent ]
-    })
+    imports: [ProgressbarComponent]
+})
     .compileComponents();
   });
 

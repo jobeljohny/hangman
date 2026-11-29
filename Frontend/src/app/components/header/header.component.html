@@ -16,57 +16,67 @@
               routerLink="/"
               [routerLinkActiveOptions]="{ exact: true }"
               routerLinkActive="activeLink"
-            >
+              >
               <img src="../../../assets/home-icon.svg" alt="" />
               Home</a
-            >
-          </li>
-          <li class="nav-item">
-            <a
-              class="nav-link"
-              routerLink="/leaderboard"
-              routerLinkActive="activeLink"
-            >
-              <img src="../../../assets/trophyIcon.svg" alt="" />
-              Leaderboard</a
-            >
-          </li>
+              >
+            </li>
+            <li class="nav-item">
+              <a
+                class="nav-link"
+                routerLink="/leaderboard"
+                routerLinkActive="activeLink"
+                >
+                <img src="../../../assets/trophyIcon.svg" alt="" />
+                Leaderboard</a
+                >
+              </li>
 
-          <li class="nav-item">
-            <a
-              routerLink="/stats"
-              class="nav-link"
-              routerLinkActive="activeLink"
-            >
-              <img src="../../../assets/stats.svg" alt="" />
-              Stats</a
-            >
-          </li>
-          <li *ngIf="Role == 'admin'" class="nav-item">
-            <a
-              routerLink="/admin"
-              class="nav-link"
-              routerLinkActive="activeLink"
-            >
-              <img src="../../../assets/user.svg" alt="" />
-              Admin</a
-            >
-          </li>
-        </ul>
-      </div>
-      <div class="auth-panel">
-        <div *ngIf="!isLoggedIn" class="login-panel">
-          <button class="login-btn" id="login" (click)="login()">Sign in</button>
-        </div>
-        <div *ngIf="isLoggedIn" class="user-panel">
-          <div class="profile-panel">
-            <img src="../../../assets/user.svg" alt="profile" />
-            <span *ngIf="username">{{ username }}</span>
-            <span *ngIf="!username" style="cursor: pointer; text-decoration: underline" (click)="chooseUsername()">Choose username</span>
+              <li class="nav-item">
+                <a
+                  routerLink="/stats"
+                  class="nav-link"
+                  routerLinkActive="activeLink"
+                  >
+                  <img src="../../../assets/stats.svg" alt="" />
+                  Stats</a
+                  >
+                </li>
+                @if (role() === 'admin') {
+                  <li class="nav-item">
+                    <a
+                      routerLink="/admin"
+                      class="nav-link"
+                      routerLinkActive="activeLink"
+                      >
+                      <img src="../../../assets/user.svg" alt="" />
+                      Admin</a
+                      >
+                    </li>
+                  }
+                </ul>
+              </div>
+              <div class="auth-panel">
+                @if (!isLoggedIn()) {
+                  <div class="login-panel">
+                    <button class="login-btn" id="login" (click)="login()">Sign in</button>
+                  </div>
+                }
+                @if (isLoggedIn()) {
+                  <div class="user-panel">
+                    <div class="profile-panel">
+                      <img src="../../../assets/user.svg" alt="profile" />
+                      @if (username()) {
+                        <span>{{ username() }}</span>
+                      }
+                      @if (!username()) {
+                        <span style="cursor: pointer; text-decoration: underline" (click)="chooseUsername()">Choose username</span>
+                      }
+                    </div>
+                    <button class="signout-btn" (click)="signOut()">Log out</button>
+                  </div>
+                }
+              </div>
+            </div>
           </div>
-          <button class="signout-btn" (click)="signOut()">Log out</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</nav>
+        </nav>

@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { FirebaseApp, initializeApp } from 'firebase/app';
 import { Auth, getAuth } from 'firebase/auth';
-import { environment } from 'src/environments/environment';
+import { environment } from '../../environments/environment';
 
 /**
  * Owns the Firebase app/auth singletons. Deliberately has no Angular deps so the

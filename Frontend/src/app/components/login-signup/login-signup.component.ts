@@ -1,26 +1,26 @@
-import { Component } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { MatDialogRef } from '@angular/material/dialog';
-import { AuthService } from 'src/app/services/auth.service';
-import { ToasterService } from 'src/app/services/toaster.service';
+import { AuthService } from '../../services/auth.service';
+import { ToasterService } from '../../services/toaster.service';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
 
 /** Sign-in dialog. Google is the only supported provider; new users pick a username right after. */
 @Component({
-  selector: 'app-login-signup',
-  templateUrl: './login-signup.component.html',
-  styleUrls: ['./login-signup.component.scss'],
+    selector: 'app-login-signup',
+    templateUrl: './login-signup.component.html',
+    styleUrl: './login-signup.component.scss',
+    imports: [MatProgressSpinner]
 })
 export class LoginSignupComponent {
-  busy = false;
+  private readonly auth = inject(AuthService);
+  private readonly toaster = inject(ToasterService);
+  private readonly dialogRef = inject<MatDialogRef<LoginSignupComponent>>(MatDialogRef);
 
-  constructor(
-    private auth: AuthService,
-    private toaster: ToasterService,
-    private dialogRef: MatDialogRef<LoginSignupComponent>,
-  ) {}
+  protected readonly busy = signal(false);
 
   async onGoogle() {
-    if (this.busy) return;
-    this.busy = true;
+    if (this.busy()) return;
+    this.busy.set(true);
     try {
       await this.auth.loginWithGoogle();
       this.toaster.LoginToastSuccess();
@@ -29,7 +29,7 @@ export class LoginSignupComponent {
     } catch (err) {
       this.toaster.authError(err);
     } finally {
-      this.busy = false;
+      this.busy.set(false);
     }
   }
 }

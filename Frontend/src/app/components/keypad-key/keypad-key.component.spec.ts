@@ -8,10 +8,11 @@ describe('KeypadKeyComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [KeypadKeyComponent]
-    });
+    imports: [KeypadKeyComponent]
+});
     fixture = TestBed.createComponent(KeypadKeyComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('key', { key: 'a', enabled: true });
     fixture.detectChanges();
   });
 

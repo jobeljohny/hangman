@@ -1,31 +1,16 @@
-import { Component, OnInit } from '@angular/core';
-import { Subscription } from 'rxjs';
-import { GameTimerService } from 'src/app/services/game-timer.service';
-import { ThemeService } from 'src/app/services/theme.service';
+import { Component, computed, inject } from '@angular/core';
+import { GameTimerService } from '../../../services/game-timer.service';
 
 @Component({
   selector: 'app-progressbar',
   templateUrl: './progressbar.component.html',
-  styleUrls: ['./progressbar.component.scss'],
+  styleUrl: './progressbar.component.scss',
 })
-export class ProgressbarComponent implements OnInit {
-  value = 0;
-  transitionFlag: boolean = false;
-  private subscription!: Subscription;
-  constructor(private theme: ThemeService, private timer: GameTimerService) {}
-
-  ngOnInit(): void {
-    this.subscription = this.timer.getProgressValue.subscribe(
-      (progressValue: number) => {
-        this.value = progressValue;
-      }
-    );
-  }
-
-  ngOnDestroy(): void {
-    this.subscription.unsubscribe();
-  }
-  get isDarkMode() {
-    return this.theme.isDarkMode;
-  }
+export class ProgressbarComponent {
+  protected readonly value = inject(GameTimerService).progressValue;
+  /** Fades from green (0%) to red (100%) as the round runs out. */
+  protected readonly color = computed(() => {
+    const v = this.value();
+    return `rgb(${(255 * v) / 100},${255 - (255 * v) / 100},0)`;
+  });
 }

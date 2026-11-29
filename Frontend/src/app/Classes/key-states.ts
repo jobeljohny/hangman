@@ -1,39 +1,34 @@
+import { signal } from '@angular/core';
 import { keyMap, keySet, keyState } from '../enums/config';
 
+/** Virtual keypad state. The key set is replaced (never mutated) on every change so signal readers update. */
 export class KeyStates {
-  keys: keySet;
-  constructor() {
-    this.keys = {
-      numbers: this.initializeKeys(keyMap.numRow),
-      topRow: this.initializeKeys(keyMap.topRow),
-      middleRow: this.initializeKeys(keyMap.middleRow),
-      bottomRow: this.initializeKeys(keyMap.bottomRow),
-    };
-  }
+  readonly keys = signal<keySet>({
+    numbers: this.initializeKeys(keyMap.numRow),
+    topRow: this.initializeKeys(keyMap.topRow),
+    middleRow: this.initializeKeys(keyMap.middleRow),
+    bottomRow: this.initializeKeys(keyMap.bottomRow),
+  });
+
   resetAllKeys() {
-    Object.values(this.keys).forEach((row) => {
-      row.forEach((key: keyState) => {
-        key.enabled = true;
-      });
-    });
+    this.update(() => true, true);
   }
   enableKey(key: string) {
-    for (const row of Object.values(this.keys)) {
-      const foundKey = row.find((k: keyState) => k.key === key);
-      if (foundKey) {
-        foundKey.enabled = true;
-        break;
-      }
-    }
+    this.update((k) => k === key, true);
   }
   disableKey(key: string) {
-    for (const row of Object.values(this.keys)) {
-      const foundKey = row.find((k: keyState) => k.key === key);
-      if (foundKey) {
-        foundKey.enabled = false;
-        break;
-      }
-    }
+    this.update((k) => k === key, false);
+  }
+
+  /** Sets `enabled` on every key matching `match`. */
+  private update(match: (key: string) => boolean, enabled: boolean) {
+    const mapRow = (row: keyState[]) => row.map((k) => (match(k.key) ? { ...k, enabled } : k));
+    this.keys.update((keys) => ({
+      numbers: mapRow(keys.numbers),
+      topRow: mapRow(keys.topRow),
+      middleRow: mapRow(keys.middleRow),
+      bottomRow: mapRow(keys.bottomRow),
+    }));
   }
 
   private initializeKeys(keyArray: string[]): keyState[] {

@@ -1,10 +1,8 @@
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-// import party from 'party-js'; // confetti disabled for now
-import { Result } from 'src/app/enums/config';
-import { AuthDialogService } from 'src/app/services/auth-dialog.service';
-import { AuthService } from 'src/app/services/auth.service';
-import { ThemeService } from 'src/app/services/theme.service';
+import { Result } from '../../../enums/config';
+import { AuthDialogService } from '../../../services/auth-dialog.service';
+import { AuthService } from '../../../services/auth.service';
 
 export interface ResultModalData {
   round: number;
@@ -19,49 +17,14 @@ export interface ResultModalData {
 @Component({
   selector: 'app-result-modal',
   templateUrl: './result-modal.component.html',
-  styleUrls: ['./result-modal.component.scss'],
+  styleUrl: './result-modal.component.scss',
 })
 export class ResultModalComponent {
-  round: number = -1;
-  score: number = -1;
-  Status: Boolean = true;
-  movie: string = '';
-  isGuestRun = false;
-
-  constructor(
-    private theme: ThemeService,
-    private auth: AuthService,
-    private authDialogs: AuthDialogService,
-    public dialogRef: MatDialogRef<ResultModalComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: ResultModalData,
-  ) {
-    this.round = data.round;
-    this.score = data.score;
-    this.movie = data.name;
-    this.Status = data.isWin;
-    this.isGuestRun = data.isGuestRun;
-    // Confetti disabled for now (party-js removed).
-    // if (this.Status)
-    //   setTimeout(
-    //     () =>
-    //       party.confetti(document.getElementById('dbody')!, {
-    //         count: party.variation.range(20, 100),
-    //       }),
-    //     500,
-    //   );
-  }
-
-  get isDarkMode() {
-    return this.theme.isDarkMode;
-  }
-
-  get Result() {
-    return Result;
-  }
-
-  get isLoggedIn() {
-    return this.auth.isLoggedIn;
-  }
+  private readonly authDialogs = inject(AuthDialogService);
+  private readonly dialogRef = inject<MatDialogRef<ResultModalComponent>>(MatDialogRef);
+  protected readonly data = inject<ResultModalData>(MAT_DIALOG_DATA);
+  protected readonly isLoggedIn = inject(AuthService).isLoggedIn;
+  protected readonly Result = Result;
 
   signIn() {
     this.authDialogs.openLogin();

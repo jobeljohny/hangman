@@ -1,4 +1,4 @@
-@import "../../Styles/palette.scss";
+@use "../../Styles/palette" as *;
 $white: #fff;
 $font-family_1: sans-serif;
 $card-color-dark: radial-gradient(

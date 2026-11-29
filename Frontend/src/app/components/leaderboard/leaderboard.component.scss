@@ -1,4 +1,4 @@
-@import "../../Styles/palette.scss";
+@use "../../Styles/palette" as *;
 $rain: #2c384541;
 $drain: #4a576442;
 $title: #131f2b;

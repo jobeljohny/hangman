@@ -1,3 +1,5 @@
+@use "styles/base";
+@use "styles/toast";
 
 $card-background-dark: #1d1d1d49;
 $body-dark: #131313;
@@ -22,8 +24,6 @@ body {
   color: $text-dark;
 }
 
-@import "styles/base";
-@import "styles/toast";
 
 html,
 body {

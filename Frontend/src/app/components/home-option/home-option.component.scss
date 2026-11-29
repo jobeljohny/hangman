@@ -1,4 +1,4 @@
-@import "../../Styles/palette.scss";
+@use "../../Styles/palette" as *;
 
 .option-container {
   border: 1px solid rgb(206, 206, 206);

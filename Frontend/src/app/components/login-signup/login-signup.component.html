@@ -8,12 +8,16 @@
       username next.
     </p>
     <div class="px-4">
-      <button *ngIf="!busy" type="button" class="google-btn" (click)="onGoogle()">
-        <img src="assets/google.svg" alt="" /> Continue with Google
-      </button>
-      <div *ngIf="busy" class="mt-3 d-flex justify-content-center">
-        <mat-spinner [diameter]="50"> </mat-spinner>
-      </div>
+      @if (!busy()) {
+        <button type="button" class="google-btn" (click)="onGoogle()">
+          <img src="assets/google.svg" alt="" /> Continue with Google
+        </button>
+      }
+      @if (busy()) {
+        <div class="mt-3 d-flex justify-content-center">
+          <mat-spinner [diameter]="50" />
+        </div>
+      }
     </div>
   </div>
 </div>

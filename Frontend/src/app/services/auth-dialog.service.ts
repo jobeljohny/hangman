@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { LoginSignupComponent } from '../components/login-signup/login-signup.component';
 import { UsernameOnboardingComponent } from '../components/username-onboarding/username-onboarding.component';
@@ -6,10 +6,10 @@ import { UsernameOnboardingComponent } from '../components/username-onboarding/u
 /** Opens the auth dialogs. Kept separate from AuthService to avoid service <-> component import cycles. */
 @Injectable({ providedIn: 'root' })
 export class AuthDialogService {
+  private dialog = inject(MatDialog);
+
   private loginRef?: MatDialogRef<LoginSignupComponent>;
   private onboardingRef?: MatDialogRef<UsernameOnboardingComponent>;
-
-  constructor(private dialog: MatDialog) {}
 
   openLogin() {
     if (this.loginRef) return this.loginRef;

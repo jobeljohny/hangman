@@ -1,6 +1,6 @@
-<a class="option-container" [routerLink]="route">
-  <div class="logo-container" src="">
-    <img [src]="imgPath" alt="logo" />
+<a class="option-container" [routerLink]="route()">
+  <div class="logo-container">
+    <img [src]="logo()" alt="logo" />
   </div>
-  <span class="option-tile">{{ title }}</span>
+  <span class="option-tile">{{ title() }}</span>
 </a>

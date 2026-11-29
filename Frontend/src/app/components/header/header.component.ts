@@ -1,33 +1,25 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { AuthDialogService } from 'src/app/services/auth-dialog.service';
-import { AuthService } from 'src/app/services/auth.service';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+import { AuthDialogService } from '../../services/auth-dialog.service';
+import { AuthService } from '../../services/auth.service';
 import { HeaderOptionsDialogComponent } from '../header-options-dialog/header-options-dialog.component';
 
 @Component({
   selector: 'app-header',
   templateUrl: './header.component.html',
-  styleUrls: ['./header.component.scss'],
+  styleUrl: './header.component.scss',
+  imports: [RouterLink, RouterLinkActive],
 })
 export class HeaderComponent {
-  constructor(
-    private dialog: MatDialog,
-    private auth: AuthService,
-    private authDialogs: AuthDialogService,
-  ) {}
+  private readonly dialog = inject(MatDialog);
+  private readonly auth = inject(AuthService);
+  private readonly authDialogs = inject(AuthDialogService);
 
   /** Signed in with Firebase (profile may still be pending). */
-  get isLoggedIn() {
-    return this.auth.isSignedIn;
-  }
-
-  get username() {
-    return this.auth.username;
-  }
-
-  get Role() {
-    return this.auth.role;
-  }
+  protected readonly isLoggedIn = this.auth.isSignedIn;
+  protected readonly username = this.auth.username;
+  protected readonly role = this.auth.role;
 
   login() {
     this.authDialogs.openLogin();

@@ -8,8 +8,8 @@ describe('LeaderboardComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [LeaderboardComponent]
-    });
+    imports: [LeaderboardComponent]
+});
     fixture = TestBed.createComponent(LeaderboardComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

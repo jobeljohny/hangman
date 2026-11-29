@@ -1,4 +1,4 @@
-@import "../../Styles/palette.scss";
+@use "../../Styles/palette" as *;
 .container {
   display: flex;
   flex-direction: column;

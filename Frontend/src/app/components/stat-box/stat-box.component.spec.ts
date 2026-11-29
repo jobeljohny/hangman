@@ -8,8 +8,8 @@ describe('StatBoxComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [StatBoxComponent]
-    });
+    imports: [StatBoxComponent]
+});
     fixture = TestBed.createComponent(StatBoxComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

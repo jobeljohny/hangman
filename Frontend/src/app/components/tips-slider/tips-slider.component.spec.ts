@@ -8,8 +8,8 @@ describe('TipsSliderComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [TipsSliderComponent]
-    });
+    imports: [TipsSliderComponent]
+});
     fixture = TestBed.createComponent(TipsSliderComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

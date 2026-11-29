@@ -1,47 +1,32 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
-import { Subscription, catchError, throwError } from 'rxjs';
-import { LeaderboardEntry } from 'src/app/Models/user-statistics.model';
-import { ApiService } from 'src/app/services/api.service';
-import { SpinnerService } from 'src/app/services/spinner.service';
-import { ToasterService } from 'src/app/services/toaster.service';
+import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { LeaderboardEntry } from '../../Models/user-statistics.model';
+import { ApiService } from '../../services/api.service';
+import { SpinnerService } from '../../services/spinner.service';
+import { ToasterService } from '../../services/toaster.service';
 
 @Component({
   selector: 'app-leaderboard',
   templateUrl: './leaderboard.component.html',
-  styleUrls: ['./leaderboard.component.scss'],
+  styleUrl: './leaderboard.component.scss',
+  imports: [MatProgressSpinner],
 })
-export class LeaderboardComponent implements OnInit, OnDestroy {
-  leaderboards: LeaderboardEntry[] = [];
-  private subscription!: Subscription;
+export class LeaderboardComponent {
+  protected readonly loading = inject(SpinnerService).visible;
+  protected readonly leaderboards = signal<LeaderboardEntry[]>([]);
 
-  constructor(
-    private api: ApiService,
-    private spinner: SpinnerService,
-    private Toaster: ToasterService
-  ) {}
-
-  ngOnInit() {
-    this.subscription = this.api
+  constructor() {
+    const toaster = inject(ToasterService);
+    inject(ApiService)
       .getLeaderboard()
-      .pipe(
-        catchError((error) => {
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (data) => this.leaderboards.set(data),
+        error: (error) => {
           console.error(error);
-          this.Toaster.errorLeaderboard();
-          return throwError(() => error);
-        })
-      )
-      .subscribe((data) => {
-        this.leaderboards = data;
+          toaster.errorLeaderboard();
+        },
       });
-  }
-
-  get Spinner() {
-    return this.spinner;
-  }
-
-  ngOnDestroy() {
-    if (this.subscription) {
-      this.subscription.unsubscribe();
-    }
   }
 }

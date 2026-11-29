@@ -1,61 +1,65 @@
-import { Component } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
-import { ApiService } from 'src/app/services/api.service';
-import { AuthService, UsernameTakenError } from 'src/app/services/auth.service';
-import { ToasterService } from 'src/app/services/toaster.service';
-import { usernameAvailableValidator, usernameFormatValidator } from 'src/app/validators/username.validator';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { map } from 'rxjs';
+import { ApiService } from '../../services/api.service';
+import { AuthService, UsernameTakenError } from '../../services/auth.service';
+import { ToasterService } from '../../services/toaster.service';
+import { usernameAvailableValidator, usernameFormatValidator } from '../../validators/username.validator';
+import { UsernameErrorsComponent } from './username-errors.component';
 
 @Component({
   selector: 'app-username-onboarding',
   templateUrl: './username-onboarding.component.html',
-  styleUrls: ['../login-signup/login-signup.component.scss'],
+  styleUrl: '../login-signup/login-signup.component.scss',
+  imports: [ReactiveFormsModule, UsernameErrorsComponent, MatProgressSpinner],
 })
 export class UsernameOnboardingComponent {
-  form: FormGroup;
-  submitted = false;
-  busy = false;
+  private readonly auth = inject(AuthService);
+  private readonly toaster = inject(ToasterService);
+  private readonly dialogRef = inject<MatDialogRef<UsernameOnboardingComponent>>(MatDialogRef);
 
-  constructor(
-    fb: FormBuilder,
-    api: ApiService,
-    private auth: AuthService,
-    private toaster: ToasterService,
-    private dialogRef: MatDialogRef<UsernameOnboardingComponent>,
-  ) {
-    const { firstName, lastName } = auth.suggestedNames;
-    this.form = fb.group({
-      username: ['', [Validators.required, usernameFormatValidator], [usernameAvailableValidator(api)]],
-      firstName: [firstName, Validators.required],
-      lastName: [lastName],
-    });
-  }
+  protected readonly form = inject(NonNullableFormBuilder).group({
+    username: [
+      '',
+      [Validators.required, usernameFormatValidator],
+      [usernameAvailableValidator(inject(ApiService))],
+    ],
+    firstName: [this.auth.suggestedNames().firstName, Validators.required],
+    lastName: [this.auth.suggestedNames().lastName],
+  });
+  protected readonly submitted = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly email = computed(() => this.auth.user()?.email ?? '');
 
-  get f() {
-    return this.form.controls;
-  }
-
-  get email() {
-    return this.auth.currentUser?.email ?? '';
-  }
+  /** Re-evaluates on every form event so OnPush picks up async-validator results. */
+  private readonly formEvents = toSignal(this.form.events.pipe(map(() => this.form.status)));
+  protected readonly pending = computed(() => (this.formEvents(), this.form.pending));
+  protected readonly firstNameMissing = computed(() => {
+    this.formEvents();
+    const c = this.form.controls.firstName;
+    return (c.touched || this.submitted()) && !!c.errors?.['required'];
+  });
 
   async save() {
-    this.submitted = true;
-    if (this.form.invalid || this.form.pending || this.busy) return;
-    this.busy = true;
-    const { username, firstName, lastName } = this.form.value;
+    this.submitted.set(true);
+    if (this.form.invalid || this.form.pending || this.busy()) return;
+    this.busy.set(true);
+    const { username, firstName, lastName } = this.form.getRawValue();
     try {
-      await this.auth.completeProfile(username, firstName, lastName ?? '');
+      await this.auth.completeProfile(username, firstName, lastName);
       this.dialogRef.close(true);
     } catch (err) {
       if (err instanceof UsernameTakenError) {
-        this.f['username'].setErrors({ usernameTaken: true });
+        this.form.controls.username.setErrors({ usernameTaken: true });
         this.toaster.usernameTaken();
       } else {
         this.toaster.gameError();
       }
     } finally {
-      this.busy = false;
+      this.busy.set(false);
     }
   }
 

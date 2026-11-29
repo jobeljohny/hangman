@@ -1,12 +1,12 @@
-import { Component, Input } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 @Component({
-  selector: 'app-stat-box',
-  templateUrl: './stat-box.component.html',
-  styleUrls: ['./stat-box.component.scss'],
+    selector: 'app-stat-box',
+    templateUrl: './stat-box.component.html',
+    styleUrl: './stat-box.component.scss',
 })
 export class StatBoxComponent {
-  @Input('title') title: string = '';
-  @Input('value') value: number = 0;
-  @Input('ImgSrc') src: string = '';
+  readonly title = input('');
+  readonly value = input(0);
+  readonly imgSrc = input('');
 }

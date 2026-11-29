@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { ToastService } from './toast.service';
 
 const FIREBASE_ERRORS: Record<string, string> = {
@@ -16,7 +16,8 @@ const SILENT_ERRORS = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popu
   providedIn: 'root',
 })
 export class ToasterService {
-  constructor(private toast: ToastService) {}
+  private toast = inject(ToastService);
+
 
   LoginToastSuccess() {
     this.toast.success('Succesfully logged in');

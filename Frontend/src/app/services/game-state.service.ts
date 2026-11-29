@@ -1,6 +1,8 @@
-import { Injectable } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import { GameConfig } from '../enums/config';
 import { GameRef, GameStatus, GameView } from '../Models/game.model';
+
+type RunMode = 'guest' | 'user';
 
 /**
  * Client mirror of the server-authoritative run. Nothing here decides the
@@ -11,68 +13,66 @@ import { GameRef, GameStatus, GameView } from '../Models/game.model';
 })
 export class GameStateService {
   // Run-level (read by the scorebar).
-  Round = 1;
-  Score = 0;
-  roundsWon = 0;
-  mode: 'guest' | 'user' = 'guest';
-  sessionId?: string;
+  readonly round = signal(1);
+  readonly score = signal(0);
+  readonly roundsWon = signal(0);
+  readonly mode = signal<RunMode>('guest');
+  private sessionId?: string;
   /** Guest runs only (unsaved). Kept in memory, never persisted. */
-  stateToken?: string;
+  private stateToken?: string;
 
   // Round-level.
-  status: GameStatus | 'loading' = 'loading';
-  template = '';
-  lives: number = GameConfig.LIVES;
-  maxLives: number = GameConfig.LIVES;
-  guessedKeys: string[] = [];
-  wrongKeys: string[] = [];
-  hasDigit = false;
-  answer = '';
+  readonly status = signal<GameStatus | 'loading'>('loading');
+  readonly template = signal('');
+  readonly lives = signal<number>(GameConfig.LIVES);
+  readonly maxLives = signal<number>(GameConfig.LIVES);
+  readonly guessedKeys = signal<string[]>([]);
+  readonly wrongKeys = signal<string[]>([]);
+  readonly hasDigit = signal(false);
+  readonly answer = signal('');
+
+  readonly isActive = computed(() => this.status() === 'active');
 
   get ref(): GameRef {
-    return this.mode === 'guest' ? { stateToken: this.stateToken } : { sessionId: this.sessionId };
-  }
-
-  get isActive(): boolean {
-    return this.status === 'active';
+    return this.mode() === 'guest' ? { stateToken: this.stateToken } : { sessionId: this.sessionId };
   }
 
   apply(view: GameView) {
-    this.Round = view.round;
-    this.Score = view.score;
-    this.roundsWon = view.roundsWon;
-    this.status = view.status;
-    this.template = view.template;
-    this.lives = view.lives;
-    this.maxLives = view.maxLives;
-    this.guessedKeys = view.guessedKeys;
-    this.wrongKeys = view.wrongKeys;
-    this.hasDigit = view.hasDigit;
-    this.answer = view.answer ?? '';
+    this.round.set(view.round);
+    this.score.set(view.score);
+    this.roundsWon.set(view.roundsWon);
+    this.status.set(view.status);
+    this.template.set(view.template);
+    this.lives.set(view.lives);
+    this.maxLives.set(view.maxLives);
+    this.guessedKeys.set(view.guessedKeys);
+    this.wrongKeys.set(view.wrongKeys);
+    this.hasDigit.set(view.hasDigit);
+    this.answer.set(view.answer ?? '');
     if (view.sessionId) {
-      this.mode = 'user';
+      this.mode.set('user');
       this.sessionId = view.sessionId;
     }
     if (view.stateToken) {
-      this.mode = 'guest';
+      this.mode.set('guest');
       this.stateToken = view.stateToken;
     }
     if (view.status === 'lost') this.stateToken = undefined;
   }
 
   reset() {
-    this.Round = 1;
-    this.Score = 0;
-    this.roundsWon = 0;
-    this.mode = 'guest';
+    this.round.set(1);
+    this.score.set(0);
+    this.roundsWon.set(0);
+    this.mode.set('guest');
     this.sessionId = undefined;
     this.stateToken = undefined;
-    this.status = 'loading';
-    this.template = '';
-    this.lives = GameConfig.LIVES;
-    this.guessedKeys = [];
-    this.wrongKeys = [];
-    this.hasDigit = false;
-    this.answer = '';
+    this.status.set('loading');
+    this.template.set('');
+    this.lives.set(GameConfig.LIVES);
+    this.guessedKeys.set([]);
+    this.wrongKeys.set([]);
+    this.hasDigit.set(false);
+    this.answer.set('');
   }
 }

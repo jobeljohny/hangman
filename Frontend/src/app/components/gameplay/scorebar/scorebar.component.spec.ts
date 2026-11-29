@@ -8,8 +8,8 @@ describe('ScorebarComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ ScorebarComponent ]
-    })
+    imports: [ScorebarComponent]
+})
     .compileComponents();
   });
 

@@ -1,6 +1,6 @@
-import { Injectable } from '@angular/core';
-import { HttpEvent, HttpHandler, HttpInterceptor, HttpRequest } from '@angular/common/http';
-import { Observable, from, switchMap } from 'rxjs';
+import { HttpInterceptorFn } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { from, switchMap } from 'rxjs';
 import { baseUrl } from '../Config/api-config';
 import { FirebaseService } from '../services/firebase.service';
 import { SKIP_AUTH } from './http-context';
@@ -10,17 +10,10 @@ import { SKIP_AUTH } from './http-context';
  * signed in. Guests' requests go out unchanged. The Firebase SDK refreshes the
  * token itself, so there is no refresh-token retry logic here.
  */
-@Injectable()
-export class TokenInterceptor implements HttpInterceptor {
-  constructor(private firebase: FirebaseService) {}
-
-  intercept(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
-    // Never leak the token to third-party hosts.
-    if (!request.url.startsWith(baseUrl) || request.context.get(SKIP_AUTH)) return next.handle(request);
-    return from(this.firebase.getIdToken()).pipe(
-      switchMap((token) =>
-        next.handle(token ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : request),
-      ),
-    );
-  }
-}
+export const tokenInterceptor: HttpInterceptorFn = (request, next) => {
+  // Never leak the token to third-party hosts.
+  if (!request.url.startsWith(baseUrl) || request.context.get(SKIP_AUTH)) return next(request);
+  return from(inject(FirebaseService).getIdToken()).pipe(
+    switchMap((token) => next(token ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : request)),
+  );
+};

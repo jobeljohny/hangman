@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { KeyStates } from '../../Classes/key-states';
 import { VirtualKeypadComponent } from './virtual-keypad.component';
 
 describe('VirtualKeypadComponent', () => {
@@ -8,10 +9,11 @@ describe('VirtualKeypadComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [VirtualKeypadComponent]
-    });
+    imports: [VirtualKeypadComponent]
+});
     fixture = TestBed.createComponent(VirtualKeypadComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('keyStates', new KeyStates());
     fixture.detectChanges();
   });
 

@@ -1,22 +1,22 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 
 @Injectable({
   providedIn: 'root',
 })
 export class ThemeService {
-  isDarkMode: Boolean = true;
+  readonly isDarkMode = signal(true);
 
-  constructor() {}
   toggleMode() {
-    console.log('dark mode');
-    this.isDarkMode = !this.isDarkMode;
-    document.body.className = this.isDarkMode ? 'dark' : 'light';
-    localStorage.setItem('isDarkMode', this.isDarkMode.toString());
+    this.setDark(!this.isDarkMode());
+    localStorage.setItem('isDarkMode', String(this.isDarkMode()));
   }
-  setMode(darkmode: string) {
-    if (darkmode === 'true') this.isDarkMode = true;
-    else this.isDarkMode = false;
 
-    document.body.className = this.isDarkMode ? 'dark' : 'light';
+  setMode(darkmode: string) {
+    this.setDark(darkmode === 'true');
+  }
+
+  private setDark(dark: boolean) {
+    this.isDarkMode.set(dark);
+    document.body.className = dark ? 'dark' : 'light';
   }
 }

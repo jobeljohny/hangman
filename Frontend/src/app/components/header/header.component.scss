@@ -1,4 +1,4 @@
-@import "../../Styles/palette.scss";
+@use "../../Styles/palette" as *;
 
 $text-color: rgb(255, 254, 247);
 $login-btn-color: $theme-foreground;

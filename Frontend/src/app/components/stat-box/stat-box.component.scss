@@ -1,4 +1,4 @@
-@import "../../Styles/palette.scss";
+@use "../../Styles/palette" as *;
 $border-color: rgb(79, 79, 79);
 .stats-box {
   height: 140px;

@@ -1,12 +1,13 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { baseUrl } from '../Config/api-config';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AdminApiService {
-  constructor(private http: HttpClient) {}
+  private http = inject(HttpClient);
+
 
   resetStatistics() {
     return this.http.post<{ reset: number }>(baseUrl + 'admin/reset-stats', {});
