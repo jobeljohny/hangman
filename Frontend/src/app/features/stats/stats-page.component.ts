@@ -3,6 +3,7 @@ import {
   LucideCrown,
   LucideFlame,
   LucideGamepad2,
+  LucideInfo,
   LucideRefreshCw,
   LucideRepeat,
   LucideServerCrash,
@@ -15,17 +16,10 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { ApiService } from '../../core/services/api.service';
 import { SpinnerComponent } from '../../shared/spinner/spinner.component';
 import { StateMessageComponent } from '../../shared/state-message/state-message.component';
+import { Dialog } from '@angular/cdk/dialog';
 import { StatTileComponent } from './components/stat-tile.component';
-
-/** Player titles, earned by total rounds won. */
-const TIERS = [
-  { name: 'Rookie', min: 0 },
-  { name: 'Apprentice', min: 10 },
-  { name: 'Regular', min: 30 },
-  { name: 'Cinephile', min: 75 },
-  { name: 'Maestro', min: 150 },
-  { name: 'Legend', min: 300 },
-] as const;
+import { TiersDialogComponent } from './components/tiers-dialog.component';
+import { TIERS } from './tiers';
 
 @Component({
   selector: 'app-stats-page',
@@ -35,6 +29,7 @@ const TIERS = [
   imports: [
     LucideCrown,
     LucideFlame,
+    LucideInfo,
     LucideRefreshCw,
     LucideTrophy,
     LucideUser,
@@ -45,8 +40,18 @@ const TIERS = [
 })
 export class StatsPageComponent {
   private readonly api = inject(ApiService);
+  private readonly dialog = inject(Dialog);
   protected readonly stats = rxResource({ stream: () => this.api.getMyStats() });
   protected readonly icons = { error: LucideServerCrash };
+
+  protected openTiers() {
+    this.dialog.open(TiersDialogComponent, {
+      width: 'min(94vw, 580px)',
+      data: { roundsWon: this.stats.value()?.statistics.roundsWon ?? 0 },
+      panelClass: 'app-dialog-panel',
+      backdropClass: 'app-dialog-backdrop',
+    });
+  }
 
   /** Everything below is derived client-side from the raw counters. */
   protected readonly derived = computed(() => {

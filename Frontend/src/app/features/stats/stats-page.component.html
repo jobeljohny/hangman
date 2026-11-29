@@ -13,7 +13,12 @@
         <div class="avatar"><svg lucideUser></svg></div>
         <div class="who">
           <h1>{{ data.statistics.username }}</h1>
-          <span class="tier">{{ d.tier }}</span>
+          <div class="tier-row">
+            <span class="tier">{{ d.tier }}</span>
+            <button type="button" class="tier-info" aria-label="View all titles and requirements" (click)="openTiers()">
+              <svg lucideInfo></svg>
+            </button>
+          </div>
           @if (data.statistics.firstName || data.statistics.lastName) {
             <p>{{ data.statistics.firstName }} {{ data.statistics.lastName }}</p>
           }
