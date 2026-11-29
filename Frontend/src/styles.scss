@@ -1,7 +1,3 @@
-@import "bootstrap/scss/functions";
-@import "bootstrap/scss/variables";
-@import "bootstrap/scss/mixins";
-@import "ngx-toastr/toastr-bs5-alert";
 
 $card-background-dark: #1d1d1d49;
 $body-dark: #131313;
@@ -26,9 +22,8 @@ body {
   color: $text-dark;
 }
 
-.toast-top-right {
-  top: 70px;
-}
+@import "styles/base";
+@import "styles/toast";
 
 html,
 body {

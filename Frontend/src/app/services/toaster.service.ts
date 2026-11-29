@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService } from './toast.service';
 
 const FIREBASE_ERRORS: Record<string, string> = {
   'auth/too-many-requests': 'Too many attempts. Please wait a moment and try again.',
@@ -16,7 +16,7 @@ const SILENT_ERRORS = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popu
   providedIn: 'root',
 })
 export class ToasterService {
-  constructor(private toast: ToastrService) {}
+  constructor(private toast: ToastService) {}
 
   LoginToastSuccess() {
     this.toast.success('Succesfully logged in');

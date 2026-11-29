@@ -15,7 +15,6 @@ import { ScorebarComponent } from './components/gameplay/scorebar/scorebar.compo
 import { HeaderComponent } from './components/header/header.component';
 import { HomepageComponent } from './components/homepage/homepage.component';
 import { LoginSignupComponent } from './components/login-signup/login-signup.component';
-import { ToastrModule, provideToastr } from 'ngx-toastr';
 import { StatsPageComponent } from './components/stats-page/stats-page.component';
 import { TokenInterceptor } from './interceptors/token.interceptor';
 import { LeaderboardComponent } from './components/leaderboard/leaderboard.component';
@@ -71,13 +70,8 @@ import { UsernameErrorsComponent } from './components/username-onboarding/userna
     FormsModule,
     ReactiveFormsModule,
     HttpClientModule,
-    ToastrModule.forRoot(),
   ],
   providers: [
-    provideToastr({
-      timeOut: 1500,
-      positionClass: 'toast-top-right',
-    }),
     { provide: HTTP_INTERCEPTORS, useClass: TokenInterceptor, multi: true },
     {
       provide: HTTP_INTERCEPTORS,

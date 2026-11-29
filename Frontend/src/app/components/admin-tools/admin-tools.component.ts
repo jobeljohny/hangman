@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService } from 'src/app/services/toast.service';
 import { AdminApiService } from 'src/app/services/admin-api.service';
 
 @Component({
@@ -8,7 +8,7 @@ import { AdminApiService } from 'src/app/services/admin-api.service';
   styleUrls: ['./admin-tools.component.scss'],
 })
 export class AdminToolsComponent {
-  constructor(private toast: ToastrService, private api: AdminApiService) {}
+  constructor(private toast: ToastService, private api: AdminApiService) {}
   resetStats() {
     this.api.resetStatistics().subscribe({
       next: (res) => {
