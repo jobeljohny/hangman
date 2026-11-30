@@ -8,6 +8,33 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Thin custom scrollbars (page, dialogs, any scrollable container) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--accent) 55%, transparent) transparent;
+}
+
+/* WebKit fallback for browsers without scrollbar-width/color support */
+@supports not (scrollbar-width: thin) {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--accent) 55%, transparent);
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--accent);
+  }
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -97,5 +124,6 @@ button {
 }
 
 main {
-  min-height: calc(100vh - var(--header-height));
+  /* 1px accounts for the header's border-bottom, which otherwise overflows the viewport */
+  min-height: calc(100vh - var(--header-height) - 1px);
 }

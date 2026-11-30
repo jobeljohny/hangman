@@ -15,6 +15,7 @@
     "db:migrate:remote": "wrangler d1 migrations apply hangman-db --remote",
     "db:seed:local": "node ../scripts/apply-seed.mjs --local",
     "db:seed:remote": "node ../scripts/apply-seed.mjs --remote",
+    "db:seed:mock": "node ../scripts/seed-mock-users.mjs",
     "db:setup:local": "npm run db:migrate:local && npm run seed:generate:existing && npm run db:seed:local"
   },
   "dependencies": {

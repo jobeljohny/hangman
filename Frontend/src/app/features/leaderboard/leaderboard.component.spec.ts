@@ -8,7 +8,7 @@ import { LeaderboardComponent } from './leaderboard.component';
 describe('LeaderboardComponent', () => {
   it('requests the leaderboard and renders the rows', async () => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { username: () => 'bob' } }],
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { username: () => 'bob', isLoggedIn: () => false } }],
     });
     const fixture = TestBed.createComponent(LeaderboardComponent);
     fixture.detectChanges();
@@ -19,6 +19,6 @@ describe('LeaderboardComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.player')?.textContent).toContain('bob');
+    expect(fixture.nativeElement.querySelector('.pod-name')?.textContent).toContain('bob');
   });
 });

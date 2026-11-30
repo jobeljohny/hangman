@@ -65,15 +65,12 @@
           </div>
         </section>
 
-        <section class="panel panel--streak" [class.hot]="data.statistics.currentStreak > 0">
-          <h2>Streak</h2>
+        <section class="panel panel--streak" [class.hot]="data.statistics.bestStreak > 0">
+          <h2>Best streak</h2>
           <div class="flame-row">
             <svg lucideFlame class="flame"></svg>
-            <span class="big">{{ data.statistics.currentStreak }}</span>
-            <span class="of">best {{ data.statistics.bestStreak }}</span>
-          </div>
-          <div class="meter meter--streak">
-            <span class="fill" [style.width.%]="d.streakPct"></span>
+            <span class="big">{{ data.statistics.bestStreak }}</span>
+            <span class="of">{{ data.statistics.bestStreak === 1 ? 'round' : 'rounds' }} in a row</span>
           </div>
           <p class="caption">{{ d.streakCaption }}</p>
         </section>

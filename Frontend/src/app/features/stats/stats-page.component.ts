@@ -68,8 +68,6 @@ export class StatsPageComponent {
     const next = TIERS[tierIdx + 1] ?? null;
     const tierProgress = next ? (100 * (s.roundsWon - tier.min)) / (next.min - tier.min) : 100;
 
-    const streakPct = s.bestStreak ? Math.min(100, (100 * s.currentStreak) / s.bestStreak) : 0;
-    const toBeat = s.bestStreak - s.currentStreak + 1;
 
     return {
       lost,
@@ -79,13 +77,9 @@ export class StatsPageComponent {
       next,
       toNext: next ? next.min - s.roundsWon : 0,
       tierProgress,
-      streakPct,
-      streakCaption:
-        s.currentStreak > 0 && s.currentStreak >= s.bestStreak
-          ? 'You are on your best streak!'
-          : s.bestStreak === 0
-            ? 'Win a round to start a streak'
-            : `${toBeat} more ${toBeat === 1 ? 'win' : 'wins'} to beat your best`,
+      streakCaption: s.bestStreak === 0
+        ? 'Win a round to start a streak'
+        : 'Most rounds won in a row in a single game',
       avgRounds: s.gamesPlayed ? Math.round((10 * s.roundsWon) / s.gamesPlayed) / 10 : 0,
       totalRounds: total,
     };
