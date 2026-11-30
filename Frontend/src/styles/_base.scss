@@ -97,5 +97,6 @@ button {
 }
 
 main {
-  min-height: calc(100vh - var(--header-height));
+  /* 1px accounts for the header's border-bottom, which otherwise overflows the viewport */
+  min-height: calc(100vh - var(--header-height) - 1px);
 }
