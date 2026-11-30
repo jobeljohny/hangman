@@ -4,6 +4,7 @@ import {
   LucideFlame,
   LucideRefreshCw,
   LucideServerCrash,
+  LucideTrophy,
 } from '@lucide/angular';
 import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject } from '@angular/core';
@@ -23,7 +24,8 @@ import { tierFor } from '../stats/tiers';
     LucideCrown,
     LucideFlame,
     LucideRefreshCw,
-      LucideDynamicIcon,
+    LucideTrophy,
+    LucideDynamicIcon,
     SpinnerComponent,
     StateMessageComponent,
   ],

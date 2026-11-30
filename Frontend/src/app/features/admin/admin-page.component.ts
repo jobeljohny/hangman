@@ -26,6 +26,14 @@ type Pending = 'remove-user' | 'reset-stats' | null;
       </section>
 
       <section class="card panel">
+        <h2>Backfill achievements</h2>
+        <p>Awards the counter-based achievements existing players already qualify for. Safe to run any time.</p>
+        <button type="button" class="btn btn--secondary" [disabled]="backfilling()" (click)="backfill()">
+          {{ backfilling() ? 'Working...' : 'Backfill achievements' }}
+        </button>
+      </section>
+
+      <section class="card panel">
         <h2>Reset statistics</h2>
         <p>Resets every player's statistics. This cannot be undone.</p>
         <button type="button" class="btn btn--danger" (click)="resetStats()">
@@ -73,6 +81,7 @@ export class AdminPageComponent {
 
   protected username = '';
   protected readonly pending = signal<Pending>(null);
+  protected readonly backfilling = signal(false);
   private confirmTimer?: ReturnType<typeof setTimeout>;
 
   protected removeUser() {
@@ -85,6 +94,30 @@ export class AdminPageComponent {
       },
       error: (err) => this.fail(err),
     });
+  }
+
+  protected backfill() {
+    this.backfilling.set(true);
+    let users = 0;
+    let awarded = 0;
+    const page = (after?: string) =>
+      this.api.backfillAchievements(after).subscribe({
+        next: (res) => {
+          users += res.processed;
+          awarded += res.awarded;
+          if (res.next) {
+            page(res.next);
+            return;
+          }
+          this.backfilling.set(false);
+          this.notify.adminSuccess(`Backfilled: ${awarded} unlocks across ${users} players`);
+        },
+        error: (err) => {
+          this.backfilling.set(false);
+          this.fail(err);
+        },
+      });
+    page();
   }
 
   protected resetStats() {

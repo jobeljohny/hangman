@@ -1,5 +1,6 @@
 import { Hono, type Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import { STATS_RETURNING, evaluateAchievements, persistAwardStmts, type AwardEvent, type StatsRow } from './achievements';
 import { optionalAuth, requireAdmin, requireAuth } from './auth';
 import {
   TIMEOUT_MIN_ELAPSED_MS,
@@ -96,7 +97,8 @@ app.get('/api/leaderboard', async (c) => {
 
   const { results } = await c.env.DB.prepare(
     `SELECT u.username, s.highscore, s.games_played AS gamesPlayed,
-            s.rounds_won AS roundsWon, s.best_streak AS bestStreak
+            s.rounds_won AS roundsWon, s.best_streak AS bestStreak,
+            s.achievement_count AS achievements
        FROM statistics s JOIN users u ON u.uid = s.uid
       WHERE s.highscore > 0
       ORDER BY s.highscore DESC, s.best_streak DESC
@@ -160,6 +162,7 @@ app.get('/api/me/stats', requireAuth, async (c) => {
     `SELECT u.username, u.first_name AS firstName, u.last_name AS lastName,
             s.highscore, s.games_played AS gamesPlayed,
             s.rounds_won AS roundsWon, s.current_streak AS currentStreak, s.best_streak AS bestStreak,
+            s.achievement_count AS achievements,
             (SELECT COUNT(*) FROM statistics o WHERE o.highscore > s.highscore) + 1 AS rank
        FROM statistics s JOIN users u ON u.uid = s.uid
       WHERE s.uid = ?`,
@@ -169,6 +172,16 @@ app.get('/api/me/stats', requireAuth, async (c) => {
   if (!row) return fail(c, 404, 'PROFILE_REQUIRED');
   const { rank, ...statistics } = row;
   return c.json({ statistics, rank });
+});
+
+app.get('/api/me/achievements', requireAuth, async (c) => {
+  const uid = c.get('authUser')!.uid;
+  const { results } = await c.env.DB.prepare(
+    'SELECT achievement_id AS id, unlocked_at AS unlockedAt FROM user_achievements WHERE uid = ?',
+  )
+    .bind(uid)
+    .all();
+  return c.json(results);
 });
 
 // ---------------------------------------------------------------------------
@@ -212,10 +225,32 @@ async function respond(c: Ctx, mode: LoadedGame['mode'], state: GameState, extra
 }
 
 const streakResetIfChanged = (c: Ctx, uid: string, now: number) =>
-  c.env.DB.prepare('UPDATE statistics SET current_streak = 0, updated_at = ? WHERE uid = ? AND changes() = 1').bind(
-    now,
-    uid,
+  c.env.DB.prepare(
+    `UPDATE statistics SET current_streak = 0, updated_at = ? WHERE uid = ? AND changes() = 1 ${STATS_RETURNING}`,
+  ).bind(now, uid);
+
+/**
+ * Evaluates achievements from the row a scoring UPDATE just returned (no extra read). Returns the ids
+ * to show the player; the write is deferred past the response and only happens on an actual unlock.
+ */
+function grantAchievements(
+  c: Ctx,
+  uid: string,
+  statsRes: D1Result | undefined,
+  ev: AwardEvent,
+  now: number,
+): string[] {
+  const row = statsRes?.results?.[0] as StatsRow | undefined;
+  if (!row) return [];
+  const award = evaluateAchievements(row, ev);
+  if (!award) return [];
+  c.executionCtx.waitUntil(
+    c.env.DB.batch(persistAwardStmts(c.env.DB, uid, award, now)).catch((err) => console.error('achievements', err)),
   );
+  return award.ids;
+}
+
+const withAchievements = (ids: string[]) => (ids.length ? { newAchievements: ids } : {});
 
 const recentUpdateIfChanged = (c: Ctx, uid: string, recent: number[]) =>
   c.env.DB.prepare('UPDATE users SET recent_movie_ids = ? WHERE uid = ? AND changes() = 1').bind(
@@ -230,23 +265,33 @@ app.post('/api/games/start', optionalAuth, async (c) => {
     const state = newRun(await pickRandomMovie(c.env.DB, []), now);
     return respond(c, 'guest', state); // 0 D1 writes
   }
-  const profile = await c.env.DB.prepare('SELECT recent_movie_ids FROM users WHERE uid = ?')
+  const profile = await c.env.DB.prepare(
+    `SELECT u.recent_movie_ids, u.created_at AS createdAt, s.updated_at AS lastActiveAt
+       FROM users u JOIN statistics s ON s.uid = u.uid WHERE u.uid = ?`,
+  )
     .bind(user.uid)
-    .first<{ recent_movie_ids: string }>();
+    .first<{ recent_movie_ids: string; createdAt: number; lastActiveAt: number }>();
   if (!profile) return fail(c, 403, 'PROFILE_REQUIRED');
   const recent = parseIdList(profile.recent_movie_ids);
   const state = newRun(await pickRandomMovie(c.env.DB, recent), now);
-  await c.env.DB.batch([
+  const [, statsRes] = await c.env.DB.batch([
     upsertSessionStmt(c.env.DB, user.uid, state),
     c.env.DB.prepare(
-      'UPDATE statistics SET games_played = games_played + 1, current_streak = 0, updated_at = ? WHERE uid = ?',
+      `UPDATE statistics SET games_played = games_played + 1, current_streak = 0, updated_at = ? WHERE uid = ? ${STATS_RETURNING}`,
     ).bind(now, user.uid),
     c.env.DB.prepare('UPDATE users SET recent_movie_ids = ? WHERE uid = ?').bind(
       JSON.stringify(pushRecent(recent, state.movieId)),
       user.uid,
     ),
   ]);
-  return respond(c, 'user', state);
+  const unlocked = grantAchievements(
+    c,
+    user.uid,
+    statsRes,
+    { kind: 'start', now, createdAt: profile.createdAt, lastActiveAt: profile.lastActiveAt },
+    now,
+  );
+  return respond(c, 'user', state, withAchievements(unlocked));
 });
 
 app.post('/api/games/guess', optionalAuth, async (c) => {
@@ -261,6 +306,7 @@ app.post('/api/games/guess', optionalAuth, async (c) => {
 
   const now = Date.now();
   const { state: next, outcome } = applyGuess(prev, key, now);
+  let unlocked: string[] = [];
 
   if (game.mode === 'user' && outcome !== 'repeat') {
     const db = c.env.DB;
@@ -275,17 +321,23 @@ app.post('/api/games/guess', optionalAuth, async (c) => {
                best_streak = MAX(best_streak, current_streak + 1),
                highscore = MAX(highscore, ?),
                updated_at = ?
-             WHERE uid = ? AND changes() = 1`,
+             WHERE uid = ? AND changes() = 1
+             ${STATS_RETURNING}`,
           )
           .bind(next.score, now, game.uid),
       );
     } else if (next.status === 'lost') {
       stmts.push(streakResetIfChanged(c, game.uid, now));
     }
-    const [res] = await db.batch(stmts);
+    const [res, statsRes] = await db.batch(stmts);
     if (res.meta.changes !== 1) return fail(c, 409, 'CONFLICT');
+    if (next.status === 'round_won') {
+      unlocked = grantAchievements(c, game.uid, statsRes, { kind: 'won', prev, next, now }, now);
+    } else if (next.status === 'lost') {
+      unlocked = grantAchievements(c, game.uid, statsRes, { kind: 'lost', next, timeout: outcome === 'timeout' }, now);
+    }
   }
-  return respond(c, game.mode, next, { outcome, key });
+  return respond(c, game.mode, next, { outcome, key, ...withAchievements(unlocked) });
 });
 
 app.post('/api/games/timeout', optionalAuth, async (c) => {
@@ -302,14 +354,16 @@ app.post('/api/games/timeout', optionalAuth, async (c) => {
     return fail(c, 409, 'TOO_EARLY', { retryAfterMs: TIMEOUT_MIN_ELAPSED_MS - elapsed });
   }
   const next: GameState = { ...prev, status: 'lost' };
+  let unlocked: string[] = [];
   if (game.mode === 'user') {
-    const [res] = await c.env.DB.batch([
+    const [res, statsRes] = await c.env.DB.batch([
       guardedUpdateStmt(c.env.DB, game.uid, prev, next),
       streakResetIfChanged(c, game.uid, now),
     ]);
     if (res.meta.changes !== 1) return fail(c, 409, 'CONFLICT');
+    unlocked = grantAchievements(c, game.uid, statsRes, { kind: 'lost', next, timeout: true }, now);
   }
-  return respond(c, game.mode, next, { outcome: 'timeout' });
+  return respond(c, game.mode, next, { outcome: 'timeout', ...withAchievements(unlocked) });
 });
 
 app.post('/api/games/next', optionalAuth, async (c) => {
@@ -336,14 +390,52 @@ app.post('/api/games/next', optionalAuth, async (c) => {
 // Admin
 // ---------------------------------------------------------------------------
 app.post('/api/admin/reset-stats', requireAuth, requireAdmin, async (c) => {
-  const res = await c.env.DB.prepare(
-    `UPDATE statistics SET highscore = 0, games_played = 0, rounds_won = 0,
-       current_streak = 0, best_streak = 0, updated_at = ?`,
-  )
-    .bind(Date.now())
-    .run();
+  const [res] = await c.env.DB.batch([
+    c.env.DB.prepare(
+      `UPDATE statistics SET highscore = 0, games_played = 0, rounds_won = 0,
+         current_streak = 0, best_streak = 0, achievements = '0', achievement_count = 0, updated_at = ?`,
+    ).bind(Date.now()),
+    c.env.DB.prepare('DELETE FROM user_achievements'),
+  ]);
   await purgeLeaderboard(c);
   return c.json({ reset: res.meta.changes });
+});
+
+/**
+ * Awards the counter-based achievements (rounds, games, streaks, scores, averages, account age,
+ * collector) that existing players already qualify for. Idempotent and resumable: processes one page
+ * of users and returns `next` (pass it back as `?after=`) until it is null.
+ */
+const BACKFILL_PAGE = 200;
+const BACKFILL_CHUNK = 40;
+app.post('/api/admin/backfill-achievements', requireAuth, requireAdmin, async (c) => {
+  const db = c.env.DB;
+  const after = c.req.query('after') ?? '';
+  const now = Date.now();
+  const { results } = await db
+    .prepare(
+      `SELECT s.uid, u.created_at AS createdAt, s.games_played, s.rounds_won, s.current_streak, s.best_streak,
+              s.highscore, s.achievements, s.achievement_count
+         FROM statistics s JOIN users u ON u.uid = s.uid
+        WHERE s.uid > ? ORDER BY s.uid LIMIT ?`,
+    )
+    .bind(after, BACKFILL_PAGE)
+    .all<StatsRow & { uid: string; createdAt: number }>();
+
+  const stmts: D1PreparedStatement[] = [];
+  let awarded = 0;
+  for (const row of results) {
+    // lastActiveAt = now keeps the "comeback" achievements out of a backfill.
+    const award = evaluateAchievements(row, { kind: 'start', now, createdAt: row.createdAt, lastActiveAt: now });
+    if (!award) continue;
+    awarded += award.ids.length;
+    stmts.push(...persistAwardStmts(db, row.uid, award, now));
+  }
+  for (let i = 0; i < stmts.length; i += BACKFILL_CHUNK * 2) await db.batch(stmts.slice(i, i + BACKFILL_CHUNK * 2));
+
+  await purgeLeaderboard(c);
+  const next = results.length === BACKFILL_PAGE ? results[results.length - 1].uid : null;
+  return c.json({ processed: results.length, awarded, next });
 });
 
 app.delete('/api/admin/users/:username', requireAuth, requireAdmin, async (c) => {
@@ -353,7 +445,7 @@ app.delete('/api/admin/users/:username', requireAuth, requireAdmin, async (c) =>
     .first<{ uid: string }>();
   if (!target) return fail(c, 404, 'USER_NOT_FOUND');
   if (target.uid === c.get('authUser')!.uid) return fail(c, 400, 'CANNOT_DELETE_SELF');
-  // ON DELETE CASCADE removes statistics and game_sessions.
+  // ON DELETE CASCADE removes statistics, game_sessions and user_achievements.
   await c.env.DB.prepare('DELETE FROM users WHERE uid = ?').bind(target.uid).run();
   await purgeLeaderboard(c);
   return c.json({ deleted: username });

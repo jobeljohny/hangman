@@ -15,7 +15,7 @@ describe('LeaderboardComponent', () => {
 
     const http = TestBed.inject(HttpTestingController);
     const req = await vi.waitFor(() => http.expectOne(`${baseUrl}leaderboard`));
-    req.flush([{ username: 'bob', highscore: 10, gamesPlayed: 1, roundsWon: 1, bestStreak: 1 }]);
+    req.flush([{ username: 'bob', highscore: 10, gamesPlayed: 1, roundsWon: 1, bestStreak: 1, achievements: 3 }]);
     await fixture.whenStable();
     fixture.detectChanges();
 

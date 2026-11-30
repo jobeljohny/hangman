@@ -26,6 +26,7 @@
           <span class="tier"><svg [lucideIcon]="p.tier.icon"></svg>{{ p.tier.name }}</span>
           <span class="pod-score">{{ p.highscore }}</span>
           <span class="pod-streak"><svg lucideFlame></svg>{{ p.bestStreak }} streak</span>
+          <span class="pod-streak"><svg lucideTrophy></svg>{{ p.achievements }} {{ p.achievements === 1 ? 'achievement' : 'achievements' }}</span>
         </div>
       }
     </div>
@@ -38,6 +39,9 @@
             <th scope="col" class="rank">Rank</th>
             <th scope="col">Player</th>
             <th scope="col" class="num"><svg lucideFlame></svg>Streak</th>
+            <th scope="col" class="num">
+              <svg lucideTrophy></svg><span class="long">Achievements</span><abbr class="short" title="Achievements">Ach.</abbr>
+            </th>
             <th scope="col" class="num">Score</th>
           </tr>
         </thead>
@@ -50,12 +54,13 @@
                 <span class="tier"><svg [lucideIcon]="r.tier.icon"></svg>{{ r.tier.name }}</span>
               </td>
               <td class="num streak">{{ r.bestStreak }}</td>
+              <td class="num streak">{{ r.achievements }}</td>
               <td class="num score">{{ r.highscore }}</td>
             </tr>
           }
           @if (mine(); as m) {
             @if (!meOnBoard()) {
-              <tr class="gap" aria-hidden="true"><td colspan="4">···</td></tr>
+              <tr class="gap" aria-hidden="true"><td colspan="5">···</td></tr>
               <tr class="me">
                 <td class="rank">{{ m.pos }}</td>
                 <td>
@@ -63,6 +68,7 @@
                   <span class="tier"><svg [lucideIcon]="m.tier.icon"></svg>{{ m.tier.name }}</span>
                 </td>
                 <td class="num streak">{{ m.bestStreak }}</td>
+                <td class="num streak">{{ m.achievements }}</td>
                 <td class="num score">{{ m.highscore }}</td>
               </tr>
             }

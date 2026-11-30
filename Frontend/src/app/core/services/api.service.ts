@@ -4,7 +4,7 @@ import { baseUrl } from '../config/api.config';
 import { SKIP_AUTH } from '../interceptors/http-context';
 import { GameRef, GameView } from '../models/game.model';
 import { Profile, UsernameCheck } from '../models/profile.model';
-import { UserStat } from '../models/stats.model';
+import { UnlockedAchievement, UserStat } from '../models/stats.model';
 import { LeaderboardEntry } from '../models/user-statistics.model';
 
 @Injectable({
@@ -39,6 +39,10 @@ export class ApiService {
 
   getMyStats() {
     return this.http.get<UserStat>(baseUrl + 'me/stats');
+  }
+
+  getMyAchievements() {
+    return this.http.get<UnlockedAchievement[]>(baseUrl + 'me/achievements');
   }
 
   // ---- profile -------------------------------------------------------------

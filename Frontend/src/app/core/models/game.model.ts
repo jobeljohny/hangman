@@ -20,6 +20,8 @@ export interface GameView {
   /** Only present once the round is over. */
   answer?: string;
   outcome?: GuessOutcome;
+  /** Achievement ids unlocked by this request (signed-in runs only; absent when none). */
+  newAchievements?: string[];
   /** Logged-in runs. */
   sessionId?: string;
   /** Guest runs (never saved): encrypted state, echoed back on every call. */

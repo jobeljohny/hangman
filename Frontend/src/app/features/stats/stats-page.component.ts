@@ -17,6 +17,7 @@ import { ApiService } from '../../core/services/api.service';
 import { SpinnerComponent } from '../../shared/spinner/spinner.component';
 import { StateMessageComponent } from '../../shared/state-message/state-message.component';
 import { Dialog } from '@angular/cdk/dialog';
+import { AchievementsSectionComponent } from './components/achievements-section.component';
 import { StatTileComponent } from './components/stat-tile.component';
 import { TiersDialogComponent } from './components/tiers-dialog.component';
 import { TIERS } from './tiers';
@@ -27,6 +28,7 @@ import { TIERS } from './tiers';
   styleUrl: './stats-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AchievementsSectionComponent,
     LucideCrown,
     LucideFlame,
     LucideInfo,

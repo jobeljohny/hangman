@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 .head {
   display: flex;
   flex-wrap: wrap;
@@ -192,6 +194,25 @@ tbody tr.me {
 
 .streak {
   color: var(--text-muted);
+}
+
+// Header label: full word on wide screens, abbreviated on phones.
+.short {
+  display: none;
+  text-decoration: none;
+}
+
+@include bp.down(sm) {
+  .long {
+    display: none;
+  }
+  .short {
+    display: inline;
+  }
+  th,
+  td {
+    padding-inline: var(--space-2);
+  }
 }
 
 .score {
