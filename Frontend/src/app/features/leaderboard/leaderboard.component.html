@@ -1,5 +1,13 @@
 <div class="page">
-  <h1 class="page-title"><svg lucideCrown></svg> Leaderboard</h1>
+  <header class="head">
+    <h1 class="page-title"><svg lucideCrown></svg> Leaderboard</h1>
+    @if (mine(); as m) {
+      <p class="summary">
+        You're <strong>#{{ m.pos }}</strong> with <strong>{{ m.highscore }}</strong> pts
+        <span class="dot">·</span> {{ m.tier.name }}
+      </p>
+    }
+  </header>
 
   @if (entries.isLoading() || entries.status() === 'idle') {
     <div class="center"><app-spinner /></div>
@@ -9,37 +17,60 @@
         <svg lucideRefreshCw></svg> Try again
       </button>
     </app-state-message>
-  } @else if (entries.value(); as rows) {
-    @if (rows.length) {
-      <div class="card table-card">
-        <table>
-          <caption class="sr-only">Top players by highscore</caption>
-          <thead>
-            <tr>
-              <th scope="col">#</th>
-              <th scope="col">Player</th>
-              <th scope="col" class="num extra"><svg lucideGamepad2></svg><span>Games</span></th>
-              <th scope="col" class="num extra"><svg lucideAward></svg><span>Rounds won</span></th>
-              <th scope="col" class="num"><svg lucideFlame></svg><span>Best streak</span></th>
-              <th scope="col" class="num">Score</th>
+  } @else if (rows().length) {
+    <div class="podium">
+      @for (p of podium(); track p.username) {
+        <div class="pod" [attr.data-place]="p.pos">
+          <span class="medal">{{ p.pos }}</span>
+          <span class="pod-name">{{ p.username }}@if (p.username === me()) {<span class="you">you</span>}</span>
+          <span class="tier"><svg [lucideIcon]="p.tier.icon"></svg>{{ p.tier.name }}</span>
+          <span class="pod-score">{{ p.highscore }}</span>
+          <span class="pod-streak"><svg lucideFlame></svg>{{ p.bestStreak }} streak</span>
+        </div>
+      }
+    </div>
+
+    @if (rest().length || (mine() && !meOnBoard())) {
+      <table>
+        <caption class="sr-only">Players ranked by highscore</caption>
+        <thead>
+          <tr>
+            <th scope="col" class="rank">Rank</th>
+            <th scope="col">Player</th>
+            <th scope="col" class="num"><svg lucideFlame></svg>Streak</th>
+            <th scope="col" class="num">Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of rest(); track r.username) {
+            <tr [class.me]="r.username === me()">
+              <td class="rank">{{ r.pos }}</td>
+              <td>
+                <span class="player">{{ r.username }}@if (r.username === me()) {<span class="you">you</span>}</span>
+                <span class="tier"><svg [lucideIcon]="r.tier.icon"></svg>{{ r.tier.name }}</span>
+              </td>
+              <td class="num streak">{{ r.bestStreak }}</td>
+              <td class="num score">{{ r.highscore }}</td>
             </tr>
-          </thead>
-          <tbody>
-            @for (row of rows; track row.username; let i = $index) {
-              <tr [class.me]="row.username === me()" [attr.data-podium]="i < 3 ? i + 1 : null">
-                <td class="rank">{{ i + 1 }}</td>
-                <td class="player">{{ row.username }}@if (row.username === me()) {<span class="you">you</span>}</td>
-                <td class="num extra">{{ row.gamesPlayed }}</td>
-                <td class="num extra">{{ row.roundsWon }}</td>
-                <td class="num">{{ row.bestStreak }}</td>
-                <td class="num score">{{ row.highscore }}</td>
+          }
+          @if (mine(); as m) {
+            @if (!meOnBoard()) {
+              <tr class="gap" aria-hidden="true"><td colspan="4">···</td></tr>
+              <tr class="me">
+                <td class="rank">{{ m.pos }}</td>
+                <td>
+                  <span class="player">{{ m.username }}<span class="you">you</span></span>
+                  <span class="tier"><svg [lucideIcon]="m.tier.icon"></svg>{{ m.tier.name }}</span>
+                </td>
+                <td class="num streak">{{ m.bestStreak }}</td>
+                <td class="num score">{{ m.highscore }}</td>
               </tr>
             }
-          </tbody>
-        </table>
-      </div>
-    } @else {
-      <app-state-message [icon]="icons.error" message="No scores yet. Be the first on the board!" />
+          }
+        </tbody>
+      </table>
     }
+  } @else {
+    <app-state-message [icon]="icons.error" message="No scores yet. Be the first on the board!" />
   }
 </div>

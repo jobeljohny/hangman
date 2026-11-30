@@ -44,3 +44,8 @@ export const TIERS = [
   { name: 'Mythic', min: 80000, icon: LucideZap, joke: 'Existed before cinema. Allegedly.' },
   { name: 'Immortal', min: 100000, icon: LucideInfinity, joke: 'Go outside. The movies will wait.' },
 ] as const;
+
+/** The title earned for a given number of total rounds won. */
+export function tierFor(roundsWon: number) {
+  return TIERS.reduce((acc, t) => (roundsWon >= t.min ? t : acc), TIERS[0]);
+}
