@@ -5,6 +5,8 @@ export interface LeaderboardEntry {
   gamesPlayed: number;
   roundsWon: number;
   bestStreak: number;
+  /** Number of achievements unlocked. */
+  achievements: number;
 }
 
 /** `statistics` object of GET /api/me/stats. */

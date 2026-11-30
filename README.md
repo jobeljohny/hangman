@@ -1,6 +1,6 @@
 <h1 align="center">
   <br>
-  <a href="_blank"><img src="repo_assets/hangman-logo.png" alt="hangman" width="200"></a>
+  <a href="https://hangmanonline.in" target="_blank"><img src="repo_assets/hangman-logo.png" alt="hangman" width="200"></a>
   <br>
   Hangman
   <br>
@@ -18,17 +18,28 @@
 
 # Hangman🚀
 
-- **Straightforward UI**: Our game's interface is as easy as making popcorn! No complicated menus or confusing buttons, just pure movie-guessing fun.
-  <br>
-- **Leaderboard**: Ascend to the ranks of elites as you compete with other players for the coveted title of Movie Mogul. Will your movie knowledge shine brighter than a blockbuster?
-  <br>
-- **stats**: Keep track of your movie-solving skills and stats. Discover your top scores, total games played, and other stats that would make even the most prestigious movie critic blush.
+**🎮 Play it live: [hangmanonline.in](https://hangmanonline.in)**
+
+Guess the movie, one letter at a time, before a very unfortunate stick figure runs out of chances. No download, no ads, and no actual stick figures were harmed in the making of this game.
+
+- **Straightforward UI**: Easier than making popcorn. No maze of menus, just pick a letter and guess the movie. Dark and light themes included, for the night owls and the sun worshippers.
+- **Guest or signed-in**: Jump in as a guest with zero commitment, and win a round to earn a short window to sign up and keep your stats. Sign in with email or Google to track everything.
+- **Leaderboard**: Climb the ranks and claim the coveted title of Movie Mogul. Will your movie knowledge shine brighter than a blockbuster?
+- **Stats**: Top scores, games played, win streaks and more, enough to make even the most prestigious movie critic blush (or quietly close the tab).
+- **Achievements**: Unlock badges for your finest guesses and your most dramatic near-misses.
+
 <hr/>
-<div style="display:flex;flex-direction:column;gap:5px">
-<img src="./repo_assets/h3UI.png" width="380px">
-<img src="./repo_assets/h2UI.png" width="380px">
-<img src="./repo_assets/h0UI.png" width="380px">
-<div>
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="./repo_assets/homescreen.png" alt="Home screen" width="100%"><br><sub><b>Home</b>: where every great flop begins</sub></td>
+    <td align="center" width="50%"><img src="./repo_assets/gameplay.png" alt="Gameplay" width="100%"><br><sub><b>Gameplay</b>: guess wisely, the stick figure is watching</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="./repo_assets/leaderboard.png" alt="Leaderboard" width="100%"><br><sub><b>Leaderboard</b>: bragging rights, quantified</sub></td>
+    <td align="center" width="50%"><img src="./repo_assets/stats.png" alt="Stats" width="100%"><br><sub><b>Stats</b>: the numbers don't lie (sadly)</sub></td>
+  </tr>
+</table>
 
 ### contributors
 

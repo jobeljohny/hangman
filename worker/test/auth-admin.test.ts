@@ -44,6 +44,37 @@ describe('admin', () => {
     expect(row).toEqual({ h: 0, g: 0, b: 0 });
   });
 
+  it('backfills counter achievements for existing players, idempotently', async () => {
+    const admin = await makeAdmin('u-admin4', 'boss_four');
+    await createProfile('u-old', 'oldtimer');
+    await env.DB.prepare('UPDATE statistics SET games_played = 12, rounds_won = 30, best_streak = 5, highscore = 120 WHERE uid = ?').bind('u-old').run();
+    const first = await call('POST', '/api/admin/backfill-achievements', { token: admin });
+    expect(first.status).toBe(200);
+    expect(first.body.next).toBeNull();
+    expect(first.body.awarded).toBeGreaterThan(0);
+    const held = await env.DB.prepare('SELECT achievement_id AS id FROM user_achievements WHERE uid = ?').bind('u-old').all<any>();
+    expect(held.results.map((r: any) => r.id)).toEqual(
+      expect.arrayContaining(['rounds_25', 'games_10', 'streak_5', 'score_100']),
+    );
+    expect(held.results.map((r: any) => r.id)).not.toContain('gap_7');
+    const row = await env.DB.prepare('SELECT achievement_count AS n FROM statistics WHERE uid = ?').bind('u-old').first<any>();
+    expect(row.n).toBe(held.results.length);
+    expect((await call('POST', '/api/admin/backfill-achievements', { token: admin })).body.awarded).toBe(0);
+    const plain = await createProfile('u-plain2', 'plain_two');
+    expect((await call('POST', '/api/admin/backfill-achievements', { token: plain })).status).toBe(403);
+  });
+
+  it('reset also clears achievements', async () => {
+    const admin = await makeAdmin('u-admin3', 'boss_three');
+    const player = await createProfile('u-ach-reset', 'resetme');
+    await call('POST', '/api/games/start', { token: player });
+    const before = await env.DB.prepare('SELECT COUNT(*) AS n FROM user_achievements').first<any>();
+    expect(before.n).toBeGreaterThan(0);
+    await call('POST', '/api/admin/reset-stats', { token: admin });
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM user_achievements').first<any>()).toEqual({ n: 0 });
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM statistics WHERE achievement_count > 0 OR achievements != '0'").first<any>()).toEqual({ n: 0 });
+  });
+
   it('deletes users case-insensitively and cascades to all related rows', async () => {
     const admin = await makeAdmin('u-admin2', 'boss_two');
     const victim = await createProfile('u-victim', 'Victim');
@@ -53,7 +84,7 @@ describe('admin', () => {
     expect((await call('DELETE', '/api/admin/users/BOSS_TWO', { token: admin })).body.error).toBe('CANNOT_DELETE_SELF');
     const res = await call('DELETE', '/api/admin/users/VICTIM', { token: admin });
     expect(res.status).toBe(200);
-    for (const table of ['users', 'statistics', 'game_sessions']) {
+    for (const table of ['users', 'statistics', 'game_sessions', 'user_achievements']) {
       const row = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE uid = ?`).bind('u-victim').first<any>();
       expect(row.n, table).toBe(0);
     }
@@ -72,7 +103,7 @@ describe('leaderboard', () => {
     expect(res.headers.get('cache-control')).toContain('max-age=30');
     expect(res.body.map((r: any) => r.username)).toEqual(['bravo', 'alpha']); // charlie has 0 => hidden
     expect(Object.keys(res.body[0]).sort()).toEqual(
-      ['bestStreak', 'gamesPlayed', 'highscore', 'roundsWon', 'username'].sort(),
+      ['achievements', 'bestStreak', 'gamesPlayed', 'highscore', 'roundsWon', 'username'].sort(),
     );
     expect(JSON.stringify(res.body)).not.toContain('@');
   });

@@ -19,6 +19,8 @@ import { GUESSABLE_KEY } from '../../../core/config/game.config';
 import { GameView } from '../../../core/models/game.model';
 import { ApiService } from '../../../core/services/api.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { achievementById } from '../../stats/achievements.data';
 import { GameEvent } from '../game.types';
 import { GameStateService } from './game-state.service';
 import { GameTimerService } from './game-timer.service';
@@ -39,6 +41,7 @@ export class GameSessionService {
   private readonly auth = inject(AuthService);
   private readonly state = inject(GameStateService);
   private readonly timer = inject(GameTimerService);
+  private readonly toasts = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly _events = new Subject<GameEvent>();
@@ -134,6 +137,7 @@ export class GameSessionService {
 
   private beginRound(view: GameView) {
     this.busy.set(false);
+    this.announceAchievements(view);
     this.state.apply(view);
     this.state.clearPending();
     this.startTimer(view);
@@ -158,6 +162,7 @@ export class GameSessionService {
   private onGuessResult(key: string, view: GameView) {
     this.state.clearPending(key);
     this.state.apply(view);
+    this.announceAchievements(view);
 
     if (view.outcome === 'correct' || view.outcome === 'wrong') {
       this.emit({ type: 'feedback', feedback: { kind: view.outcome, key } });
@@ -199,10 +204,22 @@ export class GameSessionService {
         next: (view) => {
           this.busy.set(false);
           this.state.apply(view);
+          this.announceAchievements(view);
           this.checkRoundOver(view);
         },
         error: (err) => this.fail(err),
       });
+  }
+
+  /** One toast per unlock; a pile (e.g. a veteran's first game after the feature shipped) is summarised. */
+  private announceAchievements(view: GameView) {
+    const titles = (view.newAchievements ?? []).map((id) => achievementById(id)?.title).filter((t): t is string => !!t);
+    if (titles.length === 0) return;
+    if (titles.length <= 2) {
+      titles.forEach((t) => this.toasts.achievement(t));
+    } else {
+      this.toasts.achievement(`${titles.length} new achievements. Check your stats!`, 'Achievements unlocked');
+    }
   }
 
   // ---- outcomes ------------------------------------------------------------------

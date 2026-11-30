@@ -13,6 +13,15 @@ export class AdminApiService {
     return this.http.post<{ reset: number }>(baseUrl + 'admin/reset-stats', {});
   }
 
+  /** One page of the achievements backfill; call again with `next` until it is null. */
+  backfillAchievements(after?: string) {
+    return this.http.post<{ processed: number; awarded: number; next: string | null }>(
+      baseUrl + 'admin/backfill-achievements',
+      {},
+      { params: after ? { after } : {} },
+    );
+  }
+
   removeUser(username: string) {
     return this.http.delete<{ deleted: string }>(baseUrl + `admin/users/${encodeURIComponent(username)}`);
   }

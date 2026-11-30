@@ -14,6 +14,7 @@ import { ToastService } from '../../core/services/toast.service';
           [attr.role]="toast.type === 'error' ? 'alert' : 'status'"
           (click)="toasts.dismiss(toast.id)"
         >
+          @if (toast.heading) {<span class="heading">{{ toast.heading }}</span>}
           {{ toast.message }}
         </button>
       }
@@ -57,6 +58,21 @@ import { ToastService } from '../../core/services/toast.service';
       &--error { border-left-color: var(--danger); }
       &--warning { border-left-color: var(--accent); }
       &--info { border-left-color: var(--info); }
+      &--achievement {
+        border-color: var(--accent);
+        background: linear-gradient(135deg, var(--accent-soft), var(--surface-raised) 70%);
+        font-weight: 600;
+      }
+    }
+
+    .heading {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--accent);
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
     }
 
     @keyframes toast-in {
