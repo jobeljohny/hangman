@@ -31,6 +31,20 @@ export class ResultDialogComponent {
   protected readonly data = inject<ResultDialogData>(DIALOG_DATA);
   protected readonly isLoggedIn = inject(AuthService).isLoggedIn;
 
+  /** Confetti pieces, only generated for a win. Randomised once per dialog. */
+  protected readonly confetti = this.data.won
+    ? Array.from({ length: 70 }, (_, i) => ({
+        left: Math.random() * 100,
+        delay: Math.random() * 0.6,
+        duration: 2.2 + Math.random() * 1.8,
+        drift: (Math.random() - 0.5) * 240,
+        spin: 360 + Math.random() * 720,
+        size: 6 + Math.random() * 8,
+        color: ['#f5c518', '#ff5d73', '#4cc9a4', '#5b8def', '#c77dff', '#ff9f43'][i % 6],
+        round: i % 3 === 0,
+      }))
+    : [];
+
   choose(action: ResultAction) {
     this.dialogRef.close(action);
   }

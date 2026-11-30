@@ -29,19 +29,90 @@
 }
 
 h2 {
-  font-size: 2.2rem;
+  font-size: 2.4rem;
+}
+
+.tagline {
+  margin-top: calc(var(--space-2) * -1);
+  color: var(--text-muted);
 }
 
 .reveal {
-  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  border: 2px dashed var(--danger);
 
-  strong {
-    display: block;
-    margin-top: var(--space-1);
-    font-size: 1.25rem;
-    color: var(--text);
-    text-transform: capitalize;
+  .result--won & {
+    background: var(--success-soft);
+    border-color: var(--success);
+    animation: wiggle 0.8s 0.3s var(--ease-out);
   }
+}
+
+.reveal__label {
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  line-height: 1.15;
+  letter-spacing: 0.03em;
+  text-transform: capitalize;
+  color: var(--danger);
+
+  .result--won & {
+    color: var(--success);
+  }
+}
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1100;
+
+  i {
+    position: absolute;
+    top: -20px;
+    border-radius: 2px;
+    opacity: 0;
+    animation: fall linear forwards;
+
+    &.round {
+      border-radius: 50%;
+    }
+  }
+}
+
+@keyframes fall {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0);
+  }
+  100% {
+    opacity: 0.9;
+    transform: translate3d(var(--drift), 105vh, 0) rotate(var(--spin));
+  }
+}
+
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0) scale(1); }
+  25% { transform: rotate(-2deg) scale(1.04); }
+  60% { transform: rotate(2deg) scale(1.04); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti { display: none; }
 }
 
 .points {

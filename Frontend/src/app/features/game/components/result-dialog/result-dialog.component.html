@@ -1,3 +1,21 @@
+@if (data.won) {
+  <div class="confetti" aria-hidden="true">
+    @for (c of confetti; track $index) {
+      <i
+        [class.round]="c.round"
+        [style.left.%]="c.left"
+        [style.width.px]="c.size"
+        [style.height.px]="c.round ? c.size : c.size * 1.6"
+        [style.background]="c.color"
+        [style.animation-delay.s]="c.delay"
+        [style.animation-duration.s]="c.duration"
+        [style.--drift.px]="c.drift"
+        [style.--spin.deg]="c.spin"
+      ></i>
+    }
+  </div>
+}
+
 <div class="result" [class.result--won]="data.won">
   <div class="badge">
     @if (data.won) {
@@ -7,15 +25,18 @@
     }
   </div>
 
-  <h2>{{ data.won ? 'Round ' + data.round + ' cleared!' : 'Game over' }}</h2>
-
-  <p class="reveal">
-    {{ data.won ? 'You guessed' : 'The movie was' }}
-    <strong>{{ data.answer }}</strong>
+  <h2>{{ data.won ? 'Nailed it! 🎉' : 'Oof, so close! 💀' }}</h2>
+  <p class="tagline">
+    {{ data.won ? 'Round ' + data.round + ' cleared. Roll credits!' : 'The curtain falls on this one.' }}
   </p>
 
+  <div class="reveal">
+    <span class="reveal__label">{{ data.won ? 'The movie was' : 'It was actually' }}</span>
+    <strong class="title">🎬 {{ data.answer }}</strong>
+  </div>
+
   @if (data.won) {
-    <p class="points">+{{ data.roundPoints }} points</p>
+    <p class="points">+{{ data.roundPoints }} pts</p>
   } @else {
     <dl class="summary">
       <div><dt>Score</dt><dd>{{ data.score }}</dd></div>
@@ -35,13 +56,13 @@
   <div class="actions">
     @if (data.won) {
       <button type="button" class="btn btn--primary btn--block" (click)="choose('next')">
-        Continue to round {{ data.round + 1 }}
+        Next movie, round {{ data.round + 1 }} →
       </button>
     } @else {
       @if (data.isGuestRun && !isLoggedIn()) {
         <button type="button" class="btn btn--secondary btn--block" (click)="signIn()">Sign in to save progress</button>
       }
-      <button type="button" class="btn btn--primary btn--block" (click)="choose('retry')">Play again</button>
+      <button type="button" class="btn btn--primary btn--block" (click)="choose('retry')">Try again</button>
       <button type="button" class="btn btn--ghost btn--block" (click)="choose('home')">Back to home</button>
     }
   </div>
