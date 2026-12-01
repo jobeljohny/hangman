@@ -8,12 +8,16 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-4) var(--space-5);
-  min-height: 7rem;
+  min-height: 4.5rem;
 
   @include bp.down(sm) {
     --cell: 1.75rem;
     --cell-gap: 0.2rem;
     gap: var(--space-3) var(--space-4);
+  }
+
+  @include bp.up(md) {
+    min-height: 7rem;
   }
 }
 
