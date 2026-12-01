@@ -227,3 +227,109 @@ tbody tr.me {
   letter-spacing: 0.3em;
   text-align: center;
 }
+
+// Secondary stats shown under the player name on phones (the columns are hidden there).
+.mini {
+  display: none;
+  align-items: center;
+  gap: 3px;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+
+  svg {
+    width: 11px;
+    height: 11px;
+    margin-left: var(--space-2);
+    color: var(--accent);
+
+    &:first-child {
+      margin-left: 0;
+    }
+  }
+}
+
+// ---- Mobile ----------------------------------------------------------------
+@include bp.down(md) {
+  .head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .page-title {
+    margin-bottom: var(--space-1);
+  }
+
+  .summary {
+    font-size: 0.8rem;
+  }
+
+  .podium {
+    gap: var(--space-2);
+    margin: var(--space-5) 0 var(--space-2);
+    padding-bottom: var(--space-3);
+
+    // Keep only medal, name and score: the rest doesn't fit in a third of the width.
+    .tier,
+    .pod-streak {
+      display: none;
+    }
+
+    .you {
+      margin: 2px 0 0;
+      display: block;
+    }
+  }
+
+  .pod {
+    &[data-place='1'] .pod-score { font-size: 2.2rem; }
+    &[data-place='1'] .pod-name { font-size: 1.2rem; }
+    &[data-place='1'] .medal { width: 2.2rem; height: 2.2rem; font-size: 1.2rem; }
+  }
+
+  .pod-name {
+    font-size: 1rem;
+  }
+
+  .pod-score {
+    font-size: 1.6rem;
+  }
+
+  .col-extra {
+    display: none;
+  }
+
+  .mini {
+    display: inline-flex;
+  }
+
+  th,
+  td {
+    padding: var(--space-3) var(--space-2);
+  }
+
+  .rank {
+    width: 2.5rem;
+    padding-inline: 0;
+  }
+
+  // Let the name column take the leftover width and truncate inside it.
+  td:nth-child(2) {
+    width: 100%;
+    max-width: 0;
+  }
+
+  .player {
+    max-width: 100%;
+    font-size: 1rem;
+  }
+
+  .tier {
+    margin-right: var(--space-2);
+  }
+
+  .score {
+    font-size: 1.3rem;
+  }
+}

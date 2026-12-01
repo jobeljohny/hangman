@@ -38,8 +38,8 @@
           <tr>
             <th scope="col" class="rank">Rank</th>
             <th scope="col">Player</th>
-            <th scope="col" class="num"><svg lucideFlame></svg>Streak</th>
-            <th scope="col" class="num">
+            <th scope="col" class="num col-extra"><svg lucideFlame></svg>Streak</th>
+            <th scope="col" class="num col-extra">
               <svg lucideTrophy></svg><span class="long">Achievements</span><abbr class="short" title="Achievements">Ach.</abbr>
             </th>
             <th scope="col" class="num">Score</th>
@@ -52,9 +52,10 @@
               <td>
                 <span class="player">{{ r.username }}@if (r.username === me()) {<span class="you">you</span>}</span>
                 <span class="tier"><svg [lucideIcon]="r.tier.icon"></svg>{{ r.tier.name }}</span>
+                <span class="mini"><svg lucideFlame></svg>{{ r.bestStreak }} <svg lucideTrophy></svg>{{ r.achievements }}</span>
               </td>
-              <td class="num streak">{{ r.bestStreak }}</td>
-              <td class="num streak">{{ r.achievements }}</td>
+              <td class="num streak col-extra">{{ r.bestStreak }}</td>
+              <td class="num streak col-extra">{{ r.achievements }}</td>
               <td class="num score">{{ r.highscore }}</td>
             </tr>
           }
@@ -66,9 +67,10 @@
                 <td>
                   <span class="player">{{ m.username }}<span class="you">you</span></span>
                   <span class="tier"><svg [lucideIcon]="m.tier.icon"></svg>{{ m.tier.name }}</span>
+                  <span class="mini"><svg lucideFlame></svg>{{ m.bestStreak }} <svg lucideTrophy></svg>{{ m.achievements }}</span>
                 </td>
-                <td class="num streak">{{ m.bestStreak }}</td>
-                <td class="num streak">{{ m.achievements }}</td>
+                <td class="num streak col-extra">{{ m.bestStreak }}</td>
+                <td class="num streak col-extra">{{ m.achievements }}</td>
                 <td class="num score">{{ m.highscore }}</td>
               </tr>
             }
