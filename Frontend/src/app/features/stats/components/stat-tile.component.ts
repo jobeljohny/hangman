@@ -46,6 +46,22 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       text-transform: uppercase;
       color: var(--text-muted);
     }
+    @media (max-width: 767px) {
+      :host {
+        padding: var(--space-3);
+      }
+      svg {
+        width: 18px;
+        height: 18px;
+        margin-bottom: 0;
+      }
+      .value {
+        font-size: 1.9rem;
+      }
+      .label {
+        font-size: 0.68rem;
+      }
+    }
   `,
 })
 export class StatTileComponent {
