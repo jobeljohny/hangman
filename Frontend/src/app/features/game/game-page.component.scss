@@ -12,6 +12,11 @@
   max-width: 960px;
   margin: 0 auto;
   padding: var(--space-4) var(--space-4) var(--space-6);
+
+  @include bp.down(md) {
+    gap: var(--space-3);
+    padding-top: var(--space-3);
+  }
 }
 
 .stage {
@@ -21,6 +26,11 @@
   align-items: center;
   gap: var(--space-5);
   padding: var(--space-4) 0;
+
+  @include bp.down(md) {
+    gap: var(--space-2);
+    padding: var(--space-2) 0;
+  }
 
   @include bp.up(md) {
     flex-direction: row;
@@ -34,6 +44,10 @@
   flex: 1;
   width: 100%;
   padding: var(--space-5) 0;
+
+  @include bp.down(md) {
+    padding: var(--space-2) 0;
+  }
 }
 .gallows {
   display: flex;
@@ -48,8 +62,23 @@
     border-left: 1px solid var(--border);
   }
 
+  // Mobile: centred figure above the word, with only the missed letters below it.
   @include bp.down(md) {
-    max-width: 140px;
+    order: -1;
+    max-width: none;
+    gap: var(--space-2);
+
+    app-hangman-figure {
+      width: 130px;
+    }
+
+    .misses {
+      min-height: 1.6rem;
+    }
+
+    .misses__empty {
+      display: none;
+    }
   }
 }
 
@@ -69,8 +98,9 @@
 .miss {
   display: inline-grid;
   place-items: center;
-  width: 1.9rem;
-  height: 1.9rem;
+  width: 1.6rem;
+  height: 1.6rem;
+  font-size: 0.85rem;
   border-radius: var(--radius-sm);
   background: var(--danger-soft);
   color: var(--danger);

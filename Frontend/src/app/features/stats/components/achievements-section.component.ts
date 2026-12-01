@@ -81,7 +81,11 @@ type Filter = 'all' | 'unlocked' | 'locked';
       display: flex;
       align-items: center;
       gap: var(--space-2);
-      font-size: 1.6rem;
+      font-size: 1.3rem;
+
+      @include bp.up(md) {
+        font-size: 1.6rem;
+      }
     }
     h2 svg {
       width: 22px;

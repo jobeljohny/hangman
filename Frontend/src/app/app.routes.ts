@@ -44,6 +44,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/stats/stats-page.component').then((m) => m.StatsPageComponent),
   },
   {
+    path: 'stats/titles',
+    title: 'Titles | Hangman Online',
+    data: { seo: { noindex: true } },
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/stats/tiers-page.component').then((m) => m.TiersPageComponent),
+  },
+  {
     path: 'instructions',
     title: 'How to Play Hangman – Rules & Scoring | Hangman Online',
     data: {

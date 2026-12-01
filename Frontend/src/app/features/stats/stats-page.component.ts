@@ -13,6 +13,8 @@ import {
 } from '@lucide/angular';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { ApiService } from '../../core/services/api.service';
 import { SpinnerComponent } from '../../shared/spinner/spinner.component';
 import { StateMessageComponent } from '../../shared/state-message/state-message.component';
@@ -43,10 +45,17 @@ import { TIERS } from './tiers';
 export class StatsPageComponent {
   private readonly api = inject(ApiService);
   private readonly dialog = inject(Dialog);
+  private readonly router = inject(Router);
+  private readonly isMobile = inject(BreakpointObserver);
   protected readonly stats = rxResource({ stream: () => this.api.getMyStats() });
   protected readonly icons = { error: LucideServerCrash };
 
   protected openTiers() {
+    // Phones get a full page; larger screens keep the dialog.
+    if (this.isMobile.isMatched('(max-width: 767.98px)')) {
+      void this.router.navigate(['/stats/titles']);
+      return;
+    }
     this.dialog.open(TiersDialogComponent, {
       width: 'min(94vw, 580px)',
       data: { roundsWon: this.stats.value()?.statistics.roundsWon ?? 0 },

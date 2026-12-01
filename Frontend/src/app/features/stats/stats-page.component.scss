@@ -333,3 +333,109 @@
     height: 18px;
   }
 }
+
+// ---- Mobile: tighter, so more of the page fits on screen --------------------
+@include bp.down(md) {
+  .profile {
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+
+    h1 {
+      font-size: 1.9rem;
+      line-height: 1.05;
+    }
+
+    p {
+      font-size: 0.85rem;
+    }
+  }
+
+  .avatar {
+    width: 56px;
+    height: 56px;
+
+    svg {
+      width: 26px;
+      height: 26px;
+    }
+  }
+
+  .tier {
+    font-size: 0.65rem;
+  }
+
+  .meter {
+    height: 8px;
+  }
+
+  .tier-progress {
+    gap: var(--space-1);
+    margin-bottom: var(--space-4);
+
+    p {
+      font-size: 0.78rem;
+    }
+  }
+
+  .hero {
+    padding: var(--space-4) var(--space-3);
+
+    > svg {
+      width: 80px;
+      height: 80px;
+      right: -12px;
+      bottom: -12px;
+    }
+
+    .big {
+      font-size: 3rem;
+    }
+
+    .cap {
+      font-size: 0.68rem;
+    }
+  }
+
+  .panel {
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+
+    h2 {
+      font-size: 0.95rem;
+    }
+  }
+
+  .record {
+    height: 16px;
+  }
+
+  .legend {
+    gap: var(--space-4);
+    font-size: 0.8rem;
+
+    strong {
+      font-size: 1.2rem;
+    }
+  }
+
+  .flame-row {
+    gap: var(--space-2);
+
+    .flame {
+      width: 26px;
+      height: 26px;
+    }
+
+    .big {
+      font-size: 2.5rem;
+    }
+
+    .of {
+      font-size: 0.8rem;
+    }
+  }
+
+  .caption {
+    font-size: 0.78rem;
+  }
+}

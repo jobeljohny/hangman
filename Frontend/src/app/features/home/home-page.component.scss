@@ -9,11 +9,27 @@
 }
 
 .title-screen {
-  display: grid;
+  // Mobile: a single centred column. `.scene` and `.menu` dissolve so their
+  // children can be ordered freely: title, gallows, board, then the menu.
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-3);
+  text-align: center;
+
+  .eyebrow { order: 1; }
+  h1 { order: 2; }
+  .gallows { order: 4; }
+  .board { order: 5; }
+  .play { order: 6; }
+  .links { order: 7; }
 
   @include bp.up(md) {
+    .eyebrow, h1, .gallows, .board, .play, .links { order: 0; }
+
+    display: grid;
+    align-items: center;
+    text-align: left;
     grid-template-columns: 1.1fr 1fr;
     gap: var(--space-7);
     min-height: min(560px, calc(100vh - var(--header-height) - 200px));
@@ -26,17 +42,21 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-5);
-  order: 2;
+  display: contents;
 
   @include bp.up(md) {
-    order: 0;
+    display: flex;
   }
 }
 
 .gallows {
-  width: min(100%, 260px);
+  width: 140px;
   height: auto;
   filter: drop-shadow(0 18px 24px var(--bg-glow));
+
+  @include bp.up(md) {
+    width: min(100%, 260px);
+  }
 
   .frame {
     stroke: var(--text-faint);
@@ -59,7 +79,20 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-3) var(--space-4);
-  min-height: 3.6rem;
+  min-height: 2.4rem;
+  gap: var(--space-2) var(--space-3);
+  // Mobile: smaller slots/letters; restored at md
+  --slot-w: 1.2rem;
+  --slot-h: 1.6rem;
+  --slot-font: 1.4rem;
+
+  @include bp.up(md) {
+    min-height: 3.6rem;
+    gap: var(--space-3) var(--space-4);
+    --slot-w: 1.7rem;
+    --slot-h: 2.3rem;
+    --slot-font: 2rem;
+  }
 }
 
 .word {
@@ -70,11 +103,11 @@
 .slot {
   display: inline-grid;
   place-items: end center;
-  width: 1.7rem;
-  height: 2.3rem;
+  width: var(--slot-w);
+  height: var(--slot-h);
   border-bottom: 3px solid var(--text-faint);
   font-family: var(--font-display);
-  font-size: 2rem;
+  font-size: var(--slot-font);
   line-height: 1;
   color: var(--accent);
   transition: border-color var(--duration);
@@ -87,15 +120,13 @@
 
 // ---- Menu ------------------------------------------------------------------
 .menu {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  text-align: center;
+  display: contents;
 
   @include bp.up(md) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
     align-items: stretch;
-    text-align: left;
   }
 }
 
@@ -118,78 +149,154 @@ h1 {
 }
 
 .lead {
+  order: 3;
+  font-size: 0.72rem;
   color: var(--text-muted);
+
+  @include bp.up(md) {
+    order: 0;
+    font-size: inherit;
+  }
 }
 
 .play {
   align-self: stretch;
-  min-height: 64px;
-  margin: var(--space-3) 0;
+  min-height: 48px;
+  margin: var(--space-2) 0;
   font-family: var(--font-display);
-  font-size: 2rem;
+  font-size: 1.5rem;
   letter-spacing: 0.14em;
 
   svg {
-    width: 26px;
-    height: 26px;
+    width: 20px;
+    height: 20px;
     fill: currentColor;
+  }
+
+  @include bp.up(md) {
+    min-height: 64px;
+    margin: var(--space-3) 0;
+    font-size: 2rem;
+
+    svg {
+      width: 26px;
+      height: 26px;
+    }
   }
 }
 
+// Secondary actions: glassy pills with a gradient edge and a glowing icon badge.
 .links {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-self: stretch;
   gap: var(--space-2);
-  text-align: center;
+
+  @include bp.up(md) {
+    gap: var(--space-3);
+  }
 }
 
 .link {
-  display: flex;
-  flex-direction: column;
+  position: relative;
+  display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-4) var(--space-2);
-  border: 1px solid var(--border);
+  padding: 6px var(--space-4) 6px 6px;
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
-  background: var(--surface);
+  // Fill + gradient border drawn from two stacked backgrounds.
+  background:
+    radial-gradient(120% 220% at 0% 0%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 55%) padding-box,
+    linear-gradient(180deg, var(--surface-raised), var(--surface)) padding-box,
+    linear-gradient(135deg, var(--border-strong), var(--border) 45%, var(--accent-soft)) border-box;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   color: var(--text);
   text-decoration: none;
   transition:
+    box-shadow var(--duration),
     transform var(--duration) var(--ease-out),
-    border-color var(--duration),
     background var(--duration);
 
-  &:hover,
-  &:focus-visible {
-    transform: translateY(-3px);
-    border-color: var(--accent);
-    background: var(--surface-raised);
-  }
-
+  // Icon badge
   > svg {
-    width: 26px;
-    height: 26px;
+    box-sizing: content-box;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    padding: 8px;
+    border-radius: 10px;
+    background: linear-gradient(145deg, var(--accent-soft), transparent);
     color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent-soft);
+    transition:
+      background var(--duration),
+      color var(--duration),
+      box-shadow var(--duration),
+      transform var(--duration) var(--ease-out);
   }
 
   .text {
     display: flex;
     flex-direction: column;
-    line-height: 1.25;
+    line-height: 1.1;
   }
 
   strong {
-    font-size: 0.9rem;
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 400;
+    letter-spacing: 0.1em;
+    padding-top: 2px; // optically centre the display font
   }
 
   small {
     display: none;
+    margin-top: 3px;
     color: var(--text-muted);
+    font-size: 0.78rem;
+  }
 
-    @include bp.up(md) {
-      display: block;
-      font-size: 0.75rem;
+  &::after {
+    content: none;
+  }
+
+  &:hover,
+  &:focus-visible {
+    transform: translateY(-2px);
+    background:
+      radial-gradient(120% 220% at 0% 0%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 55%) padding-box,
+      linear-gradient(180deg, var(--surface-raised), var(--surface)) padding-box,
+      linear-gradient(135deg, var(--accent), var(--accent-soft) 60%, var(--accent)) border-box;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 8px 20px -12px color-mix(in srgb, var(--accent) 22%, transparent);
+
+    > svg {
+      background: var(--accent);
+      color: var(--on-accent);
+      box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 35%, transparent);
+      transform: rotate(-12deg) scale(1.08);
+    }
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  @include bp.up(md) {
+    gap: var(--space-3);
+    padding: 7px var(--space-5) 7px 7px;
+
+    > svg {
+      width: 18px;
+      height: 18px;
+      padding: 10px;
+    }
+
+    strong {
+      font-size: 1.3rem;
     }
   }
 }

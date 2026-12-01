@@ -40,6 +40,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'menuOpen.set(false)' },
   imports: [
     RouterLink,
     RouterLinkActive,
