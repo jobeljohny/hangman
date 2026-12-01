@@ -26,6 +26,6 @@ export class ThemeService {
   private initialTheme(): Theme {
     const saved = safeStorage.get(STORAGE_KEY);
     if (saved === 'dark' || saved === 'light') return saved;
-    return this.document.defaultView?.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    return 'dark';
   }
 }
