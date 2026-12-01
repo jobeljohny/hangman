@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 .result {
   display: flex;
   flex-direction: column;
@@ -129,7 +131,13 @@ h2 {
   width: 100%;
   margin: 0;
 
+  // Number on top, label underneath; every tile lines up because labels are one word.
   div {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
     padding: var(--space-3) var(--space-2);
     border-radius: var(--radius-md);
     background: var(--surface-sunken);
@@ -137,16 +145,18 @@ h2 {
 
   dt {
     font-size: 0.7rem;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
+    white-space: nowrap;
     color: var(--text-muted);
   }
 
   dd {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.7rem;
-    line-height: 1.2;
+    font-size: 2rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -168,5 +178,73 @@ h2 {
   from {
     transform: scale(0.5);
     opacity: 0;
+  }
+}
+
+// ---- Mobile: compact, thumb-friendly layout ---------------------------------
+@include bp.down(md) {
+  .result {
+    gap: var(--space-2);
+    padding: var(--space-5) var(--space-4) var(--space-4);
+  }
+
+  .badge {
+    width: 60px;
+    height: 60px;
+
+    svg {
+      width: 32px;
+      height: 32px;
+    }
+  }
+
+  h2 {
+    font-size: 1.8rem;
+  }
+
+  .tagline {
+    margin-top: 0;
+    font-size: 0.85rem;
+  }
+
+  .reveal {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .title {
+    font-size: 1.5rem;
+    overflow-wrap: anywhere;
+  }
+
+  .points {
+    font-size: 1.6rem;
+  }
+
+  .summary {
+    gap: var(--space-1);
+
+    div {
+      padding: var(--space-3) var(--space-1);
+    }
+
+    dt {
+      font-size: 0.65rem;
+    }
+
+    dd {
+      font-size: 1.6rem;
+    }
+  }
+
+  .note {
+    font-size: 0.75rem;
+  }
+
+  .actions {
+    margin-top: var(--space-1);
+
+    .btn {
+      min-height: 48px;
+    }
   }
 }
