@@ -53,9 +53,14 @@ import { TIPS } from '../tips.data';
     }
     .tip {
       text-wrap: balance;
-      font-size: 1rem;
+      font-size: 0.8rem;
       font-style: italic;
-      line-height: 1.5;
+      line-height: 1.4;
+
+      @media (min-width: 768px) {
+        font-size: 1rem;
+        line-height: 1.5;
+      }
       color: var(--text-muted);
       animation: fade-in 0.6s var(--ease-out);
     }

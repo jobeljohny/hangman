@@ -9,11 +9,27 @@
 }
 
 .title-screen {
-  display: grid;
+  // Mobile: a single centred column. `.scene` and `.menu` dissolve so their
+  // children can be ordered freely: title, gallows, board, then the menu.
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-3);
+  text-align: center;
+
+  .eyebrow { order: 1; }
+  h1 { order: 2; }
+  .gallows { order: 4; }
+  .board { order: 5; }
+  .play { order: 6; }
+  .links { order: 7; }
 
   @include bp.up(md) {
+    .eyebrow, h1, .gallows, .board, .play, .links { order: 0; }
+
+    display: grid;
+    align-items: center;
+    text-align: left;
     grid-template-columns: 1.1fr 1fr;
     gap: var(--space-7);
     min-height: min(560px, calc(100vh - var(--header-height) - 200px));
@@ -26,17 +42,21 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-5);
-  order: 2;
+  display: contents;
 
   @include bp.up(md) {
-    order: 0;
+    display: flex;
   }
 }
 
 .gallows {
-  width: min(100%, 260px);
+  width: 140px;
   height: auto;
   filter: drop-shadow(0 18px 24px var(--bg-glow));
+
+  @include bp.up(md) {
+    width: min(100%, 260px);
+  }
 
   .frame {
     stroke: var(--text-faint);
@@ -59,7 +79,20 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-3) var(--space-4);
-  min-height: 3.6rem;
+  min-height: 2.4rem;
+  gap: var(--space-2) var(--space-3);
+  // Mobile: smaller slots/letters; restored at md
+  --slot-w: 1.2rem;
+  --slot-h: 1.6rem;
+  --slot-font: 1.4rem;
+
+  @include bp.up(md) {
+    min-height: 3.6rem;
+    gap: var(--space-3) var(--space-4);
+    --slot-w: 1.7rem;
+    --slot-h: 2.3rem;
+    --slot-font: 2rem;
+  }
 }
 
 .word {
@@ -70,11 +103,11 @@
 .slot {
   display: inline-grid;
   place-items: end center;
-  width: 1.7rem;
-  height: 2.3rem;
+  width: var(--slot-w);
+  height: var(--slot-h);
   border-bottom: 3px solid var(--text-faint);
   font-family: var(--font-display);
-  font-size: 2rem;
+  font-size: var(--slot-font);
   line-height: 1;
   color: var(--accent);
   transition: border-color var(--duration);
@@ -87,15 +120,13 @@
 
 // ---- Menu ------------------------------------------------------------------
 .menu {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  text-align: center;
+  display: contents;
 
   @include bp.up(md) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
     align-items: stretch;
-    text-align: left;
   }
 }
 
@@ -118,21 +149,39 @@ h1 {
 }
 
 .lead {
+  order: 3;
+  font-size: 0.72rem;
   color: var(--text-muted);
+
+  @include bp.up(md) {
+    order: 0;
+    font-size: inherit;
+  }
 }
 
 .play {
   align-self: stretch;
-  min-height: 64px;
-  margin: var(--space-3) 0;
+  min-height: 48px;
+  margin: var(--space-2) 0;
   font-family: var(--font-display);
-  font-size: 2rem;
+  font-size: 1.5rem;
   letter-spacing: 0.14em;
 
   svg {
-    width: 26px;
-    height: 26px;
+    width: 20px;
+    height: 20px;
     fill: currentColor;
+  }
+
+  @include bp.up(md) {
+    min-height: 64px;
+    margin: var(--space-3) 0;
+    font-size: 2rem;
+
+    svg {
+      width: 26px;
+      height: 26px;
+    }
   }
 }
 
