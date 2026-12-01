@@ -10,7 +10,9 @@ import { TIPS } from '../tips.data';
   imports: [LucideLightbulb],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <svg lucideLightbulb></svg>
+    <div class="rule" aria-hidden="true">
+      <svg lucideLightbulb></svg>
+    </div>
     @for (tip of [tip()]; track tip) {
       <p class="tip" aria-live="off">{{ tip }}</p>
     }
@@ -18,24 +20,43 @@ import { TIPS } from '../tips.data';
   styles: `
     :host {
       display: flex;
+      flex-direction: column;
       align-items: center;
       gap: var(--space-3);
-      max-width: 640px;
-      min-height: 4.5rem;
-      padding: var(--space-3) var(--space-4);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      background: var(--surface);
-      color: var(--text-muted);
-      font-size: 0.92rem;
+      width: 100%;
+      max-width: 560px;
+      min-height: 6rem;
+      text-align: center;
+    }
+    .rule {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      width: 100%;
+      color: var(--accent);
+
+      &::before,
+      &::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(to right, transparent, var(--text-faint));
+      }
+      &::after {
+        transform: scaleX(-1);
+      }
     }
     svg {
-      flex-shrink: 0;
-      width: 22px;
-      height: 22px;
-      color: var(--accent);
+      width: 18px;
+      height: 18px;
+      filter: drop-shadow(0 0 8px var(--accent));
     }
     .tip {
+      text-wrap: balance;
+      font-size: 1rem;
+      font-style: italic;
+      line-height: 1.5;
+      color: var(--text-muted);
       animation: fade-in 0.6s var(--ease-out);
     }
     @keyframes fade-in {
