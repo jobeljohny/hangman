@@ -1,5 +1,5 @@
 import { LucideLightbulb } from '@lucide/angular';
-import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, effect, inject, signal, viewChild, ElementRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
 import { TIPS } from '../tips.data';
@@ -13,9 +13,7 @@ import { TIPS } from '../tips.data';
     <div class="rule" aria-hidden="true">
       <svg lucideLightbulb></svg>
     </div>
-    @for (tip of [tip()]; track tip) {
-      <p class="tip" aria-live="off">{{ tip }}</p>
-    }
+    <p #tipEl class="tip" aria-live="off">{{ tip() }}</p>
   `,
   styles: `
     :host {
@@ -62,13 +60,6 @@ import { TIPS } from '../tips.data';
         line-height: 1.5;
       }
       color: var(--text-muted);
-      animation: fade-in 0.6s var(--ease-out);
-    }
-    @keyframes fade-in {
-      from {
-        opacity: 0;
-        transform: translateY(6px);
-      }
     }
   `,
 })
@@ -77,7 +68,20 @@ export class TipCardComponent {
   private readonly index = signal(0);
   protected readonly tip = computed(() => TIPS[this.index()]);
 
+  private readonly tipEl = viewChild.required<ElementRef<HTMLElement>>('tipEl');
+
   constructor() {
+    // Replay the fade-in on each tip change (re-creating the node via @for triggers NG0956).
+    effect(() => {
+      this.tip();
+      this.tipEl().nativeElement.animate?.(
+        [
+          { opacity: 0, transform: 'translateY(6px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 600, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+      );
+    });
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
       this.index.set(Math.floor(Math.random() * TIPS.length));
