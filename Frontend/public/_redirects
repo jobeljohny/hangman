@@ -1,6 +1,6 @@
 # Cloudflare Workers static assets. Client-rendered routes get the CSR shell (200 = rewrite, URL unchanged).
 # Target is extensionless because html_handling = "drop-trailing-slash" serves index.csr.html at /index.csr.
-# Prerendered routes (/, /instructions, /leaderboard) are real files and need no rule.
+# Prerendered routes (/, /instructions, /leaderboard, /privacy, /terms) are real files and need no rule.
 /game/   /game   301
 /stats/  /stats  301
 /admin/  /admin  301

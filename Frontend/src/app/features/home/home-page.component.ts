@@ -11,6 +11,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, comput
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { interval } from 'rxjs';
+import { SITE } from '../../core/config/site.config';
 import { TipCardComponent } from './components/tip-card.component';
 
 interface HomeLink {
@@ -42,7 +43,7 @@ export class HomePageComponent {
       label: 'Feedback',
       description: 'Share ideas, report bugs',
       icon: LucideMessageSquareText,
-      href: 'https://feedback.hangmanonline.in',
+      href: SITE.feedbackUrl,
     },
     {
       label: 'About',

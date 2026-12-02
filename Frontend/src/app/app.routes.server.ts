@@ -9,6 +9,8 @@ export const serverRoutes: ServerRoute[] = [
   { path: '', renderMode: RenderMode.Prerender },
   { path: 'instructions', renderMode: RenderMode.Prerender },
   { path: 'leaderboard', renderMode: RenderMode.Prerender },
+  { path: 'privacy', renderMode: RenderMode.Prerender },
+  { path: 'terms', renderMode: RenderMode.Prerender },
   { path: 'game', renderMode: RenderMode.Client },
   { path: 'stats', renderMode: RenderMode.Client },
   { path: 'admin', renderMode: RenderMode.Client },
