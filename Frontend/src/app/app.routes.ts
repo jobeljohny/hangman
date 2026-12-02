@@ -85,6 +85,18 @@ export const routes: Routes = [
     loadComponent: () => import('./features/legal/terms-page.component').then((m) => m.TermsPageComponent),
   },
   {
+    path: 'delete-account',
+    title: 'Delete Your Account | Hangman Online',
+    data: {
+      seo: {
+        description:
+          'How to delete your Hangman Online account and personal data: how to request it, what is removed, what is kept and how long it takes.',
+      },
+    },
+    loadComponent: () =>
+      import('./features/legal/delete-account-page.component').then((m) => m.DeleteAccountPageComponent),
+  },
+  {
     path: 'admin',
     title: 'Admin | Hangman Online',
     data: { seo: { noindex: true } },

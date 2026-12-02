@@ -9,6 +9,8 @@ export interface LegalSection {
   readonly items?: readonly string[];
   /** Paragraphs shown after the bullet list. */
   readonly after?: readonly string[];
+  /** Optional call-to-action button shown at the end of the section. */
+  readonly cta?: { readonly label: string; readonly route: string };
 }
 
 /** Shared shell for long-form legal documents (privacy policy, terms of service). */
@@ -21,6 +23,8 @@ export interface LegalSection {
       <h1 class="page-title">{{ title() }}</h1>
       <p class="meta">Last updated: {{ updated() }}</p>
       <p class="intro">{{ intro() }}</p>
+
+      <ng-content />
 
       <nav class="toc" aria-label="Contents">
         @for (s of sections(); track s.id) {
@@ -46,6 +50,9 @@ export interface LegalSection {
           }
           @for (p of s.after ?? []; track $index) {
             <p>{{ p }}</p>
+          }
+          @if (s.cta; as cta) {
+            <a class="btn btn--secondary btn--sm cta" [routerLink]="cta.route">{{ cta.label }}</a>
           }
         </section>
       }
@@ -151,6 +158,10 @@ export interface LegalSection {
       li {
         padding: 2px 0;
       }
+    }
+
+    .cta {
+      margin-top: var(--space-3);
     }
 
     .other {

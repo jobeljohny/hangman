@@ -48,6 +48,23 @@ export class FirebaseService {
     await sdk.signInWithPopup(auth, provider);
   }
 
+  /** Fresh sign-in for the current user: Firebase requires a recent login before deleting an account. */
+  async reauthenticate(): Promise<void> {
+    // Popup must open synchronously from the click (see signInWithGoogle).
+    const { auth, sdk } = this.loaded ?? (await this.load());
+    if (!auth.currentUser) throw new Error('NOT_SIGNED_IN');
+    const provider = new sdk.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    const result = await sdk.reauthenticateWithPopup(auth.currentUser, provider);
+    if (result.user.uid !== auth.currentUser.uid) throw new Error('WRONG_ACCOUNT');
+  }
+
+  /** Deletes the Firebase identity (email, name, photo). Also signs the user out. */
+  async deleteCurrentUser(): Promise<void> {
+    const { auth, sdk } = await this.load();
+    if (auth.currentUser) await sdk.deleteUser(auth.currentUser);
+  }
+
   async signOut(): Promise<void> {
     const { auth, sdk } = await this.load();
     await sdk.signOut(auth);

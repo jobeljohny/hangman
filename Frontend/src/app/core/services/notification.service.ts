@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { ToastService } from './toast.service';
 
 const FIREBASE_ERRORS: Record<string, string> = {
+  'auth/user-mismatch': 'Please confirm with the same Google account you are signed in with.',
   'auth/too-many-requests': 'Too many attempts. Please wait a moment and try again.',
   'auth/user-disabled': 'This account has been disabled.',
   'auth/network-request-failed': 'Network error. Check your connection and try again.',
@@ -24,6 +25,10 @@ export class NotificationService {
 
   signedOut() {
     this.toast.info('You are signed out');
+  }
+
+  accountDeleted() {
+    this.toast.success('Your account and data have been deleted');
   }
 
   /** Maps Firebase auth error codes to friendly messages. */

@@ -11,6 +11,7 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'leaderboard', renderMode: RenderMode.Prerender },
   { path: 'privacy', renderMode: RenderMode.Prerender },
   { path: 'terms', renderMode: RenderMode.Prerender },
+  { path: 'delete-account', renderMode: RenderMode.Prerender },
   { path: 'game', renderMode: RenderMode.Client },
   { path: 'stats', renderMode: RenderMode.Client },
   { path: 'admin', renderMode: RenderMode.Client },

@@ -50,6 +50,11 @@ export class ApiService {
     return this.http.get<Profile>(baseUrl + 'me');
   }
 
+  /** Erases the signed-in user's profile and all gameplay data. */
+  deleteMe() {
+    return this.http.delete<{ deleted: boolean }>(baseUrl + 'me');
+  }
+
   createProfile(body: { username: string; firstName: string; lastName: string }) {
     return this.http.post<Profile>(baseUrl + 'profile', body);
   }

@@ -78,7 +78,7 @@ const SECTIONS: readonly LegalSection[] = [
     id: 'retention',
     title: 'Retention and deletion',
     paragraphs: [
-      'We keep your profile and gameplay data for as long as your account exists. You can ask us to delete your account and associated data at any time (see "Your rights"). Once deleted, your profile, stats, achievements, leaderboard entry and any in-progress game are permanently removed from our database, and your sign-in identity is removed from Firebase Authentication. Backups and server logs are purged on their normal short cycles.',
+      `We keep your profile and gameplay data for as long as your account exists. You can delete your account and associated data yourself at any time (see "Your rights and choices"). Once deleted, your profile, stats, achievements, leaderboard entry and any in-progress game are permanently removed from our database, and your sign-in identity is removed from Firebase Authentication. Backups and server logs are purged on their normal short cycles.`,
     ],
   },
   {
@@ -86,8 +86,9 @@ const SECTIONS: readonly LegalSection[] = [
     title: 'Your rights and choices',
     paragraphs: [
       `Depending on where you live (for example under the EU/UK GDPR, India’s Digital Personal Data Protection Act, 2023, or US state privacy laws), you may have the right to access, correct, delete or export your personal data, to withdraw consent and to object to or restrict certain processing. You can edit your profile details in the app.`,
-      `To delete your account or exercise any other right, email us at ${EMAIL} from the address linked to your account, with the subject "Account deletion" or "Privacy request". Please include your username. We will verify your identity and respond within 30 days. You may also complain to your local data-protection authority.`,
+      `You can delete your account yourself at any time, instantly, from our account deletion page. For any other right, or if you cannot sign in, email us at ${EMAIL} from the address linked to your account with the subject "Privacy request" or "Account deletion", and include your username. We will verify your identity and respond within 30 days. You may also complain to your local data-protection authority.`,
     ],
+    cta: { label: 'Delete my account', route: '/delete-account' },
   },
   {
     id: 'children',
