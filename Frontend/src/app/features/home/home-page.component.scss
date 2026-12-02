@@ -125,8 +125,9 @@
   @include bp.up(md) {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-4);
     align-items: stretch;
+    max-width: 480px;
   }
 }
 
@@ -175,7 +176,7 @@ h1 {
 
   @include bp.up(md) {
     min-height: 64px;
-    margin: var(--space-3) 0;
+    margin: var(--space-2) 0;
     font-size: 2rem;
 
     svg {
@@ -187,23 +188,25 @@ h1 {
 
 // Secondary actions: glassy pills with a gradient edge and a glowing icon badge.
 .links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-self: stretch;
   gap: var(--space-2);
 
   @include bp.up(md) {
     gap: var(--space-3);
+    margin-top: var(--space-2);
   }
 }
 
 .link {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  min-width: 0;
   gap: var(--space-2);
-  padding: 6px var(--space-4) 6px 6px;
+  padding: 6px var(--space-3) 6px 6px;
+  text-align: left;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   // Fill + gradient border drawn from two stacked backgrounds.
@@ -245,17 +248,18 @@ h1 {
 
   strong {
     font-family: var(--font-display);
-    font-size: 1.2rem;
+    font-size: 1rem;
     font-weight: 400;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.08em;
     padding-top: 2px; // optically centre the display font
   }
 
   small {
     display: none;
-    margin-top: 3px;
+    margin-top: 4px;
     color: var(--text-muted);
     font-size: 0.78rem;
+    line-height: 1.25;
   }
 
   &::after {
@@ -287,16 +291,20 @@ h1 {
 
   @include bp.up(md) {
     gap: var(--space-3);
-    padding: 7px var(--space-5) 7px 7px;
+    padding: var(--space-3);
 
     > svg {
-      width: 18px;
-      height: 18px;
-      padding: 10px;
+      width: 20px;
+      height: 20px;
+      padding: 11px;
     }
 
     strong {
-      font-size: 1.3rem;
+      font-size: 1.25rem;
+    }
+
+    small {
+      display: block;
     }
   }
 }
