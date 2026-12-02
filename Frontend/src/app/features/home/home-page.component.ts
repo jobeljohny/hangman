@@ -4,6 +4,7 @@ import {
   LucideCrown,
   LucideDynamicIcon,
   LucideIcon,
+  LucideMessageSquareText,
   LucidePlay,
 } from '@lucide/angular';
 import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
@@ -38,8 +39,14 @@ export class HomePageComponent {
     { label: 'How to play', description: 'Rules and scoring', icon: LucideCircleHelp, route: '/instructions' },
     { label: 'Leaderboard', description: 'See the top players', icon: LucideCrown, route: '/leaderboard' },
     {
+      label: 'Feedback',
+      description: 'Share ideas, report bugs',
+      icon: LucideMessageSquareText,
+      href: 'https://feedback.hangmanonline.in',
+    },
+    {
       label: 'About',
-      description: 'Source code and bug reports',
+      description: 'Source code on GitHub',
       icon: LucideCodeXml,
       href: 'https://github.com/jobeljohny/hangman',
     },
