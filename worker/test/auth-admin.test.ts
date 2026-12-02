@@ -91,6 +91,23 @@ describe('admin', () => {
   });
 });
 
+describe('DELETE /api/me', () => {
+  it('lets a user erase their own data, cascading to all related rows', async () => {
+    const token = await createProfile('u-self', 'SelfDel');
+    await call('POST', '/api/games/start', { token });
+    expect((await call('DELETE', '/api/me')).status).toBe(401);
+    const res = await call('DELETE', '/api/me', { token });
+    expect(res.status).toBe(200);
+    expect(res.body.deleted).toBe(true);
+    for (const table of ['users', 'statistics', 'game_sessions', 'user_achievements']) {
+      const row = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE uid = ?`).bind('u-self').first<any>();
+      expect(row.n, table).toBe(0);
+    }
+    // Idempotent: a user with no profile can still finish deleting their sign-in identity.
+    expect((await call('DELETE', '/api/me', { token })).body.deleted).toBe(false);
+  });
+});
+
 describe('leaderboard', () => {
   it('is public, ordered, shows usernames only, and is cacheable', async () => {
     await createProfile('u-lb1', 'alpha');

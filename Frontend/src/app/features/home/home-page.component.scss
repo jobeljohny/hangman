@@ -5,7 +5,8 @@
   width: 100%;
   max-width: var(--content-width);
   margin: 0 auto;
-  padding: var(--space-5) var(--space-4) var(--space-6);
+  // Bottom padding is kept tight: title screen + tip + legal links must fit one viewport without scrolling.
+  padding: var(--space-5) var(--space-4) var(--space-2);
 }
 
 .title-screen {
@@ -309,10 +310,35 @@ h1 {
   }
 }
 
+.legal {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: var(--text-faint);
+
+  a {
+    color: inherit;
+    text-decoration: none;
+    opacity: 0.8;
+    transition: color var(--duration), opacity var(--duration);
+
+    &:hover,
+    &:focus-visible {
+      color: var(--text-muted);
+      opacity: 1;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+}
+
 .tip {
   display: flex;
   justify-content: center;
-  margin-top: var(--space-6);
+  margin-top: var(--space-4);
 }
 
 @keyframes swing {

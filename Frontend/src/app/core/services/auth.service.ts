@@ -89,6 +89,20 @@ export class AuthService {
     }
   }
 
+  /**
+   * Permanently deletes the account: re-authenticates (Firebase requires a recent login), erases the
+   * profile and stats on the server, then removes the Firebase identity.
+   */
+  async deleteAccount() {
+    await this.firebase.reauthenticate();
+    await firstValueFrom(this.api.deleteMe());
+    await this.firebase.deleteCurrentUser();
+    this.setProfile(null);
+    this.notify.accountDeleted();
+    const url = this.router.url;
+    if (url.startsWith('/stats') || url.startsWith('/admin')) this.router.navigate(['/']);
+  }
+
   async logout() {
     await this.firebase.signOut();
     this.notify.signedOut();

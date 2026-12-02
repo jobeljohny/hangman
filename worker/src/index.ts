@@ -156,6 +156,15 @@ app.post('/api/profile', requireAuth, async (c) => {
   return c.json({ uid, username, firstName, lastName, role: 'user' }, 201);
 });
 
+// Self-service account deletion (GDPR erasure). The client deletes the Firebase identity afterwards.
+app.delete('/api/me', requireAuth, async (c) => {
+  const uid = c.get('authUser')!.uid;
+  // ON DELETE CASCADE removes statistics, game_sessions and user_achievements.
+  const res = await c.env.DB.prepare('DELETE FROM users WHERE uid = ?').bind(uid).run();
+  await purgeLeaderboard(c);
+  return c.json({ deleted: res.meta.changes > 0 });
+});
+
 app.get('/api/me/stats', requireAuth, async (c) => {
   const uid = c.get('authUser')!.uid;
   const row = await c.env.DB.prepare(
