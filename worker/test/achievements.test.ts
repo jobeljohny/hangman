@@ -45,10 +45,40 @@ const lost = (next: Partial<GameState>, timeout = false): AwardEvent => ({
   timeout,
 });
 
+/**
+ * Bit positions already stored in `statistics.achievements`. Frozen: new achievements may only be
+ * appended after these, so extend this list when you add one, never edit it.
+ */
+// prettier-ignore
+const FROZEN_ORDER = [
+  'rounds_1', 'rounds_5', 'rounds_10', 'rounds_25', 'rounds_50', 'rounds_100', 'rounds_250', 'rounds_500',
+  'rounds_1000', 'rounds_2500', 'rounds_5000', 'rounds_10000', 'rounds_25000',
+  'games_1', 'games_5', 'games_10', 'games_25', 'games_50', 'games_100', 'games_250', 'games_500', 'games_1000',
+  'games_2500', 'games_5000',
+  'streak_2', 'streak_3', 'streak_5', 'streak_7', 'streak_10', 'streak_12', 'streak_15', 'streak_20', 'streak_25',
+  'streak_30', 'streak_40', 'streak_50', 'streak_100',
+  'score_50', 'score_100', 'score_250', 'score_500', 'score_1000', 'score_1500', 'score_2000', 'score_3000',
+  'score_5000', 'score_7500', 'score_10000', 'score_15000',
+  'age_7', 'age_30', 'age_90', 'age_180', 'age_365', 'gap_7', 'gap_30',
+  'meta_25', 'meta_50', 'meta_all',
+  'spotless', 'hot_hands', 'flawless_r5', 'flawless_r10', 'flawless_r20', 'smooth', 'one_guess', 'clutch',
+  'clutch_r5', 'clutch_r10', 'buzzer', 'photo_finish',
+  'speed_10', 'speed_5',
+  'jackpot_100', 'jackpot_200', 'jackpot_400',
+  'letter_z', 'letter_x', 'letter_q', 'letter_j', 'title_digit', 'title_long', 'title_tiny', 'many_guesses',
+  'alphabetical', 'vowel_movement',
+  'dead_arrival', 'so_close', 'zero_six', 'sleepwalker', 'overthinker', 'heartbreak', 'fall_r10', 'fall_r25',
+  'out_of_time',
+];
+
 describe('catalog', () => {
   it('has 95 unique ids', () => {
     expect(CATALOG_SIZE).toBe(95);
     expect(new Set(CATALOG.map((d) => d.id)).size).toBe(95);
+  });
+
+  it('never moves an existing bit (append only)', () => {
+    expect(CATALOG.slice(0, FROZEN_ORDER.length).map((d) => d.id)).toEqual(FROZEN_ORDER);
   });
 });
 

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { GuessFeedback } from '../../game.types';
+import { GuessFeedback } from '@hangman/shared';
 
 /** One-line status under the word: result of the latest guess, or a prompt. */
 @Component({

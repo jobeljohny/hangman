@@ -3,7 +3,7 @@ import { LucideFrown, LucideTrophy } from '@lucide/angular';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AuthService } from '../../../../core/services/auth.service';
 import { AuthDialogService } from '../../../auth/auth-dialog.service';
-import { ResultAction } from '../../game.types';
+import { ResultAction } from '@hangman/shared';
 
 export interface ResultDialogData {
   won: boolean;

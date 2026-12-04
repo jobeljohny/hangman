@@ -8,7 +8,7 @@
     "build:frontend": "npm --prefix ../Frontend run build",
     "deploy": "npm run build:frontend && wrangler deploy",
     "typecheck": "tsc --noEmit",
-    "test": "node ../scripts/check-achievements.mjs && vitest run",
+    "test": "vitest run",
     "seed:generate": "node ../scripts/seed-movies.mjs",
     "seed:generate:existing": "node ../scripts/seed-movies.mjs --existing-only",
     "db:migrate:local": "wrangler d1 migrations apply hangman-db --local",

@@ -1,3 +1,5 @@
+import type { GameStatus } from '@hangman/shared';
+
 export interface Env {
   DB: D1Database;
   FIREBASE_PROJECT_ID: string;
@@ -15,7 +17,7 @@ export type AppEnv = {
   Variables: { authUser: AuthUser | null };
 };
 
-export type GameStatus = 'active' | 'round_won' | 'lost';
+export type { GameStatus };
 
 /** Canonical in-memory game state, shared by the guest (JWE) and logged-in (D1) paths. */
 export interface GameState {

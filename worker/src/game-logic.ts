@@ -1,14 +1,15 @@
+import { GUESSABLE_KEY, MAX_LIVES, ROUND_SECONDS, type GameView, type GuessOutcome } from '@hangman/shared';
 import { EncryptJWT, jwtDecrypt } from 'jose';
 import type { GameState } from './types';
 
-export const MAX_LIVES = 6;
-export const ROUND_SECONDS = 60;
+export { MAX_LIVES, ROUND_SECONDS };
+export type { GuessOutcome };
 export const ROUND_MS = ROUND_SECONDS * 1000;
 export const GRACE_MS = 3_000;
 /** /timeout is accepted once this much of the round has elapsed (client clock skew allowance). */
 export const TIMEOUT_MIN_ELAPSED_MS = ROUND_MS - 1_000;
 export const RECENT_MOVIES_LIMIT = 75;
-export const KEY_REGEX = /^[a-z0-9]$/;
+export const KEY_REGEX = GUESSABLE_KEY;
 
 const STATE_TTL = '30m';
 
@@ -118,8 +119,6 @@ export function advanceRound(state: GameState, movie: { id: number; title: strin
   };
 }
 
-export type GuessOutcome = 'correct' | 'wrong' | 'repeat' | 'timeout';
-
 /** Applies one guess to an *active* state. Returns a new state; never mutates. */
 export function applyGuess(state: GameState, key: string, now: number): { state: GameState; outcome: GuessOutcome } {
   if (now - state.roundStartedAt > ROUND_MS + GRACE_MS) {
@@ -146,7 +145,7 @@ export function applyGuess(state: GameState, key: string, now: number): { state:
 }
 
 /** Client-facing projection. The answer is only included once the round is over. */
-export function publicView(state: GameState, now: number) {
+export function publicView(state: GameState, now: number): GameView {
   return {
     round: state.round,
     score: state.score,

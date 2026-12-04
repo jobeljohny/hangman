@@ -1,3 +1,4 @@
+/** Rotating tips shown on the home screen. */
 export const TIPS: readonly string[] = [
   'Use process of elimination to narrow down your guesses.',
   "Guessing 'Shrek' for every movie won't work, but it's worth a shot.",

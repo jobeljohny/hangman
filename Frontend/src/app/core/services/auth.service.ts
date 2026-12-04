@@ -5,7 +5,7 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import type { User } from 'firebase/auth';
 import { Observable, filter, firstValueFrom, take } from 'rxjs';
-import { Profile } from '../models/profile.model';
+import { Profile } from '@hangman/shared';
 import { ApiService } from './api.service';
 import { FirebaseService } from './firebase.service';
 import { NotificationService } from './notification.service';

@@ -1,0 +1,17 @@
+{
+  "name": "@hangman/shared",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pure TypeScript shared by Frontend/, worker/ and mobile/. Source-only: consumers import it through the `@hangman/shared` path alias, so it is never built or installed as a package.",
+  "type": "module",
+  "sideEffects": false,
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "~5.9.3",
+    "vitest": "^4.1.0"
+  }
+}

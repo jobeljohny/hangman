@@ -1,0 +1,21 @@
+// Public surface of @hangman/shared. Pure TypeScript, no runtime dependencies: it runs in the
+// Angular app, the Cloudflare Worker and the React Native app alike.
+
+export type * from './api/types';
+export type * from './api/errors';
+export * from './api/routes';
+export * from './api/client';
+
+export * from './game/rules';
+export * from './game/view';
+export type * from './game/events';
+
+export * from './content/icons';
+export * from './content/achievements';
+export * from './content/tiers';
+export * from './content/tips';
+export * from './content/site';
+
+export * from './validation/username';
+
+export * from './theme/tokens';

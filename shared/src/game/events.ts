@@ -6,7 +6,7 @@ export interface GuessFeedback {
   readonly key: string;
 }
 
-/** What the session service tells the page about; the page decides how to present it. */
+/** What a game session tells the screen about; the screen decides how to present it. */
 export type GameEvent =
   | { type: 'feedback'; feedback: GuessFeedback }
   | { type: 'round-over'; won: boolean }

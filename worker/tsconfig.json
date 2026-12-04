@@ -10,7 +10,9 @@
     "skipLibCheck": true,
     "noEmit": true,
     "isolatedModules": true,
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    // Source-only shared package (see shared/package.json); wrangler's esbuild resolves this alias.
+    "paths": { "@hangman/shared": ["../shared/src/index.ts"] }
   },
   "include": ["src/**/*.ts", "test/**/*.ts", "vitest.config.ts"]
 }

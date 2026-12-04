@@ -2,7 +2,7 @@ import { Dialog } from '@angular/cdk/dialog';
 import { LucideDynamicIcon, LucideLock, LucideTrophy } from '@lucide/angular';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { UserStatistic } from '../../../core/models/user-statistics.model';
+import { UserStatistic } from '@hangman/shared';
 import { ApiService } from '../../../core/services/api.service';
 import { ACHIEVEMENTS, AchievementDef, achievementProgress } from '../achievements.data';
 import { AchievementDialogComponent, AchievementDialogData } from './achievement-dialog.component';

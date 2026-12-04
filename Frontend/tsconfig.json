@@ -17,7 +17,9 @@
     "importHelpers": true,
     "target": "ES2022",
     "module": "es2020",
-    "useDefineForClassFields": false
+    "useDefineForClassFields": false,
+    // Source-only shared package (see shared/package.json).
+    "paths": { "@hangman/shared": ["../shared/src/index.ts"] }
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,
