@@ -8,6 +8,7 @@ export * from './api/client';
 
 export * from './game/rules';
 export * from './game/view';
+export * from './game/stats';
 export type * from './game/events';
 export * from './game/session';
 

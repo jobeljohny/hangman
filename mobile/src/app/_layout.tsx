@@ -9,7 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { queryClient } from '@/services/query-client';
 import { useAuth } from '@/stores/auth';
-import { navigationTheme, useAppTheme } from '@/theme';
+import { FONT, navigationTheme, useAppTheme } from '@/theme';
 
 // Restore the Firebase session as early as possible.
 useAuth.getState().init();
@@ -34,6 +34,17 @@ export default function RootLayout() {
               <Stack.Screen name="(tabs)" />
               {/* The game covers the tabs: no distractions mid-round. */}
               <Stack.Screen name="game" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+              <Stack.Screen
+                name="titles"
+                options={{
+                  headerShown: true,
+                  title: 'Titles',
+                  headerStyle: { backgroundColor: theme.colors.bg },
+                  headerTintColor: theme.colors.text,
+                  headerTitleStyle: { fontFamily: FONT.display, fontSize: 28 },
+                  headerShadowVisible: false,
+                }}
+              />
             </Stack.Protected>
             <Stack.Protected guard={needsUsername} redirectTo="/">
               <Stack.Screen name="username" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
