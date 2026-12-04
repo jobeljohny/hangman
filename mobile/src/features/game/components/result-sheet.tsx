@@ -1,8 +1,8 @@
-import { Frown, Trophy } from 'lucide-react-native';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Frown, Share2, Trophy } from 'lucide-react-native';
+import { Pressable, Share, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { ResultAction } from '@hangman/shared';
+import { SITE_INFO, type ResultAction } from '@hangman/shared';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -23,6 +23,15 @@ export interface RoundResult {
   answer: string;
   /** Unsaved stateless run (the player wasn't signed in when it started). */
   isGuestRun: boolean;
+}
+
+/** Text for the native share sheet at the end of a run. */
+function shareMessage({ roundsWon, score }: RoundResult) {
+  const brag =
+    roundsWon > 0
+      ? `I guessed ${roundsWon} ${roundsWon === 1 ? 'movie' : 'movies'} in a row and scored ${score} points in ${SITE_INFO.name} 🎬`
+      : `I just played ${SITE_INFO.name} 🎬`;
+  return `${brag} Can you beat me? ${SITE_INFO.url}`;
 }
 
 /**
@@ -100,6 +109,12 @@ export function ResultSheet({ result, onAction }: { result: RoundResult; onActio
                 />
               )}
               <Button label="Try again" onPress={() => onAction('retry')} />
+              <Button
+                label="Share result"
+                variant="secondary"
+                icon={<Share2 size={18} color={colors.text} />}
+                onPress={() => void Share.share({ message: shareMessage(result) }).catch(() => undefined)}
+              />
               <Pressable accessibilityRole="button" onPress={() => onAction('home')} style={styles.link} hitSlop={8}>
                 <AppText variant="label" color="textMuted">
                   Back to home

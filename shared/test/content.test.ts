@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACHIEVEMENTS, ICON_NAMES, TIERS, TIPS, achievementById, achievementProgress, summarizeStats, tierFor, tierIndexFor, tierProgress } from '../src';
+import { ACHIEVEMENTS, FAQ, ICON_NAMES, INSTRUCTION_RULES, faqFor, instructionRules, TIERS, TIPS, achievementById, achievementProgress, summarizeStats, tierFor, tierIndexFor, tierProgress } from '../src';
 
 describe('achievements', () => {
   it('has unique ids', () => {
@@ -47,7 +47,11 @@ describe('tiers', () => {
 
 describe('icons', () => {
   it('lists every icon used by content, and nothing else', () => {
-    const used = new Set<string>([...ACHIEVEMENTS.map((a) => a.icon), ...TIERS.map((t) => t.icon)]);
+    const used = new Set<string>([
+      ...ACHIEVEMENTS.map((a) => a.icon),
+      ...TIERS.map((t) => t.icon),
+      ...INSTRUCTION_RULES.map((r) => r.icon),
+    ]);
     expect([...used].sort()).toEqual([...ICON_NAMES].sort());
   });
 });
@@ -78,5 +82,16 @@ describe('summarizeStats', () => {
   });
   it('handles a new player', () => {
     expect(summarizeStats({ gamesPlayed: 0, roundsWon: 0 })).toEqual({ roundsLost: 0, roundsPlayed: 0, wonRatio: 0, avgWinsPerGame: 0 });
+  });
+});
+
+describe('instructions', () => {
+  it('uses app wording where it differs', () => {
+    expect(instructionRules('app')[0]!.text).toMatch(/^Tap a letter/);
+    expect(instructionRules('web')[0]!.text).toMatch(/^Press a key/);
+  });
+  it('filters platform-only FAQ entries', () => {
+    expect(faqFor('web')).toHaveLength(FAQ.length);
+    expect(faqFor('app').some((f) => f.q === 'Can I play on my phone?')).toBe(false);
   });
 });

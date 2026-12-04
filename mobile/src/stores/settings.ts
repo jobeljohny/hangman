@@ -11,9 +11,15 @@ interface SettingsState {
   sound: boolean;
   /** Vibration feedback in the game. */
   haptics: boolean;
+  /** Daily reminder notification (opt-in). The schedule itself lives in the OS; this mirrors it for the UI. */
+  reminder: { enabled: boolean; hour: number; minute: number };
+  /** In-app review prompt bookkeeping (see services/review.ts). */
+  review: { runsFinished: number; lastAskedAt: number | null };
   setTheme: (theme: ThemePreference) => void;
   setSound: (on: boolean) => void;
   setHaptics: (on: boolean) => void;
+  setReminder: (reminder: { enabled: boolean; hour: number; minute: number }) => void;
+  setReview: (review: { runsFinished: number; lastAskedAt: number | null }) => void;
 }
 
 /**
@@ -32,7 +38,7 @@ const syncStorage: StateStorage = {
  * Overrides the color scheme for the whole app, native UI included (tab bar, dialogs, system bars),
  * so `useColorScheme()` is the single source everywhere.
  */
-function applyTheme(theme: ThemePreference) {
+export function applyTheme(theme: ThemePreference) {
   Appearance.setColorScheme(theme === 'system' ? 'auto' : theme);
 }
 
@@ -42,18 +48,22 @@ export const useSettings = create<SettingsState>()(
       theme: 'system',
       sound: true,
       haptics: true,
+      reminder: { enabled: false, hour: 19, minute: 0 },
+      review: { runsFinished: 0, lastAskedAt: null },
       setTheme: (theme) => {
         applyTheme(theme);
         set({ theme });
       },
       setSound: (sound) => set({ sound }),
       setHaptics: (haptics) => set({ haptics }),
+      setReminder: (reminder) => set({ reminder }),
+      setReview: (review) => set({ review }),
     }),
     {
       name: 'settings',
       version: 1,
       storage: createJSONStorage(() => syncStorage),
-      partialize: ({ theme, sound, haptics }) => ({ theme, sound, haptics }),
+      partialize: ({ theme, sound, haptics, reminder, review }) => ({ theme, sound, haptics, reminder, review }),
       onRehydrateStorage: () => (state) => applyTheme(state?.theme ?? 'system'),
     },
   ),

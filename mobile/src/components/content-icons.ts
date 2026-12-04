@@ -103,6 +103,9 @@ import {
   WandSparkles,
   Wind,
   Zap,
+  Heart,
+  Clock,
+  ChartNoAxesColumn,
   type LucideIcon,
 } from 'lucide-react-native';
 import type { IconName } from '@hangman/shared';
@@ -217,4 +220,7 @@ export const CONTENT_ICONS: Readonly<Record<IconName, LucideIcon>> = {
   WandSparkles,
   Wind,
   Zap,
+  Heart,
+  Clock,
+  ChartNoAxesColumn,
 };
