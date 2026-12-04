@@ -31,6 +31,7 @@ const KEY_ALIAS = 'upload';
 const NOTES = join(MOBILE, 'release-notes.txt');
 const BUILT_AAB = join(ANDROID, 'app/build/outputs/bundle/release/app-release.aab');
 const BUILT_MAPPING = join(ANDROID, 'app/build/outputs/mapping/release/mapping.txt');
+const PROD_API_URL = 'https://hangmanonline.in/api/';
 /** Play's limit for "What's new" text per language. */
 const NOTES_MAX = 500;
 
@@ -120,12 +121,28 @@ function signerOf(aab) {
   return execFileSync('keytool', ['-printcert', '-jarfile', aab], { encoding: 'utf8' });
 }
 
+/**
+ * The JS-side app config (`extra`: variant, API URL, Google client id) is serialized into the bundle
+ * by Gradle at build time, from the environment Gradle runs in, so check what actually shipped.
+ */
+function checkEmbeddedConfig(aab) {
+  const config = JSON.parse(execFileSync('unzip', ['-p', aab, 'base/assets/app.config'], { encoding: 'utf8' }));
+  const { variant, apiUrl } = config.extra ?? {};
+  if (variant !== 'prod' || apiUrl !== PROD_API_URL) {
+    throw new Error(`the AAB embeds variant "${variant}" with API ${apiUrl}; expected prod with ${PROD_API_URL}`);
+  }
+  log(`Embedded config: ${config.name}, ${apiUrl}.`);
+}
+
 function build(version) {
+  // Both steps read app.config.ts: prebuild for the native project, Gradle for the embedded JS config.
+  const prod = { APP_VARIANT: 'prod' };
   // Any failure here must still put the dev project back, or `npm run android` would build prod.
   try {
-    run('npx', ['expo', 'prebuild', '--platform', 'android', '--clean', '--no-install'], { env: { APP_VARIANT: 'prod' } });
-    run('./gradlew', ['bundleRelease'], { cwd: ANDROID });
+    run('npx', ['expo', 'prebuild', '--platform', 'android', '--clean', '--no-install'], { env: prod });
+    run('./gradlew', ['bundleRelease'], { cwd: ANDROID, env: prod });
 
+    checkEmbeddedConfig(BUILT_AAB);
     const signer = signerOf(BUILT_AAB);
     if (/CN=Android Debug/.test(signer)) throw new Error('the AAB is signed with the debug key; check keystore.properties');
     const sha1 = signer.match(/SHA1:\s*(\S+)/)?.[1];
@@ -182,6 +199,7 @@ async function main() {
     return;
   }
 
+  checkEmbeddedConfig(aab);
   if (!(await confirm('Upload it to Google Play?'))) {
     log(`Done. AAB: ${rel(aab)}`);
     return;
