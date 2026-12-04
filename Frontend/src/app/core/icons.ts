@@ -103,6 +103,9 @@ import {
   LucideWandSparkles,
   LucideWind,
   LucideZap,
+  LucideHeart,
+  LucideClock,
+  LucideChartNoAxesColumn,
   LucideIcon,
 } from '@lucide/angular';
 import { IconName } from '@hangman/shared';
@@ -217,4 +220,7 @@ export const CONTENT_ICONS: Readonly<Record<IconName, LucideIcon>> = {
   WandSparkles: LucideWandSparkles,
   Wind: LucideWind,
   Zap: LucideZap,
+  Heart: LucideHeart,
+  Clock: LucideClock,
+  ChartNoAxesColumn: LucideChartNoAxesColumn,
 };

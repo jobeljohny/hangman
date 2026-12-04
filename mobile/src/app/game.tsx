@@ -17,6 +17,7 @@ import { WordDisplay, type WordFlash } from '@/features/game/components/word-dis
 import { cue, preloadGameSounds } from '@/features/game/feedback';
 import { useGameSession } from '@/features/game/use-game-session';
 import { queryClient, queryKeys } from '@/services/query-client';
+import { onRunFinished } from '@/services/review';
 import { RADIUS, SPACE, useAppTheme } from '@/theme';
 
 const FLASH_MS = 600;
@@ -127,6 +128,8 @@ export default function GameScreen() {
   }
 
   function onResultAction(action: ResultAction) {
+    // A lost round ends the run: a good moment (maybe) to ask for a rating, once the player moves on.
+    if (result && !result.won) void onRunFinished(result.roundsWon);
     setResult(null);
     setFeedback(null);
     if (action === 'next') void session.nextRound();

@@ -57,7 +57,7 @@ npm run doctor         # expo-doctor: dependency/config sanity
 
 ```
 src/app/            routes (Expo Router): (tabs)/ = Play, Leaderboard, Stats, Settings; game.tsx = full-screen modal;
-                    titles.tsx, username.tsx
+                    titles.tsx, instructions.tsx, username.tsx
 src/components/     UI building blocks (AppText, Screen, Button, ...)
 src/theme/          useAppTheme(): palettes from @hangman/shared, fonts
 src/stores/         zustand stores: settings (persisted with expo-sqlite kv-store), auth (session + profile)
@@ -67,6 +67,9 @@ src/features/leaderboard/, src/features/stats/  leaderboard podium/rows, stats c
 src/features/game/  game UI (HUD, word, gallows, keypad, result sheet), useGameSession (wraps the shared
                     GameSession), sound + haptics
 assets/sounds/      game sound effects, synthesized by scripts/generate-sounds.mjs (re-run to tweak)
+assets/images/notification-icon.png  rendered from the logo geometry by scripts/generate-icons.mjs
+src/features/home/  title screen (demo board, player summary, tips)
+plugins/            local config plugins (e.g. Android accent colour for native dialogs)
 modules/            local Expo modules with native code (google-credential: Credential Manager sign-in)
 src/config/env.ts   variant + API URL (from app.config.ts `extra`)
 app.config.ts       variants, package ids, fonts, splash/icon; android/ is generated from it (gitignored)

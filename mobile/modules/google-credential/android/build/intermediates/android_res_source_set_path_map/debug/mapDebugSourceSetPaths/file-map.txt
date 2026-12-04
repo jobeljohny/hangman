@@ -1,9 +1,0 @@
-online.hangman.googlecredential.google-credential-pngs-0 /Users/jobel/Desktop/projects/hangman/mobile/modules/google-credential/android/build/generated/res/pngs/debug
-online.hangman.googlecredential.google-credential-updated_navigation_xml-1 /Users/jobel/Desktop/projects/hangman/mobile/modules/google-credential/android/build/generated/updated_navigation_xml/debug
-online.hangman.googlecredential.google-credential-mergeDebugResources-2 /Users/jobel/Desktop/projects/hangman/mobile/modules/google-credential/android/build/intermediates/incremental/debug/mergeDebugResources/merged.dir
-online.hangman.googlecredential.google-credential-mergeDebugResources-3 /Users/jobel/Desktop/projects/hangman/mobile/modules/google-credential/android/build/intermediates/incremental/debug/mergeDebugResources/stripped.dir
-online.hangman.googlecredential.google-credential-debug-4 /Users/jobel/Desktop/projects/hangman/mobile/modules/google-credential/android/build/intermediates/merged_res/debug/mergeDebugResources
-online.hangman.googlecredential.google-credential-debug-5 /Users/jobel/Desktop/projects/hangman/mobile/modules/google-credential/android/build/intermediates/packaged_res/debug/packageDebugResources
-online.hangman.googlecredential.google-credential-debug-6 /Users/jobel/Desktop/projects/hangman/mobile/modules/google-credential/android/src/debug/res
-online.hangman.googlecredential.google-credential-main-7 /Users/jobel/Desktop/projects/hangman/mobile/modules/google-credential/android/src/main/res
-gradleHome-0 /Users/jobel/.gradle

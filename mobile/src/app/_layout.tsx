@@ -1,4 +1,4 @@
-import '@/stores/settings'; // hydrates synchronously and applies the saved theme before first render
+import { applyTheme, useSettings } from '@/stores/settings'; // hydrates synchronously and applies the saved theme
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, ThemeProvider } from 'expo-router';
@@ -9,7 +9,17 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { queryClient } from '@/services/query-client';
 import { useAuth } from '@/stores/auth';
-import { FONT, navigationTheme, useAppTheme } from '@/theme';
+import { FONT, navigationTheme, useAppTheme, type AppTheme } from '@/theme';
+
+/** Native header for pushed pages (back arrow, predictive back), styled like the app's titles. */
+const pageHeader = ({ colors }: AppTheme, title: string) => ({
+  headerShown: true,
+  title,
+  headerStyle: { backgroundColor: colors.bg },
+  headerTintColor: colors.text,
+  headerTitleStyle: { fontFamily: FONT.display, fontSize: 28 },
+  headerShadowVisible: false,
+});
 
 // Restore the Firebase session as early as possible.
 useAuth.getState().init();
@@ -17,6 +27,12 @@ useAuth.getState().init();
 export default function RootLayout() {
   const theme = useAppTheme();
   const needsUsername = useAuth((s) => s.status === 'needsUsername');
+
+  useEffect(() => {
+    // The override is per activity on Android: re-apply it when a new activity mounts the app
+    // (e.g. relaunch after backing out), so native dialogs follow the chosen theme too.
+    applyTheme(useSettings.getState().theme);
+  }, []);
 
   useEffect(() => {
     // Root view colour: shows behind screen transitions and the keyboard instead of white.
@@ -34,17 +50,8 @@ export default function RootLayout() {
               <Stack.Screen name="(tabs)" />
               {/* The game covers the tabs: no distractions mid-round. */}
               <Stack.Screen name="game" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
-              <Stack.Screen
-                name="titles"
-                options={{
-                  headerShown: true,
-                  title: 'Titles',
-                  headerStyle: { backgroundColor: theme.colors.bg },
-                  headerTintColor: theme.colors.text,
-                  headerTitleStyle: { fontFamily: FONT.display, fontSize: 28 },
-                  headerShadowVisible: false,
-                }}
-              />
+              <Stack.Screen name="titles" options={pageHeader(theme, 'Titles')} />
+              <Stack.Screen name="instructions" options={pageHeader(theme, 'How to play')} />
             </Stack.Protected>
             <Stack.Protected guard={needsUsername} redirectTo="/">
               <Stack.Screen name="username" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />

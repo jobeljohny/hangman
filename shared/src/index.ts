@@ -16,6 +16,7 @@ export * from './content/icons';
 export * from './content/achievements';
 export * from './content/tiers';
 export * from './content/tips';
+export * from './content/instructions';
 export * from './content/site';
 
 export * from './validation/username';
