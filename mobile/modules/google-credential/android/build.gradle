@@ -1,0 +1,24 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'online.hangman.googlecredential'
+version = '0.1.0'
+
+android {
+  // `in.hangmanonline...` would match the app id, but `in` is a reserved word in Kotlin packages.
+  namespace "online.hangman.googlecredential"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}
+
+dependencies {
+  // Credential Manager: Google's recommended API for Sign in with Google (replaces the deprecated
+  // GoogleSignInClient). play-services-auth provides the backend on Android 13 and below.
+  implementation "androidx.credentials:credentials:1.6.0"
+  implementation "androidx.credentials:credentials-play-services-auth:1.6.0"
+  implementation "com.google.android.libraries.identity.googleid:googleid:1.2.1"
+}

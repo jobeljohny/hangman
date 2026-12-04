@@ -4,6 +4,7 @@ import { FileText, Info, MessageSquare, Palette, Server, Shield } from 'lucide-r
 import { StyleSheet, View } from 'react-native';
 import { SITE_INFO } from '@hangman/shared';
 
+import { AccountSection } from '@/components/account-section';
 import { AppText } from '@/components/app-text';
 import { Screen } from '@/components/screen';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -18,7 +19,7 @@ const THEME_OPTIONS = [
   { value: 'dark', label: 'Dark' },
 ] as const satisfies readonly { value: ThemePreference; label: string }[];
 
-/** P2 adds the Account section, P3 sound/haptics, P5 notifications and "How to play". */
+/** P3 adds sound/haptics, P5 notifications and "How to play". */
 export default function SettingsScreen() {
   const { colors } = useAppTheme();
   const theme = useSettings((s) => s.theme);
@@ -31,6 +32,8 @@ export default function SettingsScreen() {
   return (
     <Screen scroll contentStyle={styles.content}>
       <AppText variant="title">Settings</AppText>
+
+      <AccountSection />
 
       <SettingsSection title="Appearance">
         <View style={styles.themeRow}>

@@ -31,7 +31,7 @@ Run lint and typecheck before declaring any task done.
 
 ## Building
 
-This project builds **locally with Gradle**, not EAS (see ../docs/mobile/PLAN.md §2 and §11). `android/` is generated
+This project builds **locally with Gradle**, not EAS. `android/` is generated
 by `npm run prebuild` and gitignored. Variants: `APP_VARIANT=prod` for the store app, the dev variant otherwise.
 
 ## Project conventions

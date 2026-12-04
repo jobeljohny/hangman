@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["online.hangman.googlecredential.GoogleCredentialModule"]
+  }
+}

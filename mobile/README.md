@@ -26,6 +26,19 @@ EXPO_PUBLIC_API_URL=https://hangmanonline.in/api/ npm start
 Rebuild the native app (`npm run android`) after adding a package with native code, or after changing
 `app.config.ts`. JS-only changes hot-reload.
 
+## Sign-in (Firebase + Google)
+
+- Each variant has its own Firebase Android app in project `hangmanblitz`: `google-services.dev.json` (dev) and
+  `google-services.json` (prod), both committed. `app.config.ts` refuses to run without the variant's file.
+- The Google account picker is Android's Credential Manager, wrapped by the local module
+  [`modules/google-credential`](modules/google-credential). Its ID token is exchanged for a Firebase session, so a
+  player gets the same account (uid) as on the web.
+- Sign-in only works from builds whose signing certificate SHA-1/SHA-256 is registered on that Firebase Android app
+  (debug key for dev; upload + Play app-signing keys for prod). On an emulator, add a Google account in Android
+  Settings first.
+- Signing in on the dev variant with the default API creates the profile in your **local** D1 (`wrangler dev`).
+  With `EXPO_PUBLIC_API_URL` pointing at production, it is a real production account.
+
 ## Checks
 
 ```bash
@@ -40,8 +53,10 @@ npm run doctor         # expo-doctor: dependency/config sanity
 src/app/            routes (Expo Router): (tabs)/ = Play, Leaderboard, Stats, Settings; game.tsx = full-screen modal
 src/components/     UI building blocks (AppText, Screen, Button, ...)
 src/theme/          useAppTheme(): palettes from @hangman/shared, fonts
-src/stores/         zustand stores (settings, persisted with expo-sqlite kv-store)
-src/services/       API client (@hangman/shared createApiClient)
+src/stores/         zustand stores: settings (persisted with expo-sqlite kv-store), auth (session + profile)
+src/services/       API client (@hangman/shared createApiClient), Firebase auth, React Query client, toasts
+src/hooks/          screen hooks (e.g. debounced username availability)
+modules/            local Expo modules with native code (google-credential: Credential Manager sign-in)
 src/config/env.ts   variant + API URL (from app.config.ts `extra`)
 app.config.ts       variants, package ids, fonts, splash/icon; android/ is generated from it (gitignored)
 ```

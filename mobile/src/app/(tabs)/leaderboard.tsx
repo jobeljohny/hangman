@@ -7,6 +7,7 @@ import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { ENV, IS_DEV_VARIANT } from '@/config/env';
 import { api } from '@/services/api';
+import { queryKeys } from '@/services/query-client';
 import { RADIUS, SPACE, useAppTheme } from '@/theme';
 
 /**
@@ -15,7 +16,7 @@ import { RADIUS, SPACE, useAppTheme } from '@/theme';
  */
 export default function LeaderboardScreen() {
   const { colors } = useAppTheme();
-  const { data, error, isPending, refetch } = useQuery({ queryKey: ['leaderboard'], queryFn: api.getLeaderboard });
+  const { data, error, isPending, refetch } = useQuery({ queryKey: queryKeys.leaderboard, queryFn: api.getLeaderboard });
 
   return (
     <Screen scroll>

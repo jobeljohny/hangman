@@ -1,3 +1,6 @@
+/// <reference types="node" />  // app.config.ts runs in Node (expo CLI), not in the app.
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
@@ -16,6 +19,34 @@ const IS_PROD = VARIANT === 'prod';
 const API_URL =
   process.env.EXPO_PUBLIC_API_URL ?? (IS_PROD ? 'https://hangmanonline.in/api/' : 'http://10.0.2.2:8787/api/');
 
+/**
+ * Firebase Android app config, one per package id (both registered in project `hangmanblitz`).
+ * Not secret; committed. Download from Firebase console → Project settings → Your apps.
+ */
+const GOOGLE_SERVICES_FILE = IS_PROD ? './google-services.json' : './google-services.dev.json';
+
+/**
+ * The project's *web* OAuth client id (client_type 3 in google-services.json). Google issues the
+ * sign-in ID token for this audience, which is what Firebase Auth verifies.
+ */
+function googleWebClientId(): string | undefined {
+  const path = join(__dirname, GOOGLE_SERVICES_FILE);
+  if (!existsSync(path)) return undefined;
+  const json = JSON.parse(readFileSync(path, 'utf8')) as {
+    client: { oauth_client?: { client_id: string; client_type: number }[] }[];
+  };
+  return json.client.flatMap((c) => c.oauth_client ?? []).find((o) => o.client_type === 3)?.client_id;
+}
+
+const GOOGLE_WEB_CLIENT_ID = googleWebClientId();
+if (!GOOGLE_WEB_CLIENT_ID) {
+  // Fail the build/start early instead of shipping an app whose sign-in can't work.
+  throw new Error(
+    `[app.config] ${GOOGLE_SERVICES_FILE} is missing or has no web OAuth client. ` +
+      `Download it for ${IS_PROD ? 'in.hangmanonline.app' : 'in.hangmanonline.app.dev'} from the Firebase console.`,
+  );
+}
+
 const BG_DARK = '#0d0d10';
 
 const font = (weight: string) => `node_modules/@expo-google-fonts/inter/${weight}/Inter_${weight}.ttf`;
@@ -33,6 +64,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: IS_PROD ? 'in.hangmanonline.app' : 'in.hangmanonline.app.dev',
     versionCode: 1,
+    googleServicesFile: GOOGLE_SERVICES_FILE,
     adaptiveIcon: {
       foregroundImage: './assets/images/adaptive-icon.png',
       backgroundColor: BG_DARK,
@@ -82,6 +114,19 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     'expo-sqlite',
+    '@react-native-firebase/app',
+    '@react-native-firebase/auth',
+    [
+      'expo-build-properties',
+      {
+        android: {
+          // React Native Firebase 27 uses Firebase BoM 35, whose libraries carry Kotlin 2.4 metadata; RN 0.88
+          // defaults to Kotlin 2.2, which can't read it. Must be a version Expo publishes its Kotlin compiler plugins
+          // for (io.github.expo:expo-modules-v2-compiler-plugin, pika-compiler). Revisit (likely remove) on the next Expo SDK upgrade.
+          kotlinVersion: '2.4.20',
+        },
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,
@@ -90,5 +135,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     variant: VARIANT,
     apiUrl: API_URL,
+    googleWebClientId: GOOGLE_WEB_CLIENT_ID,
   },
 });
