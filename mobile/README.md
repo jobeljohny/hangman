@@ -39,6 +39,12 @@ Rebuild the native app (`npm run android`) after adding a package with native co
 - Signing in on the dev variant with the default API creates the profile in your **local** D1 (`wrangler dev`).
   With `EXPO_PUBLIC_API_URL` pointing at production, it is a real production account.
 
+## Game
+
+The rules live on the Worker; the client logic (request ordering, guest token chaining, retries, timeouts) is
+`GameSession` in `@hangman/shared`, unit-tested there. The round clock is a wall-clock deadline, so it stays right
+while the app is in the background: on return, an expired round is reported as timed out.
+
 ## Checks
 
 ```bash
@@ -56,6 +62,9 @@ src/theme/          useAppTheme(): palettes from @hangman/shared, fonts
 src/stores/         zustand stores: settings (persisted with expo-sqlite kv-store), auth (session + profile)
 src/services/       API client (@hangman/shared createApiClient), Firebase auth, React Query client, toasts
 src/hooks/          screen hooks (e.g. debounced username availability)
+src/features/game/  game UI (HUD, word, gallows, keypad, result sheet), useGameSession (wraps the shared
+                    GameSession), sound + haptics
+assets/sounds/      game sound effects, synthesized by scripts/generate-sounds.mjs (re-run to tweak)
 modules/            local Expo modules with native code (google-credential: Credential Manager sign-in)
 src/config/env.ts   variant + API URL (from app.config.ts `extra`)
 app.config.ts       variants, package ids, fonts, splash/icon; android/ is generated from it (gitignored)

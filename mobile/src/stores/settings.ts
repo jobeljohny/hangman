@@ -7,7 +7,13 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 
 interface SettingsState {
   theme: ThemePreference;
+  /** Game sound effects. */
+  sound: boolean;
+  /** Vibration feedback in the game. */
+  haptics: boolean;
   setTheme: (theme: ThemePreference) => void;
+  setSound: (on: boolean) => void;
+  setHaptics: (on: boolean) => void;
 }
 
 /**
@@ -34,16 +40,20 @@ export const useSettings = create<SettingsState>()(
   persist(
     (set) => ({
       theme: 'system',
+      sound: true,
+      haptics: true,
       setTheme: (theme) => {
         applyTheme(theme);
         set({ theme });
       },
+      setSound: (sound) => set({ sound }),
+      setHaptics: (haptics) => set({ haptics }),
     }),
     {
       name: 'settings',
       version: 1,
       storage: createJSONStorage(() => syncStorage),
-      partialize: (s) => ({ theme: s.theme }),
+      partialize: ({ theme, sound, haptics }) => ({ theme, sound, haptics }),
       onRehydrateStorage: () => (state) => applyTheme(state?.theme ?? 'system'),
     },
   ),

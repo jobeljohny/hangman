@@ -69,7 +69,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       foregroundImage: './assets/images/adaptive-icon.png',
       backgroundColor: BG_DARK,
     },
-    predictiveBackGestureEnabled: false,
+    predictiveBackGestureEnabled: true,
   },
   ios: {
     bundleIdentifier: IS_PROD ? 'in.hangmanonline.app' : 'in.hangmanonline.app.dev',

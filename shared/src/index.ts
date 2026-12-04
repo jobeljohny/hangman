@@ -9,6 +9,7 @@ export * from './api/client';
 export * from './game/rules';
 export * from './game/view';
 export type * from './game/events';
+export * from './game/session';
 
 export * from './content/icons';
 export * from './content/achievements';
