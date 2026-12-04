@@ -67,7 +67,7 @@ src/features/leaderboard/, src/features/stats/  leaderboard podium/rows, stats c
 src/features/game/  game UI (HUD, word, gallows, keypad, result sheet), useGameSession (wraps the shared
                     GameSession), sound + haptics
 assets/sounds/      game sound effects, synthesized by scripts/generate-sounds.mjs (re-run to tweak)
-assets/images/notification-icon.png  rendered from the logo geometry by scripts/generate-icons.mjs
+assets/images/, assets/store/  all icons are rendered from the logo geometry by scripts/generate-icons.mjs
 src/features/home/  title screen (demo board, player summary, tips)
 plugins/            local config plugins (e.g. Android accent colour for native dialogs)
 modules/            local Expo modules with native code (google-credential: Credential Manager sign-in)

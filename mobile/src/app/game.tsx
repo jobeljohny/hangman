@@ -2,7 +2,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { router, usePreventRemove } from 'expo-router';
 import { Binary, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, ToastAndroid, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, ToastAndroid, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { achievementById, correctKeys, type GameEvent, type GuessFeedback as Feedback, type ResultAction } from '@hangman/shared';
 
@@ -16,11 +16,16 @@ import { ResultSheet, type RoundResult } from '@/features/game/components/result
 import { WordDisplay, type WordFlash } from '@/features/game/components/word-display';
 import { cue, preloadGameSounds } from '@/features/game/feedback';
 import { useGameSession } from '@/features/game/use-game-session';
+import { isOnlineNow } from '@/services/network';
 import { queryClient, queryKeys } from '@/services/query-client';
 import { onRunFinished } from '@/services/review';
 import { RADIUS, SPACE, useAppTheme } from '@/theme';
 
 const FLASH_MS = 600;
+const FIGURE_MIN = 72;
+const FIGURE_MAX = 180;
+/** Misses row height (28) + its gap above. */
+const MISSES_HEIGHT = 28 + SPACE[2];
 
 let lastToastId = 0;
 /** Outside the component: mutating module state inside it would make the React Compiler skip the screen. */
@@ -30,9 +35,13 @@ const toast = (title: string, message: string): Toast => ({ id: ++lastToastId, t
 export default function GameScreen() {
   useKeepAwake();
   const { colors } = useAppTheme();
-  const { height } = useWindowDimensions();
-  // Bigger gallows on tall screens, but never crowding the word and keypad.
-  const figureSize = Math.round(Math.min(180, Math.max(110, height * 0.18)));
+  // The gallows takes whatever height the stage has left after the word (which can wrap to several
+  // lines) and the misses row: big on tall phones, never overlapping the HUD or keypad on small ones.
+  const [stageHeight, setStageHeight] = useState(0);
+  const [wordHeight, setWordHeight] = useState(0);
+  const figureSize = stageHeight
+    ? Math.round(Math.min(FIGURE_MAX, Math.max(FIGURE_MIN, ((stageHeight - wordHeight - MISSES_HEIGHT - 3 * SPACE[3]) * 200) / 230)))
+    : FIGURE_MIN;
 
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [flash, setFlash] = useState<WordFlash | null>(null);
@@ -90,7 +99,9 @@ export default function GameScreen() {
         ToastAndroid.show(
           event.reason === 'session-replaced'
             ? 'This game was replaced by a newer one (another device?).'
-            : 'Could not reach the game server. Please try again.',
+            : isOnlineNow()
+              ? 'Could not reach the game server. Please try again.'
+              : "You're offline. Connect to the internet to play.",
           ToastAndroid.LONG,
         );
         setLeaving(true);
@@ -139,62 +150,74 @@ export default function GameScreen() {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]} edges={['top', 'bottom']}>
-      <View style={styles.topBar}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close game"
-          onPress={() => router.back()}
-          hitSlop={8}
-          android_ripple={{ color: colors.accentSoft, borderless: true, radius: 22 }}
-          style={styles.close}>
-          <X size={24} color={colors.textMuted} />
-        </Pressable>
-        {view?.hasDigit && (
-          <View style={[styles.badge, { backgroundColor: colors.accentSoft }]} accessibilityLabel="This title contains digits">
-            <Binary size={14} color={colors.accent} />
-            <AppText variant="caption" color="accent" style={styles.badgeText}>
-              Digits
-            </AppText>
-          </View>
-        )}
-      </View>
+      {/* While the result sheet is open the game behind it is hidden from screen readers (Android has no modal flag). */}
+      <View style={styles.root} importantForAccessibility={result ? 'no-hide-descendants' : 'auto'}>
+        <View style={styles.topBar}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close game"
+            onPress={() => router.back()}
+            hitSlop={8}
+            android_ripple={{ color: colors.accentSoft, borderless: true, radius: 22 }}
+            style={styles.close}>
+            <X size={24} color={colors.textMuted} />
+          </Pressable>
+          {view?.hasDigit && (
+            <View style={[styles.badge, { backgroundColor: colors.accentSoft }]} accessibilityLabel="This title contains digits">
+              <Binary size={14} color={colors.accent} />
+              <AppText variant="caption" color="accent" style={styles.badgeText}>
+                Digits
+              </AppText>
+            </View>
+          )}
+        </View>
 
-      <View style={styles.content}>
-        <GameHud round={view?.round ?? 1} score={view?.score ?? 0} secondsLeft={game.secondsLeft} totalSeconds={game.totalSeconds} />
+        <View style={styles.content}>
+          <GameHud round={view?.round ?? 1} score={view?.score ?? 0} secondsLeft={game.secondsLeft} totalSeconds={game.totalSeconds} />
 
-        {view ? (
-          <View style={styles.stage}>
-            <View style={styles.gallows}>
-              <HangmanFigure wrong={view.maxLives - view.lives} max={view.maxLives} size={figureSize} />
-              <View style={styles.misses} accessibilityLabel="Wrong guesses">
-                {view.wrongKeys.map((k) => (
-                  <View key={k} style={[styles.miss, { backgroundColor: colors.dangerSoft }]}>
-                    <AppText variant="label" color="danger" style={styles.missText}>
-                      {k.toUpperCase()}
-                    </AppText>
-                  </View>
-                ))}
+          {view ? (
+            <View style={styles.stage} onLayout={(e) => setStageHeight(e.nativeEvent.layout.height)}>
+              <View style={styles.gallows}>
+                <HangmanFigure wrong={view.maxLives - view.lives} max={view.maxLives} size={figureSize} />
+                <View
+                  style={styles.misses}
+                  accessible
+                  accessibilityLabel={
+                    view.wrongKeys.length
+                      ? `Wrong guesses: ${view.wrongKeys.map((k) => k.toUpperCase()).join(', ')}`
+                      : 'No wrong guesses yet'
+                  }>
+                  {view.wrongKeys.map((k) => (
+                    <View key={k} style={[styles.miss, { backgroundColor: colors.dangerSoft }]}>
+                      <AppText variant="label" color="danger" style={styles.missText}>
+                        {k.toUpperCase()}
+                      </AppText>
+                    </View>
+                  ))}
+                </View>
+              </View>
+              <View onLayout={(e) => setWordHeight(e.nativeEvent.layout.height)}>
+                <WordDisplay template={view.template} flash={flash} />
               </View>
             </View>
-            <WordDisplay template={view.template} flash={flash} />
-          </View>
-        ) : (
-          <View style={styles.stage}>
-            <ActivityIndicator size="large" color={colors.accent} accessibilityLabel="Loading the movie" />
-          </View>
-        )}
+          ) : (
+            <View style={styles.stage}>
+              <ActivityIndicator size="large" color={colors.accent} accessibilityLabel="Loading the movie" />
+            </View>
+          )}
 
-        <GuessFeedback feedback={feedback} />
-        <Keypad
-          showDigits={view?.hasDigit ?? false}
-          correctKeys={view ? correctKeys(view) : []}
-          wrongKeys={view?.wrongKeys ?? []}
-          pendingKeys={pendingKeys}
-          disabled={!roundActive || busy}
-          onPress={press}
-        />
+          <GuessFeedback feedback={feedback} />
+          <Keypad
+            showDigits={view?.hasDigit ?? false}
+            correctKeys={view ? correctKeys(view) : []}
+            wrongKeys={view?.wrongKeys ?? []}
+            pendingKeys={pendingKeys}
+            disabled={!roundActive || busy}
+            onPress={press}
+          />
+        </View>
+
       </View>
-
       {result && <ResultSheet result={result} onAction={onResultAction} />}
       {/* Last, so unlocks announced with the round result show above the result sheet. */}
       <AchievementToasts queue={toasts} onDone={(id) => setToasts((q) => q.filter((t) => t.id !== id))} />
@@ -223,7 +246,7 @@ const styles = StyleSheet.create({
   },
   badgeText: { fontWeight: '600' },
   content: { flex: 1, paddingHorizontal: SPACE[4], paddingBottom: SPACE[3], gap: SPACE[3] },
-  stage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACE[4] },
+  stage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACE[3], overflow: 'hidden' },
   gallows: { alignItems: 'center', gap: SPACE[2] },
   misses: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: SPACE[1], minHeight: 28 },
   miss: { width: 28, height: 28, borderRadius: RADIUS.sm, alignItems: 'center', justifyContent: 'center' },

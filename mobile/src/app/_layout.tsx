@@ -7,6 +7,8 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { OfflineBanner } from '@/components/offline-banner';
+import '@/services/network'; // connects React Query's online state to NetInfo
 import { queryClient } from '@/services/query-client';
 import { useAuth } from '@/stores/auth';
 import { FONT, navigationTheme, useAppTheme, type AppTheme } from '@/theme';
@@ -57,6 +59,7 @@ export default function RootLayout() {
               <Stack.Screen name="username" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
             </Stack.Protected>
           </Stack>
+          <OfflineBanner />
         </ThemeProvider>
       </QueryClientProvider>
     </GestureHandlerRootView>

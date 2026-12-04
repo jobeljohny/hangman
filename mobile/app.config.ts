@@ -65,8 +65,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: IS_PROD ? 'in.hangmanonline.app' : 'in.hangmanonline.app.dev',
     versionCode: 1,
     googleServicesFile: GOOGLE_SERVICES_FILE,
+    // All icon images are rendered from the logo geometry by scripts/generate-icons.mjs.
     adaptiveIcon: {
       foregroundImage: './assets/images/adaptive-icon.png',
+      // Android 13+ "themed icons": the launcher tints this white mark to the wallpaper palette.
+      monochromeImage: './assets/images/monochrome-icon.png',
       backgroundColor: BG_DARK,
     },
     predictiveBackGestureEnabled: true,
@@ -81,7 +84,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         backgroundColor: BG_DARK,
         image: './assets/images/splash-icon.png',
-        imageWidth: 160,
+        imageWidth: 120,
       },
     ],
     [
