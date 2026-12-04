@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { GameView } from '../../../core/models/game.model';
+import { GameView } from '@hangman/shared';
 import { GameStateService } from './game-state.service';
 
 const view = (patch: Partial<GameView> = {}): GameView => ({

@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import type { GameView } from '../src';
+import { correctKeys, nextRunRef, requestRef, roundPoints, usernameProblem } from '../src';
+
+const view = (patch: Partial<GameView> = {}): GameView => ({
+  round: 1,
+  score: 0,
+  lives: 6,
+  maxLives: 6,
+  template: '_____',
+  revealedKey: 'a',
+  guessedKeys: [],
+  wrongKeys: [],
+  hasDigit: false,
+  status: 'active',
+  roundsWon: 0,
+  timeLeft: 60,
+  roundSeconds: 60,
+  ...patch,
+});
+
+describe('view helpers', () => {
+  it('derives correct keys', () => {
+    expect(correctKeys({ guessedKeys: ['a', 'x', 'b'], wrongKeys: ['x'] })).toEqual(['a', 'b']);
+  });
+
+  it('counts round points only for a won round', () => {
+    expect(roundPoints(10, view({ status: 'round_won', score: 35 }))).toBe(25);
+    expect(roundPoints(10, view({ status: 'active', score: 35 }))).toBe(0);
+  });
+});
+
+describe('run identity', () => {
+  it('tracks a saved run by session', () => {
+    const ref = nextRunRef({}, view({ sessionId: 's1' }));
+    expect(ref).toEqual({ sessionId: 's1', stateToken: undefined });
+    expect(requestRef(ref)).toEqual({ sessionId: 's1' });
+    // keeps the session on later responses that don't repeat it, including a loss
+    expect(nextRunRef(ref, view({ status: 'lost' }))).toEqual({ sessionId: 's1', stateToken: undefined });
+  });
+
+  it('chains a guest token and drops it when the run is lost', () => {
+    let ref = nextRunRef({}, view({ stateToken: 't1' }));
+    ref = nextRunRef(ref, view({ stateToken: 't2' }));
+    expect(requestRef(ref)).toEqual({ stateToken: 't2' });
+    expect(nextRunRef(ref, view({ status: 'lost' }))).toEqual({ sessionId: undefined, stateToken: undefined });
+  });
+
+  it('lets a guest token replace a session', () => {
+    expect(nextRunRef({ sessionId: 's1' }, view({ stateToken: 't1' }))).toEqual({ sessionId: undefined, stateToken: 't1' });
+  });
+});
+
+describe('usernameProblem', () => {
+  it.each([
+    ['ok_name1', null],
+    ['ab', 'INVALID_FORMAT'],
+    ['a'.repeat(21), 'INVALID_FORMAT'],
+    ['has space', 'INVALID_FORMAT'],
+    [42, 'INVALID_FORMAT'],
+    ['Admin', 'RESERVED'],
+  ])('%s → %s', (input, expected) => {
+    expect(usernameProblem(input)).toBe(expected);
+  });
+});

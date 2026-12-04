@@ -1,3 +1,4 @@
+import { usernameProblem, type ApiErrorCode, type GameView } from '@hangman/shared';
 import { Hono, type Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { STATS_RETURNING, evaluateAchievements, persistAwardStmts, type AwardEvent, type StatsRow } from './achievements';
@@ -32,7 +33,7 @@ app.onError((err, c) => {
 });
 app.notFound((c) => fail(c, 404, 'NOT_FOUND'));
 
-function fail(c: Ctx, status: number, error: string, extra: Record<string, unknown> = {}) {
+function fail(c: Ctx, status: number, error: ApiErrorCode, extra: object = {}) {
   return c.json({ error, ...extra }, status as ContentfulStatusCode);
 }
 
@@ -52,17 +53,7 @@ function isConstraint(err: unknown, needle: string): boolean {
 // ---------------------------------------------------------------------------
 // Usernames
 // ---------------------------------------------------------------------------
-const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
-const RESERVED_USERNAMES = new Set([
-  'admin', 'administrator', 'root', 'system', 'guest', 'moderator', 'mod', 'support',
-  'staff', 'null', 'undefined', 'anonymous', 'hangman', 'api', 'me', 'official',
-]);
-
-function usernameProblem(username: unknown): string | null {
-  if (typeof username !== 'string' || !USERNAME_RE.test(username)) return 'INVALID_FORMAT';
-  if (RESERVED_USERNAMES.has(username.toLowerCase())) return 'RESERVED';
-  return null;
-}
+// Format + reserved-name rules live in @hangman/shared (`usernameProblem`), shared with the apps.
 
 function cleanName(v: unknown): string | null {
   if (typeof v !== 'string') return null;
@@ -222,8 +213,8 @@ async function loadGame(c: Ctx, body: Record<string, unknown>, withRecent = fals
   return { mode: 'user', uid: user.uid, ...loaded };
 }
 
-async function respond(c: Ctx, mode: LoadedGame['mode'], state: GameState, extra: Record<string, unknown> = {}) {
-  const body: Record<string, unknown> = { ...publicView(state, Date.now()), ...extra };
+async function respond(c: Ctx, mode: LoadedGame['mode'], state: GameState, extra: Partial<GameView> = {}) {
+  const body: GameView = { ...publicView(state, Date.now()), ...extra };
   if (mode === 'guest') {
     // Guest results are never persisted, so replaying an old token gains nothing.
     if (state.status !== 'lost') body.stateToken = await encryptGuestState(state, c.env.GAME_SECRET);

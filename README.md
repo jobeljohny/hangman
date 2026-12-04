@@ -53,6 +53,11 @@ Guess the movie, one letter at a time, before a very unfortunate stick figure ru
 | Auth     | Firebase Authentication (email/password + Google)           | Firebase    |
 | Hosting + API | One Cloudflare Worker: static assets for the site, Hono for `/api/*` | `worker/` |
 | Database | Cloudflare D1 (SQLite): users, stats, sessions, ~12k movies | `worker/migrations/` |
+| Shared   | Pure TypeScript used by the web app, the Worker and the upcoming Android app: API types and client, game rules, achievements/tiers/tips, username rules, theme tokens | `shared/` |
+
+`shared/` is source-only: `Frontend/` and `worker/` import it as `@hangman/shared` through a tsconfig
+path alias, so it has no build step and nothing to install for builds. The achievement catalog lives
+there and is **append only** (an entry's position is a bit in `statistics.achievements`).
 
 The site and the API share one origin (https://hangmanonline.in): the Worker serves the Angular build
 as static assets and only runs code for `/api/*`, so there is no CORS and no preflight.
@@ -94,6 +99,8 @@ Fill in the Firebase web config in `Frontend/src/environments/environment*.ts` a
 `FIREBASE_PROJECT_ID` in `worker/wrangler.toml`.
 
 - `npm test` in `worker/` runs the Vitest suite inside the Workers runtime.
+- `npm install && npm test` in `shared/` runs the shared tests (including a check that the native
+  theme palette matches `Frontend/src/styles/_tokens.scss`).
 - `node scripts/seed-movies.mjs` regenerates `worker/seed-sql/` from the legacy list plus ~10k
   Wikidata (CC0) films (`--existing-only` to skip Wikidata). Apply with `npm run db:seed:local`
   or `db:seed:remote`.

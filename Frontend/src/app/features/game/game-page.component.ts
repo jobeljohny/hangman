@@ -4,7 +4,7 @@ import { LucideKeyboard, LucideBinary } from '@lucide/angular';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { GUESSABLE_KEY } from '../../core/config/game.config';
+import { GUESSABLE_KEY, GameEvent, GuessFeedback, ResultAction } from '@hangman/shared';
 import { NotificationService } from '../../core/services/notification.service';
 import { safeStorage } from '../../core/utils/safe-storage';
 import { AuthDialogService } from '../auth/auth-dialog.service';
@@ -17,7 +17,6 @@ import { WordDisplayComponent, WordFlash } from './components/word-display/word-
 import { GameSessionService } from './data-access/game-session.service';
 import { GameStateService } from './data-access/game-state.service';
 import { GameTimerService } from './data-access/game-timer.service';
-import { GameEvent, GuessFeedback, ResultAction } from './game.types';
 
 const KEYPAD_STORAGE_KEY = 'keyboardToggleState';
 const FLASH_MS = 600;

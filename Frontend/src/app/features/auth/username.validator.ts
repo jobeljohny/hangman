@@ -1,6 +1,6 @@
 import { AbstractControl, AsyncValidatorFn, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { Observable, catchError, map, of, switchMap, timer } from 'rxjs';
-import { USERNAME_PATTERN } from '../../core/models/profile.model';
+import { USERNAME_PATTERN } from '@hangman/shared';
 import { ApiService } from '../../core/services/api.service';
 
 export const usernameFormatValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>

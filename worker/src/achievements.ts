@@ -1,3 +1,4 @@
+import { ACHIEVEMENTS, type CounterAchievement, type EventAchievementId } from '@hangman/shared';
 import { timeLeftSeconds } from './game-logic';
 import type { GameState } from './types';
 
@@ -12,11 +13,9 @@ import type { GameState } from './types';
  *    never adds latency to the response. It is idempotent and guarded by the previous bitset, so a
  *    lost or raced write simply re-awards on the next scoring request.
  *
- * Rules for editing the catalog:
- *  - APPEND ONLY. An entry's position in CATALOG is its bit in `statistics.achievements`, and its `id`
- *    is stored in `user_achievements`. Never reorder, insert in the middle, rename or delete entries.
- *  - Keep one entry per line, matching Frontend/src/app/features/stats/achievements.data.ts
- *    (scripts/check-achievements.mjs, run by `npm test`, enforces ids, order and counter targets).
+ * The catalog itself (ids, order, display data, counter targets) lives in @hangman/shared
+ * (shared/src/content/achievements.ts) and is APPEND ONLY: an entry's position is its bit in
+ * `statistics.achievements`. This file only adds the unlock rules for non-counter entries.
  */
 
 const DAY_MS = 86_400_000;
@@ -74,136 +73,86 @@ interface Def {
   test: (c: Ctx) => boolean;
 }
 
-type CounterStat = keyof Ctx['s'];
+type Rule = (c: Ctx) => boolean;
 
-const counter = (id: string, stat: CounterStat, target: number): Def => ({ id, test: (c) => c.s[stat] >= target });
-const age = (id: string, days: number): Def => ({
-  id,
-  test: (c) => c.ev.kind === 'start' && c.ev.now - c.ev.createdAt >= days * DAY_MS,
-});
-const gap = (id: string, days: number): Def => ({
-  id,
-  test: (c) => c.ev.kind === 'start' && c.s.gamesPlayed > 1 && c.ev.now - c.ev.lastActiveAt >= days * DAY_MS,
-});
-const meta = (id: string, target: number): Def => ({ id, test: (c) => c.count >= target });
-const won = (id: string, fn: (w: WonInfo) => boolean): Def => ({ id, test: (c) => c.won !== null && fn(c.won) });
-const lost = (id: string, fn: (l: LostInfo) => boolean): Def => ({ id, test: (c) => c.lost !== null && fn(c.lost) });
+const age = (days: number): Rule => (c) => c.ev.kind === 'start' && c.ev.now - c.ev.createdAt >= days * DAY_MS;
+const gap = (days: number): Rule => (c) =>
+  c.ev.kind === 'start' && c.s.gamesPlayed > 1 && c.ev.now - c.ev.lastActiveAt >= days * DAY_MS;
+const won = (fn: (w: WonInfo) => boolean): Rule => (c) => c.won !== null && fn(c.won);
+const lost = (fn: (l: LostInfo) => boolean): Rule => (c) => c.lost !== null && fn(c.lost);
 
 const flawless = (w: WonInfo) => w.lives === 6;
 const lettersIn = (title: string) => title.replace(/ /g, '');
 
+/** Counter-based entries (stat/target in the shared catalog). `count` = achievements held. */
+const counterRule = ({ stat, target }: CounterAchievement): Rule =>
+  stat === 'count' ? (c) => c.count >= target : (c) => c.s[stat] >= target;
+
+/**
+ * Unlock rules for every achievement that isn't a plain counter. Typed against the shared catalog,
+ * so a missing or unknown id is a compile error.
+ */
 // prettier-ignore
-export const CATALOG: readonly Def[] = [
-  // ---- rounds won ----
-  counter('rounds_1', 'roundsWon', 1),
-  counter('rounds_5', 'roundsWon', 5),
-  counter('rounds_10', 'roundsWon', 10),
-  counter('rounds_25', 'roundsWon', 25),
-  counter('rounds_50', 'roundsWon', 50),
-  counter('rounds_100', 'roundsWon', 100),
-  counter('rounds_250', 'roundsWon', 250),
-  counter('rounds_500', 'roundsWon', 500),
-  counter('rounds_1000', 'roundsWon', 1000),
-  counter('rounds_2500', 'roundsWon', 2500),
-  counter('rounds_5000', 'roundsWon', 5000),
-  counter('rounds_10000', 'roundsWon', 10000),
-  counter('rounds_25000', 'roundsWon', 25000),
-  // ---- games played ----
-  counter('games_1', 'gamesPlayed', 1),
-  counter('games_5', 'gamesPlayed', 5),
-  counter('games_10', 'gamesPlayed', 10),
-  counter('games_25', 'gamesPlayed', 25),
-  counter('games_50', 'gamesPlayed', 50),
-  counter('games_100', 'gamesPlayed', 100),
-  counter('games_250', 'gamesPlayed', 250),
-  counter('games_500', 'gamesPlayed', 500),
-  counter('games_1000', 'gamesPlayed', 1000),
-  counter('games_2500', 'gamesPlayed', 2500),
-  counter('games_5000', 'gamesPlayed', 5000),
-  // ---- best streak ----
-  counter('streak_2', 'bestStreak', 2),
-  counter('streak_3', 'bestStreak', 3),
-  counter('streak_5', 'bestStreak', 5),
-  counter('streak_7', 'bestStreak', 7),
-  counter('streak_10', 'bestStreak', 10),
-  counter('streak_12', 'bestStreak', 12),
-  counter('streak_15', 'bestStreak', 15),
-  counter('streak_20', 'bestStreak', 20),
-  counter('streak_25', 'bestStreak', 25),
-  counter('streak_30', 'bestStreak', 30),
-  counter('streak_40', 'bestStreak', 40),
-  counter('streak_50', 'bestStreak', 50),
-  counter('streak_100', 'bestStreak', 100),
-  // ---- highscore ----
-  counter('score_50', 'highscore', 50),
-  counter('score_100', 'highscore', 100),
-  counter('score_250', 'highscore', 250),
-  counter('score_500', 'highscore', 500),
-  counter('score_1000', 'highscore', 1000),
-  counter('score_1500', 'highscore', 1500),
-  counter('score_2000', 'highscore', 2000),
-  counter('score_3000', 'highscore', 3000),
-  counter('score_5000', 'highscore', 5000),
-  counter('score_7500', 'highscore', 7500),
-  counter('score_10000', 'highscore', 10000),
-  counter('score_15000', 'highscore', 15000),
+const EVENT_RULES: Record<EventAchievementId, Rule> = {
   // ---- loyalty (evaluated when a game starts) ----
-  age('age_7', 7),
-  age('age_30', 30),
-  age('age_90', 90),
-  age('age_180', 180),
-  age('age_365', 365),
-  gap('gap_7', 7),
-  gap('gap_30', 30),
-  // ---- collector ----
-  meta('meta_25', 25),
-  meta('meta_50', 50),
-  meta('meta_all', 94),
+  age_7: age(7),
+  age_30: age(30),
+  age_90: age(90),
+  age_180: age(180),
+  age_365: age(365),
+  gap_7: gap(7),
+  gap_30: gap(30),
   // ---- skill ----
-  won('spotless', flawless),
-  won('hot_hands', (w) => flawless(w) && w.keys.length >= 9),
-  won('flawless_r5', (w) => flawless(w) && w.round >= 5),
-  won('flawless_r10', (w) => flawless(w) && w.round >= 10),
-  won('flawless_r20', (w) => flawless(w) && w.round >= 20),
-  won('smooth', (w) => flawless(w) && w.elapsedMs <= 10_000),
-  won('one_guess', (w) => w.keys.length === 2),
-  won('clutch', (w) => w.lives === 1),
-  won('clutch_r5', (w) => w.lives === 1 && w.round >= 5),
-  won('clutch_r10', (w) => w.lives === 1 && w.round >= 10),
-  won('buzzer', (w) => w.timeLeft <= 3),
-  won('photo_finish', (w) => w.timeLeft <= 1),
+  spotless: won(flawless),
+  hot_hands: won((w) => flawless(w) && w.keys.length >= 9),
+  flawless_r5: won((w) => flawless(w) && w.round >= 5),
+  flawless_r10: won((w) => flawless(w) && w.round >= 10),
+  flawless_r20: won((w) => flawless(w) && w.round >= 20),
+  smooth: won((w) => flawless(w) && w.elapsedMs <= 10_000),
+  one_guess: won((w) => w.keys.length === 2),
+  clutch: won((w) => w.lives === 1),
+  clutch_r5: won((w) => w.lives === 1 && w.round >= 5),
+  clutch_r10: won((w) => w.lives === 1 && w.round >= 10),
+  buzzer: won((w) => w.timeLeft <= 3),
+  photo_finish: won((w) => w.timeLeft <= 1),
   // ---- speed ----
-  won('speed_10', (w) => w.elapsedMs <= 10_000),
-  won('speed_5', (w) => w.elapsedMs <= 5_000),
+  speed_10: won((w) => w.elapsedMs <= 10_000),
+  speed_5: won((w) => w.elapsedMs <= 5_000),
   // ---- jackpots ----
-  won('jackpot_100', (w) => w.gain >= 100),
-  won('jackpot_200', (w) => w.gain >= 200),
-  won('jackpot_400', (w) => w.gain >= 400),
+  jackpot_100: won((w) => w.gain >= 100),
+  jackpot_200: won((w) => w.gain >= 200),
+  jackpot_400: won((w) => w.gain >= 400),
   // ---- titles ----
-  won('letter_z', (w) => w.title.includes('z')),
-  won('letter_x', (w) => w.title.includes('x')),
-  won('letter_q', (w) => w.title.includes('q')),
-  won('letter_j', (w) => w.title.includes('j')),
-  won('title_digit', (w) => /\d/.test(w.title)),
-  won('title_long', (w) => w.title.length >= 25),
-  won('title_tiny', (w) => lettersIn(w.title).length <= 3),
-  won('many_guesses', (w) => w.keys.length - 1 >= 14),
-  won('alphabetical', (w) => {
+  letter_z: won((w) => w.title.includes('z')),
+  letter_x: won((w) => w.title.includes('x')),
+  letter_q: won((w) => w.title.includes('q')),
+  letter_j: won((w) => w.title.includes('j')),
+  title_digit: won((w) => /\d/.test(w.title)),
+  title_long: won((w) => w.title.length >= 25),
+  title_tiny: won((w) => lettersIn(w.title).length <= 3),
+  many_guesses: won((w) => w.keys.length - 1 >= 14),
+  alphabetical: won((w) => {
     const g = w.keys.slice(1);
     return g.length >= 4 && g.every((k, i) => i === 0 || g[i - 1] < k);
   }),
-  won('vowel_movement', (w) => 'aeiou'.split('').every((v) => w.keys.slice(0, 6).includes(v))),
+  vowel_movement: won((w) => 'aeiou'.split('').every((v) => w.keys.slice(0, 6).includes(v))),
   // ---- heartbreak ----
-  lost('dead_arrival', (l) => l.round === 1),
-  lost('so_close', (l) => l.missing === 1),
-  lost('zero_six', (l) => !l.timeout && l.keys.length === 7),
-  lost('sleepwalker', (l) => l.timeout && l.keys.length === 1),
-  lost('overthinker', (l) => l.timeout && l.lives >= 5),
-  lost('heartbreak', (l) => l.score >= 300),
-  lost('fall_r10', (l) => l.round >= 10),
-  lost('fall_r25', (l) => l.round >= 25),
-  lost('out_of_time', (l) => l.timeout && l.round >= 5),
-];
+  dead_arrival: lost((l) => l.round === 1),
+  so_close: lost((l) => l.missing === 1),
+  zero_six: lost((l) => !l.timeout && l.keys.length === 7),
+  sleepwalker: lost((l) => l.timeout && l.keys.length === 1),
+  overthinker: lost((l) => l.timeout && l.lives >= 5),
+  heartbreak: lost((l) => l.score >= 300),
+  fall_r10: lost((l) => l.round >= 10),
+  fall_r25: lost((l) => l.round >= 25),
+  out_of_time: lost((l) => l.timeout && l.round >= 5),
+};
+
+/** Evaluation order = the shared catalog's order; an entry's index is its bit in the bitset. */
+export const CATALOG: readonly Def[] = ACHIEVEMENTS.map((a) => ({
+  id: a.id,
+  test: 'stat' in a ? counterRule(a) : EVENT_RULES[a.id],
+}));
 
 export const CATALOG_SIZE = CATALOG.length;
 

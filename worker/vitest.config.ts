@@ -17,6 +17,8 @@ export default defineConfig(async () => {
         },
       }),
     ],
+    // Mirrors the `paths` alias in tsconfig.json.
+    resolve: { alias: { '@hangman/shared': path.join(import.meta.dirname, '../shared/src/index.ts') } },
     test: { setupFiles: ['./test/apply-migrations.ts'] },
   };
 });

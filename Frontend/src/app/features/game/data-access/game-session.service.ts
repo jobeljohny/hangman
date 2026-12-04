@@ -15,13 +15,10 @@ import {
   throwError,
   timer,
 } from 'rxjs';
-import { GUESSABLE_KEY } from '../../../core/config/game.config';
-import { GameView } from '../../../core/models/game.model';
+import { GUESSABLE_KEY, GameEvent, GameView, achievementById } from '@hangman/shared';
 import { ApiService } from '../../../core/services/api.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
-import { achievementById } from '../../stats/achievements.data';
-import { GameEvent } from '../game.types';
 import { GameStateService } from './game-state.service';
 import { GameTimerService } from './game-timer.service';
 

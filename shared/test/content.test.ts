@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { ACHIEVEMENTS, ICON_NAMES, TIERS, TIPS, achievementById, achievementProgress, tierFor, tierIndexFor } from '../src';
+
+describe('achievements', () => {
+  it('has unique ids', () => {
+    const ids = ACHIEVEMENTS.map((a) => a.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('gives every counter entry a positive target', () => {
+    for (const a of ACHIEVEMENTS) {
+      if ('stat' in a) expect(a.target, a.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('meta_all needs every other achievement', () => {
+    expect(achievementById('meta_all')?.target).toBe(ACHIEVEMENTS.length - 1);
+  });
+
+  it('looks up by id', () => {
+    expect(achievementById('rounds_1')?.title).toBe('Opening Credits');
+    expect(achievementById('nope')).toBeUndefined();
+  });
+
+  it('computes capped progress', () => {
+    const c = { gamesPlayed: 3, roundsWon: 30, bestStreak: 0, highscore: 0, unlocked: 10 };
+    expect(achievementProgress({ stat: 'gamesPlayed', target: 5 }, c)).toEqual({ value: 3, target: 5, ratio: 0.6 });
+    expect(achievementProgress({ stat: 'roundsWon', target: 25 }, c)).toEqual({ value: 25, target: 25, ratio: 1 });
+    expect(achievementProgress({ stat: 'count', target: 25 }, c)).toEqual({ value: 10, target: 25, ratio: 0.4 });
+    expect(achievementProgress({}, c)).toBeNull();
+  });
+});
+
+describe('tiers', () => {
+  it('is sorted ascending and starts at 0', () => {
+    expect(TIERS[0].min).toBe(0);
+    for (let i = 1; i < TIERS.length; i++) expect(TIERS[i]!.min).toBeGreaterThan(TIERS[i - 1]!.min);
+  });
+
+  it('picks the highest reached tier', () => {
+    expect(tierFor(0).name).toBe('Rookie');
+    expect(tierFor(9).name).toBe('Rookie');
+    expect(tierFor(10).name).toBe('Apprentice');
+    expect(tierIndexFor(1_000_000)).toBe(TIERS.length - 1);
+  });
+});
+
+describe('icons', () => {
+  it('lists every icon used by content, and nothing else', () => {
+    const used = new Set<string>([...ACHIEVEMENTS.map((a) => a.icon), ...TIERS.map((t) => t.icon)]);
+    expect([...used].sort()).toEqual([...ICON_NAMES].sort());
+  });
+});
+
+describe('tips', () => {
+  it('is non-empty', () => {
+    expect(TIPS.length).toBeGreaterThan(0);
+  });
+});

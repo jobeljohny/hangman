@@ -2,7 +2,7 @@ import { LucideLightbulb } from '@lucide/angular';
 import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, effect, inject, signal, viewChild, ElementRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
-import { TIPS } from '../tips.data';
+import { TIPS } from '@hangman/shared';
 
 /** Rotates through gameplay tips. */
 @Component({

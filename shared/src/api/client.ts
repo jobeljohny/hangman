@@ -1,0 +1,127 @@
+import type { ApiErrorCode } from './errors';
+import { API_ROUTES } from './routes';
+import type {
+  CreateProfileBody,
+  GameRef,
+  GameView,
+  LeaderboardEntry,
+  Profile,
+  UnlockedAchievement,
+  UserStat,
+  UsernameCheck,
+} from './types';
+
+/**
+ * Framework-agnostic client for the Worker API, used by the mobile app. The web app keeps Angular's
+ * HttpClient (interceptors, testing utilities) and shares only the types and `API_ROUTES`.
+ *
+ * Typed against a minimal fetch shape instead of the DOM lib so it runs in every runtime.
+ */
+
+export interface FetchResponseLike {
+  ok: boolean;
+  status: number;
+  text(): Promise<string>;
+}
+
+export type FetchLike = (
+  url: string,
+  init: { method: string; headers: Record<string, string>; body?: string },
+) => Promise<FetchResponseLike>;
+
+export interface ApiClientOptions {
+  /** Absolute base URL ending with `/api/`, e.g. `https://hangmanonline.in/api/`. */
+  baseUrl: string;
+  /** Returns the current Firebase ID token, or null/undefined for guests. Called before every authed request. */
+  getToken?: () => Promise<string | null | undefined>;
+  /** Defaults to the global `fetch`. */
+  fetch?: FetchLike;
+}
+
+/** A non-2xx response (or a network failure, with status 0). */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    /** The `error` code from the response body, when there is one. */
+    readonly code: ApiErrorCode | undefined,
+    /** The parsed response body (may carry extra fields such as `reason` or `status`). */
+    readonly body: unknown,
+  ) {
+    super(code ?? `HTTP ${status}`);
+    this.name = 'ApiError';
+  }
+}
+
+type Method = 'GET' | 'POST' | 'DELETE';
+
+export function createApiClient(options: ApiClientOptions) {
+  const doFetch: FetchLike =
+    options.fetch ?? ((url, init) => (globalThis as unknown as { fetch: FetchLike }).fetch(url, init));
+  const base = options.baseUrl.endsWith('/') ? options.baseUrl : `${options.baseUrl}/`;
+
+  async function request<T>(method: Method, path: string, body?: unknown, auth = true): Promise<T> {
+    const headers: Record<string, string> = { accept: 'application/json' };
+    if (body !== undefined) headers['content-type'] = 'application/json';
+    if (auth && options.getToken) {
+      const token = await options.getToken();
+      if (token) headers['authorization'] = `Bearer ${token}`;
+    }
+
+    let res: FetchResponseLike;
+    try {
+      res = await doFetch(base + path, {
+        method,
+        headers,
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      });
+    } catch (err) {
+      throw new ApiError(0, undefined, err);
+    }
+
+    const text = await res.text();
+    let parsed: unknown = undefined;
+    if (text) {
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        parsed = text;
+      }
+    }
+    if (!res.ok) {
+      const code =
+        parsed && typeof parsed === 'object' && typeof (parsed as { error?: unknown }).error === 'string'
+          ? ((parsed as { error: string }).error as ApiErrorCode)
+          : undefined;
+      throw new ApiError(res.status, code, parsed);
+    }
+    return parsed as T;
+  }
+
+  return {
+    // ---- gameplay (server-driven) ----
+    startGame: () => request<GameView>('POST', API_ROUTES.gamesStart, {}),
+    submitGuess: (ref: GameRef, key: string) => request<GameView>('POST', API_ROUTES.gamesGuess, { ...ref, key }),
+    reportTimeout: (ref: GameRef) => request<GameView>('POST', API_ROUTES.gamesTimeout, ref),
+    nextRound: (ref: GameRef) => request<GameView>('POST', API_ROUTES.gamesNext, ref),
+
+    // ---- stats ----
+    getLeaderboard: () => request<LeaderboardEntry[]>('GET', API_ROUTES.leaderboard),
+    getMyStats: () => request<UserStat>('GET', API_ROUTES.myStats),
+    getMyAchievements: () => request<UnlockedAchievement[]>('GET', API_ROUTES.myAchievements),
+
+    // ---- profile ----
+    getMe: () => request<Profile>('GET', API_ROUTES.me),
+    /** Erases the signed-in user's profile and all gameplay data. */
+    deleteMe: () => request<{ deleted: boolean }>('DELETE', API_ROUTES.me),
+    createProfile: (body: CreateProfileBody) => request<Profile>('POST', API_ROUTES.profile, body),
+    checkUsername: (username: string) =>
+      request<UsernameCheck>(
+        'GET',
+        `${API_ROUTES.checkUsername}?username=${encodeURIComponent(username)}`,
+        undefined,
+        false,
+      ),
+  };
+}
+
+export type ApiClient = ReturnType<typeof createApiClient>;

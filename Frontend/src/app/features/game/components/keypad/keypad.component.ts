@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { KEYBOARD_ROWS } from '../../../../core/config/game.config';
+import { KEYBOARD_ROWS } from '@hangman/shared';
 
 type KeyState = 'idle' | 'correct' | 'wrong';
 

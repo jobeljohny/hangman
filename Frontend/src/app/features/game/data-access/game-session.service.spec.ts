@@ -1,10 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subject, of, throwError } from 'rxjs';
-import { GameView } from '../../../core/models/game.model';
+import { GameEvent, GameView } from '@hangman/shared';
 import { ApiService } from '../../../core/services/api.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { GameEvent } from '../game.types';
 import { GameSessionService } from './game-session.service';
 import { GameStateService } from './game-state.service';
 import { GameTimerService } from './game-timer.service';
