@@ -141,17 +141,24 @@ export default function GameScreen() {
   function onResultAction(action: ResultAction) {
     // A lost round ends the run: a good moment (maybe) to ask for a rating, once the player moves on.
     if (result && !result.won) void onRunFinished(result.roundsWon);
+    if (action === 'home') {
+      // Leave with the sheet in place: the screen unmounts with it, so nothing re-renders while it closes.
+      router.back();
+      return;
+    }
     setResult(null);
     setFeedback(null);
     if (action === 'next') void session.nextRound();
-    else if (action === 'retry') void session.start();
-    else router.back();
+    else void session.start();
   }
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]} edges={['top', 'bottom']}>
-      {/* While the result sheet is open the game behind it is hidden from screen readers (Android has no modal flag). */}
-      <View style={styles.root} importantForAccessibility={result ? 'no-hide-descendants' : 'auto'}>
+      {/* While the result sheet is open the game behind it is hidden from screen readers (Android has no modal flag).
+          collapsable={false}: a layout-only View is flattened away by Fabric unless a prop like this one forces it to
+          exist, so toggling the prop re-parented the whole game; racing the screen's removal ("Back to home"),
+          that crashed on Android 13 ("The specified child already has a parent"). */}
+      <View style={styles.root} collapsable={false} importantForAccessibility={result ? 'no-hide-descendants' : 'auto'}>
         <View style={styles.topBar}>
           <Pressable
             accessibilityRole="button"
