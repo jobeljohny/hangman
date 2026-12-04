@@ -41,3 +41,26 @@ export function tierIndexFor(roundsWon: number): number {
 export function tierFor(roundsWon: number): Tier {
   return TIERS[tierIndexFor(roundsWon)]!;
 }
+
+export interface TierProgress {
+  tier: Tier;
+  /** The next title, or null at the top. */
+  next: Tier | null;
+  /** Wins still needed for `next` (0 at the top). */
+  toNext: number;
+  /** 0..1 progress from `tier` to `next` (1 at the top). */
+  ratio: number;
+}
+
+/** Current title and progress towards the next one. */
+export function tierProgress(roundsWon: number): TierProgress {
+  const index = tierIndexFor(roundsWon);
+  const tier = TIERS[index]!;
+  const next = TIERS[index + 1] ?? null;
+  return {
+    tier,
+    next,
+    toNext: next ? next.min - roundsWon : 0,
+    ratio: next ? (roundsWon - tier.min) / (next.min - tier.min) : 1,
+  };
+}

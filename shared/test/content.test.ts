@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACHIEVEMENTS, ICON_NAMES, TIERS, TIPS, achievementById, achievementProgress, tierFor, tierIndexFor } from '../src';
+import { ACHIEVEMENTS, ICON_NAMES, TIERS, TIPS, achievementById, achievementProgress, summarizeStats, tierFor, tierIndexFor, tierProgress } from '../src';
 
 describe('achievements', () => {
   it('has unique ids', () => {
@@ -55,5 +55,28 @@ describe('icons', () => {
 describe('tips', () => {
   it('is non-empty', () => {
     expect(TIPS.length).toBeGreaterThan(0);
+  });
+});
+
+describe('tierProgress', () => {
+  it('measures progress to the next title', () => {
+    expect(tierProgress(20)).toMatchObject({ tier: { name: 'Apprentice' }, next: { name: 'Regular' }, toNext: 10, ratio: 0.5 });
+  });
+  it('tops out at the last title', () => {
+    expect(tierProgress(1_000_000)).toMatchObject({ next: null, toNext: 0, ratio: 1 });
+  });
+});
+
+describe('summarizeStats', () => {
+  it('derives lost rounds, ratio and average', () => {
+    expect(summarizeStats({ gamesPlayed: 34, roundsWon: 14 })).toEqual({
+      roundsLost: 34,
+      roundsPlayed: 48,
+      wonRatio: 14 / 48,
+      avgWinsPerGame: 0.4,
+    });
+  });
+  it('handles a new player', () => {
+    expect(summarizeStats({ gamesPlayed: 0, roundsWon: 0 })).toEqual({ roundsLost: 0, roundsPlayed: 0, wonRatio: 0, avgWinsPerGame: 0 });
   });
 });

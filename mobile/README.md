@@ -56,12 +56,14 @@ npm run doctor         # expo-doctor: dependency/config sanity
 ## Layout
 
 ```
-src/app/            routes (Expo Router): (tabs)/ = Play, Leaderboard, Stats, Settings; game.tsx = full-screen modal
+src/app/            routes (Expo Router): (tabs)/ = Play, Leaderboard, Stats, Settings; game.tsx = full-screen modal;
+                    titles.tsx, username.tsx
 src/components/     UI building blocks (AppText, Screen, Button, ...)
 src/theme/          useAppTheme(): palettes from @hangman/shared, fonts
 src/stores/         zustand stores: settings (persisted with expo-sqlite kv-store), auth (session + profile)
 src/services/       API client (@hangman/shared createApiClient), Firebase auth, React Query client, toasts
 src/hooks/          screen hooks (e.g. debounced username availability)
+src/features/leaderboard/, src/features/stats/  leaderboard podium/rows, stats cards, achievements grid + sheet
 src/features/game/  game UI (HUD, word, gallows, keypad, result sheet), useGameSession (wraps the shared
                     GameSession), sound + haptics
 assets/sounds/      game sound effects, synthesized by scripts/generate-sounds.mjs (re-run to tweak)
