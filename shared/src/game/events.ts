@@ -11,6 +11,8 @@ export type GameEvent =
   | { type: 'feedback'; feedback: GuessFeedback }
   | { type: 'round-over'; won: boolean }
   | { type: 'username-required' }
+  /** Achievement ids unlocked by the latest response (signed-in runs only). */
+  | { type: 'achievements'; ids: string[] }
   | { type: 'abort'; reason: 'session-replaced' | 'error' };
 
 export type ResultAction = 'next' | 'retry' | 'home';
