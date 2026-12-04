@@ -27,14 +27,18 @@ interface SettingsRowProps {
   onPress?: () => void;
   /** Custom right-hand content (switch, segmented control...). */
   children?: ReactNode;
+  /** Destructive action (e.g. delete account). */
+  danger?: boolean;
 }
 
-export function SettingsRow({ icon: Icon, label, value, onPress, children }: SettingsRowProps) {
+export function SettingsRow({ icon: Icon, label, value, onPress, children, danger }: SettingsRowProps) {
   const { colors } = useAppTheme();
   const content = (
     <>
-      <Icon size={20} color={colors.textMuted} />
-      <AppText style={styles.label}>{label}</AppText>
+      <Icon size={20} color={danger ? colors.danger : colors.textMuted} />
+      <AppText style={styles.label} color={danger ? 'danger' : 'text'}>
+        {label}
+      </AppText>
       {value !== undefined && (
         <AppText variant="label" color="textMuted">
           {value}
@@ -46,7 +50,7 @@ export function SettingsRow({ icon: Icon, label, value, onPress, children }: Set
   );
   return onPress ? (
     <Pressable
-      accessibilityRole="link"
+      accessibilityRole="button"
       onPress={onPress}
       android_ripple={{ color: colors.accentSoft }}
       style={styles.row}>

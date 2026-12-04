@@ -1,24 +1,22 @@
 import '@/stores/settings'; // hydrates synchronously and applies the saved theme before first render
 
-import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { queryClient } from '@/services/query-client';
+import { useAuth } from '@/stores/auth';
 import { navigationTheme, useAppTheme } from '@/theme';
 
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 30_000, retry: 2 } },
-});
-
-// React Query's "refetch on focus" listens to the browser; on native, app foregrounding is the focus.
-AppState.addEventListener('change', (status) => focusManager.setFocused(status === 'active'));
+// Restore the Firebase session as early as possible.
+useAuth.getState().init();
 
 export default function RootLayout() {
   const theme = useAppTheme();
+  const needsUsername = useAuth((s) => s.status === 'needsUsername');
 
   useEffect(() => {
     // Root view colour: shows behind screen transitions and the keyboard instead of white.
@@ -31,9 +29,15 @@ export default function RootLayout() {
         <ThemeProvider value={navigationTheme(theme)}>
           <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
           <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="(tabs)" />
-            {/* The game covers the tabs: no distractions mid-round. */}
-            <Stack.Screen name="game" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+            {/* A signed-in user without a username must pick one first (same rule as the web). */}
+            <Stack.Protected guard={!needsUsername} redirectTo="/username">
+              <Stack.Screen name="(tabs)" />
+              {/* The game covers the tabs: no distractions mid-round. */}
+              <Stack.Screen name="game" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+            </Stack.Protected>
+            <Stack.Protected guard={needsUsername} redirectTo="/">
+              <Stack.Screen name="username" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
+            </Stack.Protected>
           </Stack>
         </ThemeProvider>
       </QueryClientProvider>

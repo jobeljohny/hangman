@@ -5,6 +5,8 @@
     "paths": {
       "@/*": ["./src/*"],
       "@/assets/*": ["./assets/*"],
+      // Local Expo modules (native code in ./modules, autolinked).
+      "@modules/*": ["./modules/*"],
       // Source-only shared package (see ../shared/package.json); metro.config.js watches the folder.
       "@hangman/shared": ["../shared/src/index.ts"]
     }
