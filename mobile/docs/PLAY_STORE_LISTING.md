@@ -10,8 +10,9 @@ collecting something new, e.g. if Analytics or Crashlytics is added. Release mec
 | Field | Value |
 | --- | --- |
 | Package | `in.hangmanonline.app` (the `.dev` package is never uploaded) |
-| App name (≤ 30) | Hangman Online |
+| App name (≤ 30) | **Hangman Online: Movie Game** (store title only; the on-device name stays *Hangman Online*, set in `app.config.ts`) |
 | App or game | Game, category **Word** (tags: Word, Trivia, Puzzle) |
+| Keywords to keep in the text | movie game, guess the movie, hangman, word game, movie quiz, film trivia |
 | Free or paid | Free. No ads, no in-app purchases |
 | Contact email | `SITE_INFO.contactEmail` in `shared/src/content/site.ts` |
 | Website | https://hangmanonline.in |
@@ -19,21 +20,24 @@ collecting something new, e.g. if Analytics or Crashlytics is added. Release mec
 
 **Short description (≤ 80):**
 
-> Guess the hidden movie title letter by letter before time and lives run out.
+> Guess the movie title letter by letter in this fast hangman movie game.
 
 **Full description (≤ 4000):**
 
-> Hangman Online is the classic word game with a twist: every puzzle is a movie title.
+> Hangman Online is a hangman movie game: the classic word game where every puzzle is a film title.
 >
-> A random film is hidden behind blanks. Tap letters to reveal it before the gallows is complete or the 60-second
-> clock runs out. Solve it and the next round begins. Faster solves and later rounds score more, so how long a
-> streak can you build?
+> Guess the movie before it's too late. A random movie title is hidden behind blanks; tap letters to reveal it
+> before the gallows is complete or the 60-second clock runs out. Solve it and the next round begins. Faster
+> guesses and later rounds score more, so how long a streak can you build?
+>
+> A MOVIE QUIZ FOR FILM FANS
+> Thousands of movie titles, from all-time classics to recent releases. If you love film trivia, word games or
+> classic hangman, this one is for you.
 >
 > FEATURES
-> • Thousands of movie titles, from all-time classics to recent releases
-> • Six lives and 60 seconds per round
+> • Guess the movie letter by letter: six lives and 60 seconds per round
 > • Streak scoring: faster solves and later rounds are worth more
-> • Global leaderboard: sign in with Google and compete with players worldwide
+> • Global leaderboard: sign in with Google and compete with movie fans worldwide
 > • Stats: games played, win rate, best streak and your global rank
 > • Achievements and titles to unlock as you improve
 > • One account with the website, hangmanonline.in
