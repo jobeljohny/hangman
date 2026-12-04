@@ -45,3 +45,9 @@ example
 # Local Expo modules: Gradle output
 /modules/*/android/build/
 /modules/*/android/.gradle/
+
+# Release secrets and local release inputs (docs/RELEASE.md)
+keystore.properties
+*.keystore
+play-service-account.json
+release-notes.txt

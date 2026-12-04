@@ -1,8 +1,13 @@
 #!/usr/bin/env node
 /**
- * Renders the gallows mark (same geometry as the logo: viewBox 0 0 40 40, stroke 3, round caps) into
- * single-colour PNGs that Android needs as masks:
- *   assets/images/notification-icon.png  96×96, white on transparent (status bar / notification icon)
+ * Renders every app icon from the gallows mark (same geometry as the logo: viewBox 0 0 40 40, stroke 3,
+ * round caps), so they all match the in-app logo exactly:
+ *   assets/images/adaptive-icon.png      432×432 orange mark on transparent (adaptive icon foreground)
+ *   assets/images/monochrome-icon.png    432×432 white mark on transparent (Android 13+ themed icons)
+ *   assets/images/icon.png              1024×1024 orange mark on the dark background (legacy icon)
+ *   assets/images/splash-icon.png        512×512 orange mark on transparent (splash screen)
+ *   assets/images/notification-icon.png   96×96  white mark on transparent (status bar / notifications)
+ *   assets/store/play-icon.png           512×512 orange mark on the dark background (Play Store listing)
  * No image tooling needed: strokes are rasterized with a signed-distance anti-alias and written as PNG.
  *   node scripts/generate-icons.mjs
  */
@@ -11,7 +16,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
 
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '../assets/images');
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // Logo geometry (src/components/logo.tsx): "M6 36h22M12 36V5h18v6" + circle (30,16) r4.
 const SEGMENTS = [
@@ -69,17 +74,16 @@ function chunk(type, data) {
   return Buffer.concat([len, body, crc]);
 }
 
-/** RGBA PNG of a solid colour with the given alpha mask. */
-function png(size, alpha, [r, g, b]) {
+/** RGBA PNG: `fg` through the alpha mask, over `bg` (opaque) or transparency when `bg` is null. */
+function png(size, alpha, fg, bg = null) {
   const raw = Buffer.alloc(size * (size * 4 + 1));
   for (let y = 0; y < size; y++) {
     raw[y * (size * 4 + 1)] = 0; // filter: none
     for (let x = 0; x < size; x++) {
       const o = y * (size * 4 + 1) + 1 + x * 4;
-      raw[o] = r;
-      raw[o + 1] = g;
-      raw[o + 2] = b;
-      raw[o + 3] = Math.round(alpha[y * size + x] * 255);
+      const a = alpha[y * size + x];
+      for (let ch = 0; ch < 3; ch++) raw[o + ch] = bg ? Math.round(fg[ch] * a + bg[ch] * (1 - a)) : fg[ch];
+      raw[o + 3] = bg ? 255 : Math.round(a * 255);
     }
   }
   const ihdr = Buffer.alloc(13);
@@ -95,8 +99,25 @@ function png(size, alpha, [r, g, b]) {
   ]);
 }
 
-mkdirSync(OUT, { recursive: true });
-// Notification icons: 96 px (xxxhdpi), content within the central ~80% (Material guidance).
-const file = join(OUT, 'notification-icon.png');
-writeFileSync(file, png(96, renderMask(96, 12, 1.2), [255, 255, 255]));
-console.log(file);
+const ORANGE = [0xf2, 0x92, 0x16]; // PALETTES.dark.accent
+const WHITE = [255, 255, 255];
+const DARK = [0x0d, 0x0d, 0x10]; // PALETTES.dark.bg
+
+// Adaptive icons are 108 dp with a 66 dp safe zone (the launcher masks the rest), so the mark sits
+// well inside the middle: padding 108/432 leaves a 216 px (~54 dp) box.
+const ICONS = [
+  { file: 'assets/images/adaptive-icon.png', size: 432, padding: 108, fg: ORANGE },
+  { file: 'assets/images/monochrome-icon.png', size: 432, padding: 108, fg: WHITE },
+  { file: 'assets/images/icon.png', size: 1024, padding: 224, fg: ORANGE, bg: DARK },
+  { file: 'assets/images/splash-icon.png', size: 512, padding: 64, fg: ORANGE },
+  // Notification icons: 96 px (xxxhdpi), content within the central ~80% (Material guidance).
+  { file: 'assets/images/notification-icon.png', size: 96, padding: 12, fg: WHITE },
+  { file: 'assets/store/play-icon.png', size: 512, padding: 112, fg: ORANGE, bg: DARK },
+];
+
+for (const icon of ICONS) {
+  const file = join(ROOT, icon.file);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, png(icon.size, renderMask(icon.size, icon.padding, 1.2), icon.fg, icon.bg ?? null));
+  console.log(icon.file);
+}

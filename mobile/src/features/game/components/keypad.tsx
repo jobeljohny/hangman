@@ -60,8 +60,7 @@ function Key({ label, state, disabled, onPress }: KeyProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label.toUpperCase()}
-      accessibilityHint={state === 'correct' ? 'in the title' : state === 'wrong' ? 'not in the title' : undefined}
+      accessibilityLabel={`${label.toUpperCase()}${state === 'correct' ? ', in the title' : state === 'wrong' ? ', not in the title' : ''}`}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={() => onPress(label)}

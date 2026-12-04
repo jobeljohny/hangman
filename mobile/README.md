@@ -53,6 +53,17 @@ npm run lint
 npm run doctor         # expo-doctor: dependency/config sanity
 ```
 
+## Release
+
+```bash
+npm run release        # interactive: upload key (first run) → version bump → signed AAB → Google Play upload
+npm run android:prod   # try a prod release build on a device (debug-signed without keystore.properties)
+```
+
+Version lives in `version.json`. Setup (upload key, Firebase fingerprints, Play service account) and the release flow
+are in [docs/RELEASE.md](docs/RELEASE.md); Play Console answers (listing, Data safety, content rating) in
+[docs/PLAY_STORE_LISTING.md](docs/PLAY_STORE_LISTING.md).
+
 ## Layout
 
 ```
@@ -67,10 +78,12 @@ src/features/leaderboard/, src/features/stats/  leaderboard podium/rows, stats c
 src/features/game/  game UI (HUD, word, gallows, keypad, result sheet), useGameSession (wraps the shared
                     GameSession), sound + haptics
 assets/sounds/      game sound effects, synthesized by scripts/generate-sounds.mjs (re-run to tweak)
-assets/images/notification-icon.png  rendered from the logo geometry by scripts/generate-icons.mjs
+assets/images/, assets/store/  all icons are rendered from the logo geometry by scripts/generate-icons.mjs
 src/features/home/  title screen (demo board, player summary, tips)
-plugins/            local config plugins (e.g. Android accent colour for native dialogs)
+plugins/            local config plugins (Android accent colour for native dialogs, release signing)
 modules/            local Expo modules with native code (google-credential: Credential Manager sign-in)
 src/config/env.ts   variant + API URL (from app.config.ts `extra`)
-app.config.ts       variants, package ids, fonts, splash/icon; android/ is generated from it (gitignored)
+app.config.ts       variants, package ids, fonts, splash/icon, prod permission trims; android/ is generated from it
+scripts/            asset generators (icons, sounds) and the release pipeline (release, bump-version, play-upload)
+docs/               release guide and Play Console answers
 ```

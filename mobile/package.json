@@ -6,6 +6,7 @@
     "@expo-google-fonts/bebas-neue": "^0.4.1",
     "@expo-google-fonts/inter": "^0.4.2",
     "@react-native-community/datetimepicker": "9.2.1",
+    "@react-native-community/netinfo": "12.0.1",
     "@react-native-firebase/app": "^27.2.0",
     "@react-native-firebase/auth": "^27.2.0",
     "@tanstack/react-query": "^5.108.4",
@@ -42,6 +43,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@googleapis/androidpublisher": "^42.4.0",
     "@types/node": "^22.20.7",
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
@@ -51,11 +53,13 @@
   "scripts": {
     "start": "expo start --dev-client",
     "android": "expo run:android",
-    "android:prod": "APP_VARIANT=prod expo run:android --variant release",
+    "android:prod": "APP_VARIANT=prod expo prebuild --platform android --clean && APP_VARIANT=prod expo run:android --variant release",
     "prebuild": "expo prebuild --platform android --clean",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "doctor": "expo-doctor"
+    "doctor": "expo-doctor",
+    "bump": "node scripts/bump-version.mjs",
+    "release": "node scripts/release.mjs"
   },
   "private": true
 }

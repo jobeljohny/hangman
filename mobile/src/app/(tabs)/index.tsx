@@ -20,7 +20,7 @@ export default function PlayScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.hero}>
           <Logo size={52} />
-          <AppText variant="caption" color="accent" style={styles.eyebrow}>
+          <AppText variant="caption" color="accent" numberOfLines={1} adjustsFontSizeToFit style={styles.eyebrow}>
             THE MOVIE GUESSING GAME
           </AppText>
           <AppText color="textMuted" style={styles.center}>

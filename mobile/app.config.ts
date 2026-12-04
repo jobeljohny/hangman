@@ -47,6 +47,44 @@ if (!GOOGLE_WEB_CLIENT_ID) {
   );
 }
 
+/** Release version: bumped by scripts/bump-version.mjs (versionCode must rise with every Play upload). */
+const VERSION = JSON.parse(readFileSync(join(__dirname, 'version.json'), 'utf8')) as {
+  versionName: string;
+  versionCode: number;
+};
+
+/**
+ * Permissions that libraries merge into the manifest but the app never uses: Expo's template defaults
+ * (storage, overlay), biometric/fingerprint from the Google sign-in stack, dev-client networking, and
+ * launcher badge permissions from expo-notifications' badge support. Removed from prod so the Play
+ * listing shows only what the app needs; dev keeps them (the dev client uses some).
+ */
+const BLOCKED_PERMISSIONS = [
+  'android.permission.SYSTEM_ALERT_WINDOW',
+  'android.permission.READ_EXTERNAL_STORAGE',
+  'android.permission.WRITE_EXTERNAL_STORAGE',
+  'android.permission.USE_BIOMETRIC',
+  'android.permission.USE_FINGERPRINT',
+  'android.permission.ACCESS_LOCAL_NETWORK',
+  'android.permission.CHANGE_WIFI_MULTICAST_STATE',
+  'android.permission.READ_APP_BADGE',
+  'com.sec.android.provider.badge.permission.READ',
+  'com.sec.android.provider.badge.permission.WRITE',
+  'com.htc.launcher.permission.READ_SETTINGS',
+  'com.htc.launcher.permission.UPDATE_SHORTCUT',
+  'com.sonyericsson.home.permission.BROADCAST_BADGE',
+  'com.sonymobile.home.permission.PROVIDER_INSERT_BADGE',
+  'com.anddoes.launcher.permission.UPDATE_COUNT',
+  'com.majeur.launcher.permission.UPDATE_BADGE',
+  'com.huawei.android.launcher.permission.CHANGE_BADGE',
+  'com.huawei.android.launcher.permission.READ_SETTINGS',
+  'com.huawei.android.launcher.permission.WRITE_SETTINGS',
+  'com.oppo.launcher.permission.READ_SETTINGS',
+  'com.oppo.launcher.permission.WRITE_SETTINGS',
+  'me.everything.badger.permission.BADGE_COUNT_READ',
+  'me.everything.badger.permission.BADGE_COUNT_WRITE',
+];
+
 const BG_DARK = '#0d0d10';
 
 const font = (weight: string) => `node_modules/@expo-google-fonts/inter/${weight}/Inter_${weight}.ttf`;
@@ -55,7 +93,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: IS_PROD ? 'Hangman Online' : 'Hangman Dev',
   slug: 'hangman-online',
-  version: '0.1.0',
+  version: VERSION.versionName,
   orientation: 'portrait',
   scheme: IS_PROD ? 'hangmanonline' : 'hangmanonline-dev',
   userInterfaceStyle: 'automatic',
@@ -63,13 +101,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   backgroundColor: BG_DARK,
   android: {
     package: IS_PROD ? 'in.hangmanonline.app' : 'in.hangmanonline.app.dev',
-    versionCode: 1,
+    versionCode: VERSION.versionCode,
     googleServicesFile: GOOGLE_SERVICES_FILE,
+    // All icon images are rendered from the logo geometry by scripts/generate-icons.mjs.
     adaptiveIcon: {
       foregroundImage: './assets/images/adaptive-icon.png',
+      // Android 13+ "themed icons": the launcher tints this white mark to the wallpaper palette.
+      monochromeImage: './assets/images/monochrome-icon.png',
       backgroundColor: BG_DARK,
     },
     predictiveBackGestureEnabled: true,
+    ...(IS_PROD && { blockedPermissions: BLOCKED_PERMISSIONS }),
   },
   ios: {
     bundleIdentifier: IS_PROD ? 'in.hangmanonline.app' : 'in.hangmanonline.app.dev',
@@ -81,7 +123,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         backgroundColor: BG_DARK,
         image: './assets/images/splash-icon.png',
-        imageWidth: 160,
+        imageWidth: 120,
       },
     ],
     [
@@ -124,6 +166,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ['./plugins/with-android-accent', { light: '#d46f00', dark: '#f29216' }],
     '@react-native-firebase/app',
     '@react-native-firebase/auth',
+    // Release builds signed with the upload key from mobile/keystore.properties (docs/RELEASE.md).
+    './plugins/with-release-signing',
     [
       'expo-build-properties',
       {
@@ -132,6 +176,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           // defaults to Kotlin 2.2, which can't read it. Must be a version Expo publishes its Kotlin compiler plugins
           // for (io.github.expo:expo-modules-v2-compiler-plugin, pika-compiler). Revisit (likely remove) on the next Expo SDK upgrade.
           kotlinVersion: '2.4.20',
+          // R8 + resource shrinking for release builds (smaller download). Library keep rules ship as
+          // consumer ProGuard files; verify a release build (sign-in, a full game) after adding native deps.
+          enableMinifyInReleaseBuilds: true,
+          enableShrinkResourcesInReleaseBuilds: true,
         },
       },
     ],
