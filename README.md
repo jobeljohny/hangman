@@ -47,13 +47,14 @@ Guess the movie, one letter at a time, before a very unfortunate stick figure ru
 
 ## Architecture
 
-| Layer    | Tech                                                        | Where       |
-| -------- | ----------------------------------------------------------- | ----------- |
-| Frontend | Angular 22 (standalone, signals, zoneless) + CDK, prerendered at build time | `Frontend/` |
-| Auth     | Firebase Authentication (email/password + Google)           | Firebase    |
-| Hosting + API | One Cloudflare Worker: static assets for the site, Hono for `/api/*` | `worker/` |
-| Database | Cloudflare D1 (SQLite): users, stats, sessions, ~12k movies | `worker/migrations/` |
-| Shared   | Pure TypeScript used by the web app, the Worker and the upcoming Android app: API types and client, game rules, achievements/tiers/tips, username rules, theme tokens | `shared/` |
+| Layer         | Tech                                                                                                                                                         | Where                |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| Frontend      | Angular 22 (standalone, signals, zoneless) + CDK, prerendered at build time                                                                                  | `Frontend/`          |
+| Auth          | Firebase Authentication (email/password + Google)                                                                                                            | Firebase             |
+| Hosting + API | One Cloudflare Worker: static assets for the site, Hono for `/api/*`                                                                                         | `worker/`            |
+| Database      | Cloudflare D1 (SQLite): users, stats, sessions, ~12k movies                                                                                                  | `worker/migrations/` |
+| Shared        | Pure TypeScript used by the web app, the Worker and the Android app: API types and client, game rules, achievements/tiers/tips, username rules, theme tokens | `shared/`            |
+| Android       | Expo (React Native) app, in progress                                                                                                                         |
 
 `shared/` is source-only: `Frontend/` and `worker/` import it as `@hangman/shared` through a tsconfig
 path alias, so it has no build step and nothing to install for builds. The achievement catalog lives
