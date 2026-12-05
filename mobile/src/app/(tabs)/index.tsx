@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText } from '@/components/app-text';
 import { DemoBoard } from '@/features/home/demo-board';
 import { Gallows } from '@/features/home/gallows';
+import { PlayerCard } from '@/features/home/player-card';
 import { HomeLinks } from '@/features/home/home-links';
 import { TipCard } from '@/features/home/tip-card';
 import { FONT, RADIUS, SPACE, useAppTheme } from '@/theme';
@@ -40,6 +41,7 @@ export default function PlayScreen() {
           </AppText>
         </Pressable>
 
+        <PlayerCard />
         <HomeLinks />
         <TipCard />
       </ScrollView>
