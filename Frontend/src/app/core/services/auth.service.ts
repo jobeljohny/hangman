@@ -39,8 +39,8 @@ export class AuthService {
   readonly isSignedIn = computed(() => !!this._user());
   readonly username = computed(() => this._profile()?.username ?? '');
   readonly role = computed(() => this._profile()?.role ?? '');
-  /** Splits the Google display name for pre-filling the onboarding form. */
-  readonly suggestedNames = computed(() => {
+  /** Splits the Google display name into the profile's first/last name. */
+  private readonly namesFromGoogle = computed(() => {
     const parts = (this._user()?.displayName ?? '').trim().split(/\s+/).filter(Boolean);
     return { firstName: parts[0] ?? '', lastName: parts.slice(1).join(' ') };
   });
@@ -73,9 +73,9 @@ export class AuthService {
     await this.firebase.signInWithGoogle();
   }
 
-  async completeProfile(username: string, firstName: string, lastName: string) {
+  async completeProfile(username: string) {
     try {
-      const profile = await firstValueFrom(this.api.createProfile({ username, firstName, lastName }));
+      const profile = await firstValueFrom(this.api.createProfile({ username, ...this.namesFromGoogle() }));
       this.setProfile(profile);
       this.notify.profileSaved(profile.username);
       return profile;

@@ -1,5 +1,3 @@
-@use 'breakpoints' as bp;
-
 .dialog {
   display: flex;
   flex-direction: column;
@@ -27,19 +25,6 @@ form {
   width: 100%;
   margin-top: var(--space-2);
   text-align: left;
-}
-
-.names {
-  display: grid;
-  gap: var(--space-3);
-
-  @include bp.up(sm) {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-.optional {
-  color: var(--text-faint);
 }
 
 .busy {

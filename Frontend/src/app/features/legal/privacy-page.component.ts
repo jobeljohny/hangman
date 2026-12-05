@@ -19,7 +19,7 @@ const SECTIONS: readonly LegalSection[] = [
     paragraphs: ['If you play as a guest, we collect no account data. If you sign in with Google, we handle:'],
     items: [
       'Google account details: your Google user ID, email address, display name and profile photo URL, supplied by Google Sign-In through Firebase Authentication. We do not receive your Google password.',
-      'Profile details you give us: the username you choose, and your first and last name (pre-filled from Google; you can edit them). Your username is shown publicly on the leaderboard.',
+      'Profile details: the username you choose, and your first and last name (taken from your Google display name). Your username is shown publicly on the leaderboard.',
       'Gameplay data: highscore, rounds won, games played, streaks, unlocked achievements, titles, and the state of any game in progress (current movie, round, score, lives and guessed letters).',
       'Recently played movies, so that we avoid repeating titles.',
     ],

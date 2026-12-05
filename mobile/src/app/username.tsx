@@ -8,7 +8,7 @@ import { Logo } from '@/components/logo';
 import { TextField, type FieldHint } from '@/components/text-field';
 import { useUsernameCheck, type UsernameCheckState } from '@/hooks/use-username-check';
 import { notify } from '@/services/notify';
-import { UsernameTakenError, suggestedNames, useAuth } from '@/stores/auth';
+import { UsernameTakenError, useAuth } from '@/stores/auth';
 import { SPACE, useAppTheme } from '@/theme';
 
 function usernameHint(check: UsernameCheckState, show: boolean): FieldHint | null {
@@ -41,10 +41,7 @@ export default function UsernameScreen() {
   const completeProfile = useAuth((s) => s.completeProfile);
   const signOut = useAuth((s) => s.signOut);
 
-  const [names] = useState(() => suggestedNames(user));
   const [username, setUsername] = useState('');
-  const [firstName, setFirstName] = useState(names.firstName);
-  const [lastName, setLastName] = useState(names.lastName);
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
   /** Taken between the availability check and submit (race with another player). */
@@ -52,15 +49,14 @@ export default function UsernameScreen() {
 
   const remoteCheck = useUsernameCheck(username);
   const check: UsernameCheckState = takenOnSubmit === username ? { kind: 'taken' } : remoteCheck;
-  const firstNameMissing = !firstName.trim();
-  const canSubmit = (check.kind === 'available' || check.kind === 'unknown') && !firstNameMissing && !busy;
+  const canSubmit = (check.kind === 'available' || check.kind === 'unknown') && !busy;
 
   async function save() {
     setSubmitted(true);
     if (!canSubmit) return;
     setBusy(true);
     try {
-      await completeProfile(username, firstName.trim(), lastName.trim());
+      await completeProfile(username);
       // Status becomes signedIn → the root layout's guard returns to the tabs.
     } catch (err) {
       if (err instanceof UsernameTakenError) {
@@ -98,28 +94,9 @@ export default function UsernameScreen() {
             autoCorrect={false}
             autoComplete="username-new"
             maxLength={20}
-            returnKeyType="next"
-            hint={usernameHint(check, submitted)}
-          />
-          <TextField
-            label="First name"
-            value={firstName}
-            onChangeText={setFirstName}
-            autoComplete="name-given"
-            textContentType="givenName"
-            maxLength={50}
-            hint={submitted && firstNameMissing ? { kind: 'error', text: 'Name is required' } : null}
-          />
-          <TextField
-            label="Last name"
-            optional
-            value={lastName}
-            onChangeText={setLastName}
-            autoComplete="name-family"
-            textContentType="familyName"
-            maxLength={50}
             returnKeyType="done"
             onSubmitEditing={() => void save()}
+            hint={usernameHint(check, submitted)}
           />
 
           {busy ? (
