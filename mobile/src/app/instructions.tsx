@@ -58,7 +58,6 @@ function FaqRow({ item }: { item: FaqItem }) {
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen(!open)}
-        android_ripple={{ color: colors.accentSoft }}
         style={styles.question}>
         <AppText variant="heading" style={styles.grow}>
           {item.q}

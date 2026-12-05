@@ -13,8 +13,7 @@ export function HomeLinks() {
       accessibilityRole="link"
       accessibilityLabel="How to play"
       onPress={() => router.push('/instructions')}
-      android_ripple={{ color: colors.accentSoft }}
-      style={[styles.pill, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      style={({ pressed }) => [styles.pill, { backgroundColor: colors.surface, borderColor: colors.border }, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}>
       <View style={[styles.badge, { backgroundColor: colors.accentSoft }]}>
         <CircleHelp size={16} color={colors.accent} />
       </View>

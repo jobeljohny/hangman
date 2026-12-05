@@ -33,8 +33,7 @@ export default function PlayScreen() {
           accessibilityRole="button"
           accessibilityLabel="Play"
           onPress={() => router.push('/game')}
-          android_ripple={{ color: colors.accentStrong }}
-          style={[styles.play, { backgroundColor: colors.accent }]}>
+          style={({ pressed }) => [styles.play, { backgroundColor: colors.accent }, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}>
           <Play size={20} color={colors.onAccent} fill={colors.onAccent} />
           <AppText color="onAccent" style={styles.playLabel}>
             PLAY

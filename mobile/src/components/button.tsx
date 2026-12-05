@@ -22,13 +22,13 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled }: 
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      android_ripple={{ color: primary ? colors.accentStrong : colors.accentSoft }}
-      style={[
+      style={({ pressed }) => [
         styles.base,
         primary
           ? { backgroundColor: colors.accent }
           : { backgroundColor: colors.surface, borderColor: colors.borderStrong, borderWidth: 1 },
         disabled && styles.disabled,
+        pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
       ]}>
       <View style={styles.row}>
         {icon}

@@ -52,8 +52,7 @@ export function SettingsRow({ icon: Icon, label, value, onPress, children, dange
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      android_ripple={{ color: colors.accentSoft }}
-      style={styles.row}>
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.accentSoft }]}>
       {content}
     </Pressable>
   ) : (
