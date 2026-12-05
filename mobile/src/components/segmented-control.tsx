@@ -13,7 +13,7 @@ interface SegmentedControlProps<T extends string> {
 export function SegmentedControl<T extends string>({ options, value, onChange, accessibilityLabel }: SegmentedControlProps<T>) {
   const { colors } = useAppTheme();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel} style={[styles.track, { backgroundColor: colors.surfaceSunken }]}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel} style={[styles.track, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       {options.map((o) => {
         const selected = o.value === value;
         return (
@@ -34,10 +34,10 @@ export function SegmentedControl<T extends string>({ options, value, onChange, a
 }
 
 const styles = StyleSheet.create({
-  track: { flexDirection: 'row', borderRadius: RADIUS.pill, padding: 3 },
+  track: { flexDirection: 'row', borderRadius: RADIUS.pill, borderWidth: 1, padding: 3 },
   segment: {
-    minHeight: 40,
-    minWidth: 64,
+    minHeight: 38,
+    flex: 1,
     paddingHorizontal: SPACE[3],
     borderRadius: RADIUS.pill,
     alignItems: 'center',

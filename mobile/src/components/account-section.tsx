@@ -79,7 +79,7 @@ export function AccountSection() {
 
 const styles = StyleSheet.create({
   center: { minHeight: 72, alignItems: 'center', justifyContent: 'center' },
-  guest: { padding: SPACE[4], gap: SPACE[3] },
-  identity: { flexDirection: 'row', alignItems: 'center', gap: SPACE[3], paddingHorizontal: SPACE[4], paddingVertical: SPACE[3] },
+  guest: { paddingVertical: SPACE[3], paddingHorizontal: SPACE[1], gap: SPACE[3] },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: SPACE[3], paddingHorizontal: SPACE[1], paddingVertical: SPACE[3] },
   grow: { flex: 1 },
 });
