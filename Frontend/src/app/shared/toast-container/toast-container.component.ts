@@ -11,6 +11,7 @@ import { ToastService } from '../../core/services/toast.service';
           type="button"
           class="toast"
           [class]="'toast toast--' + toast.type"
+          [class.toast--leaving]="toast.leaving"
           [attr.role]="toast.type === 'error' ? 'alert' : 'status'"
           (click)="toasts.dismiss(toast.id)"
         >
@@ -59,9 +60,13 @@ import { ToastService } from '../../core/services/toast.service';
       &--warning { border-left-color: var(--accent); }
       &--info { border-left-color: var(--info); }
       &--achievement {
-        border-color: var(--accent);
-        background: linear-gradient(135deg, var(--accent-soft), var(--surface-raised) 70%);
+        border-color: var(--border);
+        border-left-color: var(--accent);
         font-weight: 600;
+      }
+      &--leaving {
+        animation: toast-out 260ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
+        pointer-events: none;
       }
     }
 
@@ -78,7 +83,14 @@ import { ToastService } from '../../core/services/toast.service';
     @keyframes toast-in {
       from {
         opacity: 0;
-        transform: translateX(24px);
+        transform: translateX(calc(100% + var(--space-4)));
+      }
+    }
+
+    @keyframes toast-out {
+      to {
+        opacity: 0;
+        transform: translateX(calc(100% + var(--space-4)));
       }
     }
   `,

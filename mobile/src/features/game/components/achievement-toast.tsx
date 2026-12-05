@@ -1,7 +1,7 @@
 import { Trophy } from 'lucide-react-native';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
+import Animated, { Easing, SlideInRight, SlideOutRight } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
@@ -45,18 +45,18 @@ export function AchievementToasts({ queue, onDone }: { queue: Toast[]; onDone: (
     <View pointerEvents="none" style={[styles.host, { top: insets.top + SPACE[1] }]}>
       <Animated.View
         key={current.id}
-        entering={FadeInUp.springify().damping(16)}
-        exiting={FadeOutUp.duration(200)}
+        entering={SlideInRight.duration(280).easing(Easing.out(Easing.cubic))}
+        exiting={SlideOutRight.duration(220).easing(Easing.in(Easing.cubic))}
         accessibilityLiveRegion="assertive"
-        style={[styles.toast, { backgroundColor: colors.surfaceRaised, borderColor: colors.accent }]}>
-        <View style={[styles.icon, { backgroundColor: colors.accentSoft }]}>
-          <Trophy size={20} color={colors.accent} />
-        </View>
+        style={[styles.toast, { backgroundColor: colors.surfaceRaised, borderLeftColor: colors.accent }]}>
+        <Trophy size={16} color={colors.accent} />
         <View style={styles.text}>
           <AppText variant="caption" color="accent" style={styles.title}>
             {current.title.toUpperCase()}
           </AppText>
-          <AppText variant="label">{current.message}</AppText>
+          <AppText variant="label" style={styles.message}>
+            {current.message}
+          </AppText>
         </View>
       </Animated.View>
     </View>
@@ -64,20 +64,21 @@ export function AchievementToasts({ queue, onDone }: { queue: Toast[]; onDone: (
 }
 
 const styles = StyleSheet.create({
-  host: { position: 'absolute', left: SPACE[4], right: SPACE[4], alignItems: 'center' },
+  host: { position: 'absolute', right: 0, left: SPACE[4], alignItems: 'flex-end', overflow: 'hidden' },
   toast: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACE[3],
-    borderWidth: 1,
-    borderRadius: RADIUS.md,
+    gap: SPACE[2],
+    borderLeftWidth: 3,
+    borderTopLeftRadius: RADIUS.sm,
+    borderBottomLeftRadius: RADIUS.sm,
     paddingVertical: SPACE[2],
-    paddingHorizontal: SPACE[3],
-    maxWidth: 420,
-    width: '100%',
-    elevation: 6,
+    paddingLeft: SPACE[3],
+    paddingRight: SPACE[4],
+    maxWidth: 280,
+    elevation: 4,
   },
-  icon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  text: { flex: 1 },
-  title: { fontWeight: '700', letterSpacing: 1 },
+  text: { flexShrink: 1 },
+  message: { fontSize: 13, lineHeight: 18 },
+  title: { fontWeight: '700', letterSpacing: 1, fontSize: 10, lineHeight: 14 },
 });
