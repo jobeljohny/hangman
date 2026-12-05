@@ -1,17 +1,16 @@
 import { router } from 'expo-router';
-import { ChevronRight, CircleHelp, Play } from 'lucide-react-native';
+import { Play } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Logo } from '@/components/logo';
 import { DemoBoard } from '@/features/home/demo-board';
-import { PlayerSummary } from '@/features/home/player-summary';
+import { Gallows } from '@/features/home/gallows';
+import { HomeLinks } from '@/features/home/home-links';
 import { TipCard } from '@/features/home/tip-card';
-import { RADIUS, SPACE, useAppTheme } from '@/theme';
+import { FONT, RADIUS, SPACE, useAppTheme } from '@/theme';
 
-/** Play tab: the title screen (web home, phone layout). */
+/** Play tab: the web title screen (phone layout). */
 export default function PlayScreen() {
   const { colors } = useAppTheme();
 
@@ -19,36 +18,30 @@ export default function PlayScreen() {
     <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.hero}>
-          <Logo size={52} />
           <AppText variant="caption" color="accent" numberOfLines={1} adjustsFontSizeToFit style={styles.eyebrow}>
             THE MOVIE GUESSING GAME
           </AppText>
-          <AppText color="textMuted" style={styles.center}>
-            One film per round. Sixty seconds. Six lives.
+          <AppText accessibilityRole="header" accessibilityLabel="Hangman" style={styles.title}>
+            HANG<AppText color="accent" style={styles.title}>MAN</AppText>
           </AppText>
         </View>
 
+        <Gallows />
         <DemoBoard />
-
-        <Button label="Play" icon={<Play size={22} color={colors.onAccent} fill={colors.onAccent} />} onPress={() => router.push('/game')} />
-
-        <PlayerSummary />
 
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push('/instructions')}
-          android_ripple={{ color: colors.accentSoft }}
-          style={[styles.link, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <CircleHelp size={22} color={colors.accent} />
-          <View style={styles.grow}>
-            <AppText variant="heading">How to play</AppText>
-            <AppText variant="caption" color="textMuted">
-              Rules, scoring and FAQ
-            </AppText>
-          </View>
-          <ChevronRight size={18} color={colors.textFaint} />
+          accessibilityLabel="Play"
+          onPress={() => router.push('/game')}
+          android_ripple={{ color: colors.accentStrong }}
+          style={[styles.play, { backgroundColor: colors.accent }]}>
+          <Play size={20} color={colors.onAccent} fill={colors.onAccent} />
+          <AppText color="onAccent" style={styles.playLabel}>
+            PLAY
+          </AppText>
         </Pressable>
 
+        <HomeLinks />
         <TipCard />
       </ScrollView>
     </SafeAreaView>
@@ -57,18 +50,20 @@ export default function PlayScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { flexGrow: 1, justifyContent: 'center', padding: SPACE[4], gap: SPACE[5] },
+  content: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: SPACE[4], gap: SPACE[3] },
   hero: { alignItems: 'center', gap: SPACE[2] },
-  eyebrow: { fontWeight: '700', letterSpacing: 2 },
-  center: { textAlign: 'center' },
-  link: {
+  eyebrow: { fontWeight: '600', letterSpacing: 3.5 },
+  title: { fontFamily: FONT.display, fontSize: 84, lineHeight: 80, letterSpacing: 5, textAlign: 'center' },
+  play: {
+    alignSelf: 'stretch',
+    minHeight: 52,
+    marginVertical: SPACE[2],
+    borderRadius: RADIUS.pill,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACE[3],
-    padding: SPACE[4],
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
+    justifyContent: 'center',
+    gap: SPACE[2],
     overflow: 'hidden',
   },
-  grow: { flex: 1 },
+  playLabel: { fontFamily: FONT.display, fontSize: 26, lineHeight: 30, letterSpacing: 3.5, paddingTop: 2 },
 });
