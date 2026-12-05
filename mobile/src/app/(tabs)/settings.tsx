@@ -16,9 +16,9 @@ import { useSettings, type ThemePreference } from '@/stores/settings';
 import { SPACE, useAppTheme } from '@/theme';
 
 const THEME_OPTIONS = [
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
+  { value: 'light', label: 'Light' },
+  { value: 'system', label: 'System' },
 ] as const satisfies readonly { value: ThemePreference; label: string }[];
 
 /** Account, appearance, gameplay, reminder and about. */

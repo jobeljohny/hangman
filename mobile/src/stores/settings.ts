@@ -45,7 +45,7 @@ export function applyTheme(theme: ThemePreference) {
 export const useSettings = create<SettingsState>()(
   persist(
     (set) => ({
-      theme: 'system',
+      theme: 'dark',
       sound: true,
       haptics: true,
       reminder: { enabled: false, hour: 19, minute: 0 },
@@ -64,7 +64,7 @@ export const useSettings = create<SettingsState>()(
       version: 1,
       storage: createJSONStorage(() => syncStorage),
       partialize: ({ theme, sound, haptics, reminder, review }) => ({ theme, sound, haptics, reminder, review }),
-      onRehydrateStorage: () => (state) => applyTheme(state?.theme ?? 'system'),
+      onRehydrateStorage: () => (state) => applyTheme(state?.theme ?? 'dark'),
     },
   ),
 );
