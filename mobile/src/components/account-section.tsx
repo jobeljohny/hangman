@@ -1,9 +1,10 @@
 import { CircleUser, LogOut, RefreshCw, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { confirmDialog } from '@/components/dialog';
 import { SettingsRow, SettingsSection } from '@/components/settings-row';
 import { GoogleIcon } from '@/components/google-icon';
 import { useAuth } from '@/stores/auth';
@@ -25,14 +26,14 @@ export function AccountSection() {
   }
 
   function confirmDelete() {
-    Alert.alert(
-      'Delete your account?',
-      'This cannot be undone. You will be asked to confirm with Google, then your profile, stats, achievements and leaderboard entry will be erased.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => void run(deleteAccount) },
-      ],
-    );
+    confirmDialog({
+      title: 'Delete your account?',
+      message:
+        'This cannot be undone. You will be asked to confirm with Google, then your profile, stats, achievements and leaderboard entry will be erased.',
+      confirmLabel: 'Delete',
+      destructive: true,
+      onConfirm: () => void run(deleteAccount),
+    });
   }
 
   if (status === 'loading' || busy) {

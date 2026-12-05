@@ -2,11 +2,12 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { router, usePreventRemove } from 'expo-router';
 import { Binary } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, ToastAndroid, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, ToastAndroid, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { achievementById, correctKeys, type GameEvent, type GuessFeedback as Feedback, type ResultAction } from '@hangman/shared';
 
 import { AppText } from '@/components/app-text';
+import { confirmDialog } from '@/components/dialog';
 import { AchievementToasts, type Toast } from '@/features/game/components/achievement-toast';
 import { GameHud } from '@/features/game/components/game-hud';
 import { GuessFeedback } from '@/features/game/components/guess-feedback';
@@ -126,11 +127,15 @@ export default function GameScreen() {
   const roundActive = view?.status === 'active';
   // Catches system back (incl. predictive back), gestures and the close button.
   usePreventRemove(roundActive && !leaving, () => {
-    Alert.alert('Leave the game?', 'The current round will be lost.', [
-      { text: 'Keep playing', style: 'cancel' },
+    confirmDialog({
+      title: 'Leave the game?',
+      message: 'The current round will be lost.',
+      cancelLabel: 'Keep playing',
+      confirmLabel: 'Leave',
+      destructive: true,
       // Re-dispatching the intercepted action gets intercepted again; lift the guard, then leave (effect above).
-      { text: 'Leave', style: 'destructive', onPress: () => setLeaving(true) },
-    ]);
+      onConfirm: () => setLeaving(true),
+    });
   });
 
   function press(key: string) {

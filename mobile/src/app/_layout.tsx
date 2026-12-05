@@ -7,6 +7,7 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { DialogHost } from '@/components/dialog';
 import { OfflineBanner } from '@/components/offline-banner';
 import '@/services/network'; // connects React Query's online state to NetInfo
 import { queryClient } from '@/services/query-client';
@@ -60,6 +61,7 @@ export default function RootLayout() {
             </Stack.Protected>
           </Stack>
           <OfflineBanner />
+          <DialogHost />
         </ThemeProvider>
       </QueryClientProvider>
     </GestureHandlerRootView>
