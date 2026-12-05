@@ -1,8 +1,8 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, usePreventRemove } from 'expo-router';
-import { Binary, X } from 'lucide-react-native';
+import { Binary } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, ToastAndroid, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, ToastAndroid, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { achievementById, correctKeys, type GameEvent, type GuessFeedback as Feedback, type ResultAction } from '@hangman/shared';
 
@@ -159,33 +159,23 @@ export default function GameScreen() {
           exist, so toggling the prop re-parented the whole game; racing the screen's removal ("Back to home"),
           that crashed on Android 13 ("The specified child already has a parent"). */}
       <View style={styles.root} collapsable={false} importantForAccessibility={result ? 'no-hide-descendants' : 'auto'}>
-        <View style={styles.topBar}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Close game"
-            onPress={() => router.back()}
-            hitSlop={8}
-            android_ripple={{ color: colors.accentSoft, borderless: true, radius: 22 }}
-            style={styles.close}>
-            <X size={24} color={colors.textMuted} />
-          </Pressable>
-          {view?.hasDigit && (
-            <View style={[styles.badge, { backgroundColor: colors.accentSoft }]} accessibilityLabel="This title contains digits">
-              <Binary size={14} color={colors.accent} />
-              <AppText variant="caption" color="accent" style={styles.badgeText}>
-                Digits
-              </AppText>
-            </View>
-          )}
-        </View>
-
         <View style={styles.content}>
           <GameHud round={view?.round ?? 1} score={view?.score ?? 0} secondsLeft={game.secondsLeft} totalSeconds={game.totalSeconds} />
 
           {view ? (
             <View style={styles.stage} onLayout={(e) => setStageHeight(e.nativeEvent.layout.height)}>
               <View style={styles.gallows}>
-                <HangmanFigure wrong={view.maxLives - view.lives} max={view.maxLives} size={figureSize} />
+                <View style={{ width: figureSize, height: (figureSize * 230) / 200 }}>
+                  {view.hasDigit && (
+                    <View style={[styles.badge, styles.badgeBeside, { backgroundColor: colors.accentSoft }]} accessibilityLabel="This title contains digits">
+                      <Binary size={14} color={colors.accent} />
+                      <AppText variant="caption" color="accent" style={styles.badgeText}>
+                        Digits
+                      </AppText>
+                    </View>
+                  )}
+                  <HangmanFigure wrong={view.maxLives - view.lives} max={view.maxLives} size={figureSize} />
+                </View>
                 <View
                   style={styles.misses}
                   accessible
@@ -234,14 +224,6 @@ export default function GameScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACE[2],
-    minHeight: 48,
-  },
-  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -251,8 +233,9 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.pill,
     marginRight: SPACE[2],
   },
+  badgeBeside: { position: 'absolute', top: SPACE[2], right: '100%', marginRight: SPACE[2] },
   badgeText: { fontWeight: '600' },
-  content: { flex: 1, paddingHorizontal: SPACE[4], paddingBottom: SPACE[3], gap: SPACE[3] },
+  content: { flex: 1, paddingHorizontal: SPACE[4], paddingTop: SPACE[3], paddingBottom: SPACE[3], gap: SPACE[3] },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACE[3], overflow: 'hidden' },
   gallows: { alignItems: 'center', gap: SPACE[2] },
   misses: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: SPACE[1], minHeight: 28 },
