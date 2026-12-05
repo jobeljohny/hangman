@@ -47,10 +47,10 @@ export function ResultSheet({ result, onAction }: { result: RoundResult; onActio
 
   return (
     <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
-      <Animated.View entering={FadeIn.duration(200)} style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]} />
+      <Animated.View entering={FadeIn.duration(300)} style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]} />
       {won && <Confetti />}
       <Animated.View
-        entering={SlideInDown.springify().damping(18)}
+        entering={SlideInDown.springify().damping(26).stiffness(160).mass(1)}
         style={[
           styles.sheet,
           { backgroundColor: colors.surface, borderColor: colors.border, paddingBottom: insets.bottom + SPACE[4] },

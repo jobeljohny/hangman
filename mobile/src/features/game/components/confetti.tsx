@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 const COLORS = ['#f5c518', '#ff5d73', '#4cc9a4', '#5b8def', '#c77dff', '#ff9f43'];
-const COUNT = 50;
+const COUNT = 28;
 
 interface Piece {
   left: number;
-  delay: number;
   duration: number;
   drift: number;
   spin: number;
@@ -21,10 +20,9 @@ export function Confetti() {
   const [pieces] = useState<Piece[]>(() =>
     Array.from({ length: COUNT }, (_, i) => ({
       left: Math.random() * 100,
-      delay: Math.random() * 600,
-      duration: 2200 + Math.random() * 1800,
-      drift: (Math.random() - 0.5) * 240,
-      spin: 360 + Math.random() * 720,
+      duration: 3500 + Math.random() * 2000,
+      drift: (Math.random() - 0.5) * 120,
+      spin: 120 + Math.random() * 240,
       size: 6 + Math.random() * 8,
       color: COLORS[i % COLORS.length]!,
       round: i % 3 === 0,
@@ -43,7 +41,7 @@ function ConfettiPiece({ piece }: { piece: Piece }) {
   const { height } = useWindowDimensions();
   const progress = useSharedValue(0);
   useEffect(() => {
-    progress.value = withDelay(piece.delay, withTiming(1, { duration: piece.duration, easing: Easing.in(Easing.quad) }));
+    progress.value = withTiming(1, { duration: piece.duration, easing: Easing.in(Easing.quad) });
   }, [piece, progress]);
 
   const style = useAnimatedStyle(() => ({
