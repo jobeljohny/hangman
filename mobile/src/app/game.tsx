@@ -1,14 +1,15 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, usePreventRemove } from 'expo-router';
-import { Binary, Clapperboard } from 'lucide-react-native';
+import { Binary } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, ToastAndroid, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { achievementById, clueText, correctKeys, type GameEvent, type GuessFeedback as Feedback, type ResultAction } from '@hangman/shared';
+import { achievementById, correctKeys, type GameEvent, type GuessFeedback as Feedback, type ResultAction } from '@hangman/shared';
 
 import { AppText } from '@/components/app-text';
 import { confirmDialog } from '@/components/dialog';
 import { AchievementToasts, type Toast } from '@/features/game/components/achievement-toast';
+import { ClueLine } from '@/features/game/components/clue-line';
 import { GameHud } from '@/features/game/components/game-hud';
 import { GuessFeedback } from '@/features/game/components/guess-feedback';
 import { HangmanFigure } from '@/features/game/components/hangman-figure';
@@ -200,14 +201,7 @@ export default function GameScreen() {
               </View>
               <View onLayout={(e) => setWordHeight(e.nativeEvent.layout.height)}>
                 <WordDisplay template={view.template} flash={flash} />
-                {clueText(view) !== '' && (
-                  <View style={[styles.badge, styles.clue, { backgroundColor: colors.accentSoft }]} accessibilityLabel={`Clue: ${clueText(view)}`}>
-                    <Clapperboard size={14} color={colors.accent} />
-                    <AppText variant="caption" color="accent" style={[styles.badgeText, styles.clueText]}>
-                      {clueText(view)}
-                    </AppText>
-                  </View>
-                )}
+                <ClueLine view={view} />
               </View>
             </View>
           ) : (
@@ -248,8 +242,6 @@ const styles = StyleSheet.create({
   },
   badgeBeside: { position: 'absolute', top: SPACE[2], right: '100%', marginRight: SPACE[2] },
   badgeText: { fontWeight: '600' },
-  clue: { alignSelf: 'center', marginRight: 0, marginTop: SPACE[2], paddingHorizontal: SPACE[3], maxWidth: '100%' },
-  clueText: { flexShrink: 1, textAlign: 'center' },
   content: { flex: 1, paddingHorizontal: SPACE[4], paddingTop: SPACE[3], paddingBottom: SPACE[3], gap: SPACE[3] },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACE[3], overflow: 'hidden' },
   gallows: { alignItems: 'center', gap: SPACE[2] },
