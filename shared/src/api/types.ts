@@ -23,6 +23,10 @@ export interface GameView {
   roundsWon: number;
   timeLeft: number;
   roundSeconds: number;
+  /** Clue: release year of the movie. Absent when unknown. */
+  year?: number;
+  /** Clue: up to two genre names, e.g. ['Action', 'Science Fiction']. Absent when unknown. */
+  genres?: string[];
   /** Only present once the round is over. */
   answer?: string;
   outcome?: GuessOutcome;

@@ -9,6 +9,7 @@ import { achievementById, correctKeys, type GameEvent, type GuessFeedback as Fee
 import { AppText } from '@/components/app-text';
 import { confirmDialog } from '@/components/dialog';
 import { AchievementToasts, type Toast } from '@/features/game/components/achievement-toast';
+import { ClueLine } from '@/features/game/components/clue-line';
 import { GameHud } from '@/features/game/components/game-hud';
 import { GuessFeedback } from '@/features/game/components/guess-feedback';
 import { HangmanFigure } from '@/features/game/components/hangman-figure';
@@ -200,6 +201,7 @@ export default function GameScreen() {
               </View>
               <View onLayout={(e) => setWordHeight(e.nativeEvent.layout.height)}>
                 <WordDisplay template={view.template} flash={flash} />
+                <ClueLine view={view} />
               </View>
             </View>
           ) : (

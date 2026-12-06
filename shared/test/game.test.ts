@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameView } from '../src';
-import { correctKeys, nextRunRef, requestRef, roundPoints, usernameProblem } from '../src';
+import { clueText, correctKeys, nextRunRef, requestRef, roundPoints, usernameProblem } from '../src';
 
 const view = (patch: Partial<GameView> = {}): GameView => ({
   round: 1,
@@ -20,6 +20,13 @@ const view = (patch: Partial<GameView> = {}): GameView => ({
 });
 
 describe('view helpers', () => {
+  it('formats the movie clue, tolerating missing parts', () => {
+    expect(clueText(view({ year: 1999, genres: ['Action', 'Science Fiction'] }))).toBe('1999 · Action, Science Fiction');
+    expect(clueText(view({ year: 1999 }))).toBe('1999');
+    expect(clueText(view({ genres: ['Drama'] }))).toBe('Drama');
+    expect(clueText(view())).toBe('');
+  });
+
   it('derives correct keys', () => {
     expect(correctKeys({ guessedKeys: ['a', 'x', 'b'], wrongKeys: ['x'] })).toEqual(['a', 'b']);
   });

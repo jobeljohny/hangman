@@ -11,6 +11,14 @@ export function correctKeys(view: Pick<GameView, 'guessedKeys' | 'wrongKeys'>): 
   return view.guessedKeys.filter((k) => !wrong.has(k));
 }
 
+/**
+ * The movie clue as one display line, e.g. "1999 · Action, Science Fiction". Either part may be
+ * missing; returns '' when the movie has no clue (older catalogue rows, older servers).
+ */
+export function clueText(view: Pick<GameView, 'year' | 'genres'>): string {
+  return [view.year ? String(view.year) : '', (view.genres ?? []).join(', ')].filter(Boolean).join(' · ');
+}
+
 /** Points earned by the round that `next` just won (0 unless `next.status` is `round_won`). */
 export function roundPoints(previousScore: number, next: Pick<GameView, 'status' | 'score'>): number {
   return next.status === 'round_won' ? next.score - previousScore : 0;
