@@ -136,7 +136,8 @@ function checkEmbeddedConfig(aab) {
 
 function build(version) {
   // Both steps read app.config.ts: prebuild for the native project, Gradle for the embedded JS config.
-  const prod = { APP_VARIANT: 'prod' };
+  // Pin the API URL too: .env.local (dev) sets EXPO_PUBLIC_API_URL and would otherwise leak into the build.
+  const prod = { APP_VARIANT: 'prod', EXPO_PUBLIC_API_URL: PROD_API_URL };
   // Any failure here must still put the dev project back, or `npm run android` would build prod.
   try {
     run('npx', ['expo', 'prebuild', '--platform', 'android', '--clean', '--no-install'], { env: prod });
