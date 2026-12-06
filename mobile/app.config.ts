@@ -110,7 +110,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/images/monochrome-icon.png',
       backgroundColor: BG_DARK,
     },
-    predictiveBackGestureEnabled: true,
+    // Off: with it on (android:enableOnBackInvokedCallback), system back on Android 13 never reached JS
+    // navigation and closed the app from any screen (How to play, the game's leave prompt). Android 17
+    // was fine. Revisit when React Native/Expo handle API 33; test back on an Android 13 device first.
+    predictiveBackGestureEnabled: false,
     ...(IS_PROD && { blockedPermissions: BLOCKED_PERMISSIONS }),
   },
   ios: {

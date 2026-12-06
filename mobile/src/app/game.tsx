@@ -1,12 +1,13 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, usePreventRemove } from 'expo-router';
-import { Binary, X } from 'lucide-react-native';
+import { Binary } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, ToastAndroid, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, ToastAndroid, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { achievementById, correctKeys, type GameEvent, type GuessFeedback as Feedback, type ResultAction } from '@hangman/shared';
 
 import { AppText } from '@/components/app-text';
+import { confirmDialog } from '@/components/dialog';
 import { AchievementToasts, type Toast } from '@/features/game/components/achievement-toast';
 import { GameHud } from '@/features/game/components/game-hud';
 import { GuessFeedback } from '@/features/game/components/guess-feedback';
@@ -126,11 +127,15 @@ export default function GameScreen() {
   const roundActive = view?.status === 'active';
   // Catches system back (incl. predictive back), gestures and the close button.
   usePreventRemove(roundActive && !leaving, () => {
-    Alert.alert('Leave the game?', 'The current round will be lost.', [
-      { text: 'Keep playing', style: 'cancel' },
+    confirmDialog({
+      title: 'Leave the game?',
+      message: 'The current round will be lost.',
+      cancelLabel: 'Keep playing',
+      confirmLabel: 'Leave',
+      destructive: true,
       // Re-dispatching the intercepted action gets intercepted again; lift the guard, then leave (effect above).
-      { text: 'Leave', style: 'destructive', onPress: () => setLeaving(true) },
-    ]);
+      onConfirm: () => setLeaving(true),
+    });
   });
 
   function press(key: string) {
@@ -141,44 +146,41 @@ export default function GameScreen() {
   function onResultAction(action: ResultAction) {
     // A lost round ends the run: a good moment (maybe) to ask for a rating, once the player moves on.
     if (result && !result.won) void onRunFinished(result.roundsWon);
+    if (action === 'home') {
+      // Leave with the sheet in place: the screen unmounts with it, so nothing re-renders while it closes.
+      router.back();
+      return;
+    }
     setResult(null);
     setFeedback(null);
     if (action === 'next') void session.nextRound();
-    else if (action === 'retry') void session.start();
-    else router.back();
+    else void session.start();
   }
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]} edges={['top', 'bottom']}>
-      {/* While the result sheet is open the game behind it is hidden from screen readers (Android has no modal flag). */}
-      <View style={styles.root} importantForAccessibility={result ? 'no-hide-descendants' : 'auto'}>
-        <View style={styles.topBar}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Close game"
-            onPress={() => router.back()}
-            hitSlop={8}
-            android_ripple={{ color: colors.accentSoft, borderless: true, radius: 22 }}
-            style={styles.close}>
-            <X size={24} color={colors.textMuted} />
-          </Pressable>
-          {view?.hasDigit && (
-            <View style={[styles.badge, { backgroundColor: colors.accentSoft }]} accessibilityLabel="This title contains digits">
-              <Binary size={14} color={colors.accent} />
-              <AppText variant="caption" color="accent" style={styles.badgeText}>
-                Digits
-              </AppText>
-            </View>
-          )}
-        </View>
-
+      {/* While the result sheet is open the game behind it is hidden from screen readers (Android has no modal flag).
+          collapsable={false}: a layout-only View is flattened away by Fabric unless a prop like this one forces it to
+          exist, so toggling the prop re-parented the whole game; racing the screen's removal ("Back to home"),
+          that crashed on Android 13 ("The specified child already has a parent"). */}
+      <View style={styles.root} collapsable={false} importantForAccessibility={result ? 'no-hide-descendants' : 'auto'}>
         <View style={styles.content}>
           <GameHud round={view?.round ?? 1} score={view?.score ?? 0} secondsLeft={game.secondsLeft} totalSeconds={game.totalSeconds} />
 
           {view ? (
             <View style={styles.stage} onLayout={(e) => setStageHeight(e.nativeEvent.layout.height)}>
               <View style={styles.gallows}>
-                <HangmanFigure wrong={view.maxLives - view.lives} max={view.maxLives} size={figureSize} />
+                <View style={{ width: figureSize, height: (figureSize * 230) / 200 }}>
+                  {view.hasDigit && (
+                    <View style={[styles.badge, styles.badgeBeside, { backgroundColor: colors.accentSoft }]} accessibilityLabel="This title contains digits">
+                      <Binary size={14} color={colors.accent} />
+                      <AppText variant="caption" color="accent" style={styles.badgeText}>
+                        Digits
+                      </AppText>
+                    </View>
+                  )}
+                  <HangmanFigure wrong={view.maxLives - view.lives} max={view.maxLives} size={figureSize} />
+                </View>
                 <View
                   style={styles.misses}
                   accessible
@@ -227,14 +229,6 @@ export default function GameScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACE[2],
-    minHeight: 48,
-  },
-  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -244,8 +238,9 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.pill,
     marginRight: SPACE[2],
   },
+  badgeBeside: { position: 'absolute', top: SPACE[2], right: '100%', marginRight: SPACE[2] },
   badgeText: { fontWeight: '600' },
-  content: { flex: 1, paddingHorizontal: SPACE[4], paddingBottom: SPACE[3], gap: SPACE[3] },
+  content: { flex: 1, paddingHorizontal: SPACE[4], paddingTop: SPACE[3], paddingBottom: SPACE[3], gap: SPACE[3] },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACE[3], overflow: 'hidden' },
   gallows: { alignItems: 'center', gap: SPACE[2] },
   misses: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: SPACE[1], minHeight: 28 },

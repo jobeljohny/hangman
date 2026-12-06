@@ -5,11 +5,11 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { TIPS } from '@hangman/shared';
 
 import { AppText } from '@/components/app-text';
-import { RADIUS, SPACE, useAppTheme } from '@/theme';
+import { SPACE, useAppTheme } from '@/theme';
 
 const ROTATE_MS = 7000;
 
-/** Rotating gameplay tips, starting at a random one (as on the web). */
+/** Rotating gameplay tips under a lightbulb rule, starting at a random one (as on the web). */
 export function TipCard() {
   const { colors } = useAppTheme();
   const [index, setIndex] = useState(() => Math.floor(Math.random() * TIPS.length));
@@ -20,27 +20,28 @@ export function TipCard() {
   }, []);
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <Lightbulb size={18} color={colors.accent} />
-      <Animated.View key={index} entering={FadeIn.duration(400)} exiting={FadeOut.duration(200)} style={styles.text}>
-        <AppText variant="label" color="textMuted" style={styles.tip}>
-          {TIPS[index]}
-        </AppText>
-      </Animated.View>
+    <View style={styles.root}>
+      <View style={styles.rule} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View style={[styles.line, { backgroundColor: colors.textFaint }]} />
+        <Lightbulb size={18} color={colors.accent} />
+        <View style={[styles.line, { backgroundColor: colors.textFaint }]} />
+      </View>
+      <View style={styles.tipBox}>
+        <Animated.View key={index} entering={FadeIn.duration(400)} exiting={FadeOut.duration(200)}>
+          <AppText variant="label" color="textMuted" style={styles.tip}>
+            {TIPS[index]}
+          </AppText>
+        </Animated.View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACE[3],
-    padding: SPACE[4],
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    minHeight: 84,
-  },
-  text: { flex: 1 },
-  tip: { fontStyle: 'italic' },
+  root: { alignSelf: 'stretch', gap: SPACE[3] },
+  rule: { flexDirection: 'row', alignItems: 'center', gap: SPACE[3] },
+  line: { flex: 1, height: StyleSheet.hairlineWidth, opacity: 0.6 },
+  // Fixed height so rotating tips of different lengths never shift the layout.
+  tipBox: { minHeight: 60, justifyContent: 'flex-start' },
+  tip: { fontStyle: 'italic', textAlign: 'center' },
 });

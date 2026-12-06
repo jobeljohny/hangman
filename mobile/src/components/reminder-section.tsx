@@ -1,7 +1,8 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Bell, Clock } from 'lucide-react-native';
-import { Alert, Linking, Switch } from 'react-native';
+import { Linking, Switch } from 'react-native';
 
+import { confirmDialog } from '@/components/dialog';
 import { SettingsRow, SettingsSection } from '@/components/settings-row';
 import { cancelDailyReminder, ensureNotificationPermission, scheduleDailyReminder } from '@/services/reminder';
 import { useSettings } from '@/stores/settings';
@@ -24,10 +25,13 @@ export function ReminderSection() {
       return;
     }
     if (!(await ensureNotificationPermission())) {
-      Alert.alert('Notifications are off', 'Allow notifications for Hangman Online in system settings to get a daily reminder.', [
-        { text: 'Not now', style: 'cancel' },
-        { text: 'Open settings', onPress: () => void Linking.openSettings() },
-      ]);
+      confirmDialog({
+        title: 'Notifications are off',
+        message: 'Allow notifications for Hangman Online in system settings to get a daily reminder.',
+        cancelLabel: 'Not now',
+        confirmLabel: 'Open settings',
+        onConfirm: () => void Linking.openSettings(),
+      });
       return;
     }
     await scheduleDailyReminder(reminder.hour, reminder.minute);

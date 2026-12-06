@@ -30,7 +30,7 @@ interface AuthState {
   /** Subscribes to Firebase once (idempotent). Called from the root layout. */
   init: () => void;
   signIn: () => Promise<void>;
-  completeProfile: (username: string, firstName: string, lastName: string) => Promise<void>;
+  completeProfile: (username: string) => Promise<void>;
   retryProfile: () => Promise<void>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
@@ -40,8 +40,8 @@ let unsubscribe: (() => void) | undefined;
 
 const toAuthUser = (u: firebase.User): AuthUser => ({ uid: u.uid, email: u.email, displayName: u.displayName });
 
-/** Splits the Google display name to pre-fill the username form. */
-export function suggestedNames(user: AuthUser | null) {
+/** Splits the Google display name into the profile's first/last name. */
+function namesFromGoogle(user: AuthUser | null) {
   const parts = (user?.displayName ?? '').trim().split(/\s+/).filter(Boolean);
   return { firstName: parts[0] ?? '', lastName: parts.slice(1).join(' ') };
 }
@@ -93,11 +93,11 @@ export const useAuth = create<AuthState>()((set, get) => {
       }
     },
 
-    completeProfile: async (username, firstName, lastName) => {
+    completeProfile: async (username) => {
       const user = get().user;
       if (!user) throw new Error('NOT_SIGNED_IN');
       try {
-        const profile = await api.createProfile({ username, firstName, lastName });
+        const profile = await api.createProfile({ username, ...namesFromGoogle(user) });
         set({ status: 'signedIn', profile });
         notify.profileSaved(profile.username);
       } catch (err) {

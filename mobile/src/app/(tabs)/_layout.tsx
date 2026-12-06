@@ -8,10 +8,10 @@ export default function TabsLayout() {
   return (
     <NativeTabs
       backgroundColor={colors.surface}
-      indicatorColor={colors.accentSoft}
+      indicatorColor="transparent"
       iconColor={{ default: colors.textMuted, selected: colors.accent }}
       labelStyle={{ default: { color: colors.textMuted }, selected: { color: colors.text } }}
-      rippleColor={colors.accentSoft}
+      rippleColor="transparent"
       // Always show labels: with four destinations, icons alone are ambiguous (Material 3 guidance).
       labelVisibilityMode="labeled">
       <NativeTabs.Trigger name="index">

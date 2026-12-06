@@ -50,7 +50,7 @@ export function DemoBoard() {
           {word.map((slot, i) => (
             <View key={i} style={[styles.slot, { borderBottomColor: slot.shown ? colors.accent : colors.textFaint }]}>
               {slot.shown && (
-                <Animated.Text entering={ZoomIn.duration(250)} maxFontSizeMultiplier={1} style={[styles.char, { color: colors.text }]}>
+                <Animated.Text entering={ZoomIn.duration(250)} maxFontSizeMultiplier={1} style={[styles.char, { color: colors.accent }]}>
                   {slot.char}
                 </Animated.Text>
               )}
@@ -62,11 +62,11 @@ export function DemoBoard() {
   );
 }
 
-const CELL = 22;
+const CELL = 19;
 
 const styles = StyleSheet.create({
   board: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: SPACE[4], rowGap: SPACE[2], minHeight: CELL * 1.4 },
   word: { flexDirection: 'row', gap: 4 },
-  slot: { width: CELL, height: CELL * 1.35, borderBottomWidth: 2, alignItems: 'center', justifyContent: 'flex-end' },
+  slot: { width: CELL, height: CELL * 1.35, borderBottomWidth: 3, alignItems: 'center', justifyContent: 'flex-end' },
   char: { fontFamily: FONT.display, fontSize: CELL * 1.1, lineHeight: CELL * 1.2 },
 });

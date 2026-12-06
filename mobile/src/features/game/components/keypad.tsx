@@ -64,7 +64,6 @@ function Key({ label, state, disabled, onPress }: KeyProps) {
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={() => onPress(label)}
-      android_ripple={{ color: colors.accentSoft, borderless: false }}
       style={({ pressed }) => [
         styles.key,
         { backgroundColor: look.bg, borderColor: look.border },

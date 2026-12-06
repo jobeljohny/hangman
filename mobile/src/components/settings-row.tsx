@@ -1,20 +1,27 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronRight } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
-import { RADIUS, SPACE, useAppTheme } from '@/theme';
+import { FONT, SPACE, useAppTheme } from '@/theme';
 
-/** A titled group of rows, styled as one card. */
+/** A titled group of flat rows separated by hairlines (no card). */
 export function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
   const { colors } = useAppTheme();
+  const rows = Children.toArray(children).filter(Boolean);
   return (
     <View style={styles.section}>
-      <AppText variant="label" color="textMuted" style={styles.sectionTitle} accessibilityRole="header">
+      <AppText color="accent" style={styles.sectionTitle} accessibilityRole="header">
         {title.toUpperCase()}
       </AppText>
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>{children}</View>
+      <View style={[styles.group, { borderColor: colors.border }]}>
+        {rows.map((row, i) => (
+          <View key={i} style={i > 0 && [styles.divider, { borderTopColor: colors.border }]}>
+            {row}
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
@@ -35,7 +42,9 @@ export function SettingsRow({ icon: Icon, label, value, onPress, children, dange
   const { colors } = useAppTheme();
   const content = (
     <>
-      <Icon size={20} color={danger ? colors.danger : colors.textMuted} />
+      <View style={[styles.badge, { backgroundColor: danger ? colors.dangerSoft : colors.accentSoft }]}>
+        <Icon size={16} color={danger ? colors.danger : colors.accent} />
+      </View>
       <AppText style={styles.label} color={danger ? 'danger' : 'text'}>
         {label}
       </AppText>
@@ -45,15 +54,11 @@ export function SettingsRow({ icon: Icon, label, value, onPress, children, dange
         </AppText>
       )}
       {children}
-      {onPress && <ChevronRight size={18} color={colors.textFaint} />}
+      {onPress && <ChevronRight size={16} color={colors.textFaint} />}
     </>
   );
   return onPress ? (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      android_ripple={{ color: colors.accentSoft }}
-      style={styles.row}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
       {content}
     </Pressable>
   ) : (
@@ -62,16 +67,18 @@ export function SettingsRow({ icon: Icon, label, value, onPress, children, dange
 }
 
 const styles = StyleSheet.create({
-  section: { gap: SPACE[2] },
-  sectionTitle: { paddingHorizontal: SPACE[1], letterSpacing: 1 },
-  card: { borderRadius: RADIUS.md, borderWidth: 1, overflow: 'hidden' },
+  section: { gap: SPACE[1] },
+  sectionTitle: { fontFamily: FONT.display, fontSize: 17, lineHeight: 22, letterSpacing: 1.6, paddingHorizontal: SPACE[1] },
+  group: { borderTopWidth: StyleSheet.hairlineWidth },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth },
   row: {
     minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACE[3],
-    paddingHorizontal: SPACE[4],
+    paddingHorizontal: SPACE[1],
     paddingVertical: SPACE[2],
   },
+  badge: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   label: { flex: 1 },
 });

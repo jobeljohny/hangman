@@ -26,8 +26,6 @@ export class UsernameDialogComponent {
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     username: ['', [Validators.required, usernameFormatValidator], [usernameAvailableValidator(inject(ApiService))]],
-    firstName: [this.auth.suggestedNames().firstName, Validators.required],
-    lastName: [this.auth.suggestedNames().lastName],
   });
 
   protected readonly submitted = signal(false);
@@ -37,19 +35,14 @@ export class UsernameDialogComponent {
   /** Re-evaluates on every form event so OnPush picks up async-validator results. */
   private readonly formStatus = toSignal(this.form.events.pipe(map(() => this.form.status)));
   protected readonly checking = computed(() => (this.formStatus(), this.form.pending));
-  protected readonly firstNameMissing = computed(() => {
-    this.formStatus();
-    const control = this.form.controls.firstName;
-    return (control.touched || this.submitted()) && !!control.errors?.['required'];
-  });
 
   async save() {
     this.submitted.set(true);
     if (this.form.invalid || this.form.pending || this.busy()) return;
     this.busy.set(true);
-    const { username, firstName, lastName } = this.form.getRawValue();
+    const { username } = this.form.getRawValue();
     try {
-      await this.auth.completeProfile(username, firstName, lastName);
+      await this.auth.completeProfile(username);
       this.dialogRef.close(true);
     } catch (err) {
       if (err instanceof UsernameTakenError) {

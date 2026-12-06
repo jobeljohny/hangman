@@ -83,8 +83,7 @@ export function AchievementsSection({
               accessibilityRole="button"
               accessibilityLabel={`${def.title}, ${done ? 'unlocked' : 'locked'}`}
               onPress={() => setDetail({ def, unlockedAt: at, progress: done ? null : achievementProgress(def, counters) })}
-              android_ripple={{ color: colors.accentSoft }}
-              style={styles.cell}>
+              style={({ pressed }) => [styles.cell, pressed && { opacity: 0.7, transform: [{ scale: 0.96 }] }]}>
               <View style={[styles.badge, { backgroundColor: done ? colors.accentSoft : colors.surfaceSunken }]}>
                 <Icon size={26} color={done ? colors.accent : colors.textFaint} />
                 {!done && (

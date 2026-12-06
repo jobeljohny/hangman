@@ -1,7 +1,7 @@
 import * as Application from 'expo-application';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { CircleHelp, FileText, Info, MessageSquare, Palette, Server, Shield, Vibrate, Volume2 } from 'lucide-react-native';
+import { CircleHelp, FileText, Settings, Info, MessageSquare, Palette, Server, Shield, Vibrate, Volume2 } from 'lucide-react-native';
 import { StyleSheet, Switch, View } from 'react-native';
 import { SITE_INFO } from '@hangman/shared';
 
@@ -16,9 +16,9 @@ import { useSettings, type ThemePreference } from '@/stores/settings';
 import { SPACE, useAppTheme } from '@/theme';
 
 const THEME_OPTIONS = [
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
+  { value: 'light', label: 'Light' },
+  { value: 'system', label: 'System' },
 ] as const satisfies readonly { value: ThemePreference; label: string }[];
 
 /** Account, appearance, gameplay, reminder and about. */
@@ -36,7 +36,12 @@ export default function SettingsScreen() {
 
   return (
     <Screen scroll contentStyle={styles.content}>
-      <AppText variant="title">Settings</AppText>
+      <View style={styles.titleRow}>
+        <Settings size={30} color={colors.accent} />
+        <AppText variant="title" accessibilityRole="header" style={styles.title}>
+          Settings
+        </AppText>
+      </View>
 
       <AccountSection />
 
@@ -78,6 +83,8 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   content: { gap: SPACE[5] },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE[3] },
+  title: { fontSize: 32, lineHeight: 36 },
   themeRow: { paddingBottom: SPACE[3] },
-  themeControl: { paddingHorizontal: SPACE[4] },
+  themeControl: { paddingHorizontal: SPACE[1] },
 });
