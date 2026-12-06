@@ -12,10 +12,24 @@
     <div class="puzzle">
       <app-word-display class="word" [template]="game.template()" [flash]="flash()" />
       @if (game.clue(); as clue) {
-        <p class="clue" [attr.aria-label]="'Clue: ' + clue">
-          <svg lucideClapperboard aria-hidden="true"></svg>
-          {{ clue }}
-        </p>
+        <!-- Re-created each round so the entrance animation replays. -->
+        @for (round of [game.round()]; track round) {
+          <p class="clue" [attr.aria-label]="'Clue: ' + clue">
+            <svg class="clue__icon" lucideClapperboard aria-hidden="true"></svg>
+            @if (game.year(); as year) {
+              <span class="clue__year">{{ year }}</span>
+            }
+            @if (game.year() && game.genres().length) {
+              <span class="clue__divider" aria-hidden="true"></span>
+            }
+            @for (genre of game.genres(); track genre; let last = $last) {
+              <span class="clue__genre">{{ genre }}</span>
+              @if (!last) {
+                <span class="clue__dot" aria-hidden="true"></span>
+              }
+            }
+          </p>
+        }
       }
     </div>
 

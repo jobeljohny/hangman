@@ -38,7 +38,10 @@ export class GameStateService {
   readonly wrongKeys = computed(() => this.view()?.wrongKeys ?? []);
   readonly correctKeys = computed(() => correctKeys({ guessedKeys: this.guessedKeys(), wrongKeys: this.wrongKeys() }));
   readonly hasDigit = computed(() => this.view()?.hasDigit ?? false);
-  /** Movie clue line ("1999 · Action, Drama"), '' when the movie has none. */
+  /** Movie clue: release year and up to two genres (either may be missing). */
+  readonly year = computed(() => this.view()?.year ?? null);
+  readonly genres = computed(() => this.view()?.genres ?? []);
+  /** The clue as one line ("1999 · Action, Drama"), '' when the movie has none. */
   readonly clue = computed(() => {
     const v = this.view();
     return v ? clueText(v) : '';
