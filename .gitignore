@@ -50,7 +50,7 @@
 
 
 #Worker (see also worker/.gitignore)
-# Movie catalogue: never commit the answer list (generated SQL + legacy title snapshot)
+# Movie catalogue: never commit the answer list (batch SQL + any local source data)
 /worker/seed-sql/
 /scripts/data/
 

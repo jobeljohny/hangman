@@ -86,12 +86,22 @@ export function timeLeftSeconds(roundStartedAt: number, now: number): number {
   return Math.max(0, Math.min(ROUND_SECONDS, Math.ceil((ROUND_MS - (now - roundStartedAt)) / 1000)));
 }
 
-export function newRun(movie: { id: number; title: string }, now: number): GameState {
+/** A row of the `movies` table, as the game uses it. */
+export interface Movie {
+  id: number;
+  title: string;
+  year?: number | null;
+  genres?: string | null;
+}
+
+export function newRun(movie: Movie, now: number): GameState {
   const revealedKey = pickRevealedKey(movie.title);
   return {
     sessionId: crypto.randomUUID(),
     movieId: movie.id,
     title: movie.title,
+    year: movie.year ?? null,
+    genres: movie.genres ?? null,
     round: 1,
     score: 0,
     lives: MAX_LIVES,
@@ -103,12 +113,14 @@ export function newRun(movie: { id: number; title: string }, now: number): GameS
   };
 }
 
-export function advanceRound(state: GameState, movie: { id: number; title: string }, now: number): GameState {
+export function advanceRound(state: GameState, movie: Movie, now: number): GameState {
   const revealedKey = pickRevealedKey(movie.title);
   return {
     ...state,
     movieId: movie.id,
     title: movie.title,
+    year: movie.year ?? null,
+    genres: movie.genres ?? null,
     round: state.round + 1,
     lives: MAX_LIVES,
     revealedKey,
@@ -160,8 +172,22 @@ export function publicView(state: GameState, now: number): GameView {
     roundsWon: roundsWon(state),
     timeLeft: state.status === 'active' ? timeLeftSeconds(state.roundStartedAt, now) : 0,
     roundSeconds: ROUND_SECONDS,
+    ...clueOf(state),
     ...(state.status !== 'active' ? { answer: state.title } : {}),
   };
+}
+
+/** The clue fields of the view; each is omitted when unknown. */
+export function clueOf(state: Pick<GameState, 'year' | 'genres'>): Pick<GameView, 'year' | 'genres'> {
+  const clue: Pick<GameView, 'year' | 'genres'> = {};
+  if (typeof state.year === 'number' && Number.isInteger(state.year)) clue.year = state.year;
+  const genres = (state.genres ?? '')
+    .split(',')
+    .map((g) => g.trim())
+    .filter(Boolean)
+    .slice(0, 2);
+  if (genres.length) clue.genres = genres;
+  return clue;
 }
 
 export function pushRecent(recent: number[], movieId: number): number[] {
@@ -199,34 +225,33 @@ async function getMaxActiveId(db: D1Database): Promise<number> {
   return value;
 }
 
-export async function pickRandomMovie(
-  db: D1Database,
-  excludedIds: Iterable<number>,
-): Promise<{ id: number; title: string }> {
+const MOVIE_COLUMNS = 'id, title, year, genres';
+
+export async function pickRandomMovie(db: D1Database, excludedIds: Iterable<number>): Promise<Movie> {
   const excluded = new Set(excludedIds);
   const maxId = await getMaxActiveId(db);
   if (maxId === 0) throw new Error('NO_MOVIES');
 
-  const probe = db.prepare('SELECT id, title FROM movies WHERE id = ? AND is_active = 1');
+  const probe = db.prepare(`SELECT ${MOVIE_COLUMNS} FROM movies WHERE id = ? AND is_active = 1`);
   for (let i = 0; i < 15; i++) {
     const id = 1 + randomInt(maxId);
     if (excluded.has(id)) continue;
-    const row = await probe.bind(id).first<{ id: number; title: string }>();
+    const row = await probe.bind(id).first<Movie>();
     if (row) return row;
   }
 
   // Fallback: indexed range scan from a random point, then wrap to the start.
   // (D1 caps bound parameters at 100, so exclusions are filtered in JS.)
-  const scan = db.prepare('SELECT id, title FROM movies WHERE is_active = 1 AND id >= ? ORDER BY id LIMIT 50');
+  const scan = db.prepare(`SELECT ${MOVIE_COLUMNS} FROM movies WHERE is_active = 1 AND id >= ? ORDER BY id LIMIT 50`);
   for (const start of [1 + randomInt(maxId), 1]) {
-    const { results } = await scan.bind(start).all<{ id: number; title: string }>();
+    const { results } = await scan.bind(start).all<Movie>();
     const hit = results.find((r) => !excluded.has(r.id));
     if (hit) return hit;
   }
   // Everything nearby is excluded (tiny catalogue): ignore the rolling history, keep the run unique.
   const { results } = await db
-    .prepare('SELECT id, title FROM movies WHERE is_active = 1 ORDER BY id LIMIT 200')
-    .all<{ id: number; title: string }>();
+    .prepare(`SELECT ${MOVIE_COLUMNS} FROM movies WHERE is_active = 1 ORDER BY id LIMIT 200`)
+    .all<Movie>();
   const any = results.find((r) => !excluded.has(r.id)) ?? results[0];
   if (!any) throw new Error('NO_MOVIES');
   return any;

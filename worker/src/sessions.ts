@@ -6,6 +6,8 @@ interface SessionRow {
   session_id: string;
   movie_id: number;
   title: string;
+  movie_year: number | null;
+  movie_genres: string | null;
   round: number;
   score: number;
   lives: number;
@@ -22,6 +24,8 @@ function rowToState(r: SessionRow): GameState {
     sessionId: r.session_id,
     movieId: r.movie_id,
     title: r.title,
+    year: r.movie_year ?? null,
+    genres: r.movie_genres ?? null,
     round: r.round,
     score: r.score,
     lives: r.lives,
@@ -52,10 +56,11 @@ export function upsertSessionStmt(db: D1Database, uid: string, s: GameState): D1
   return db
     .prepare(
       `INSERT INTO game_sessions
-         (uid, session_id, movie_id, title, round, score, lives, revealed_key, guessed_keys, used_movie_ids, round_started_at, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         (uid, session_id, movie_id, title, movie_year, movie_genres, round, score, lives, revealed_key, guessed_keys, used_movie_ids, round_started_at, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(uid) DO UPDATE SET
          session_id = excluded.session_id, movie_id = excluded.movie_id, title = excluded.title,
+         movie_year = excluded.movie_year, movie_genres = excluded.movie_genres,
          round = excluded.round, score = excluded.score, lives = excluded.lives,
          revealed_key = excluded.revealed_key, guessed_keys = excluded.guessed_keys,
          used_movie_ids = excluded.used_movie_ids, round_started_at = excluded.round_started_at,
@@ -66,6 +71,8 @@ export function upsertSessionStmt(db: D1Database, uid: string, s: GameState): D1
       s.sessionId,
       s.movieId,
       s.title,
+      s.year ?? null,
+      s.genres ?? null,
       s.round,
       s.score,
       s.lives,
@@ -87,13 +94,15 @@ export function guardedUpdateStmt(db: D1Database, uid: string, prev: GameState, 
   return db
     .prepare(
       `UPDATE game_sessions SET
-         movie_id = ?, title = ?, round = ?, score = ?, lives = ?, revealed_key = ?,
+         movie_id = ?, title = ?, movie_year = ?, movie_genres = ?, round = ?, score = ?, lives = ?, revealed_key = ?,
          guessed_keys = ?, used_movie_ids = ?, round_started_at = ?, status = ?
        WHERE uid = ? AND session_id = ? AND round = ? AND status = ? AND guessed_keys = ?`,
     )
     .bind(
       next.movieId,
       next.title,
+      next.year ?? null,
+      next.genres ?? null,
       next.round,
       next.score,
       next.lives,

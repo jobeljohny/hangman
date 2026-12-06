@@ -4,6 +4,7 @@ import {
   GameView,
   MAX_LIVES,
   ROUND_SECONDS,
+  clueText,
   correctKeys,
   nextRunRef,
   requestRef,
@@ -37,6 +38,11 @@ export class GameStateService {
   readonly wrongKeys = computed(() => this.view()?.wrongKeys ?? []);
   readonly correctKeys = computed(() => correctKeys({ guessedKeys: this.guessedKeys(), wrongKeys: this.wrongKeys() }));
   readonly hasDigit = computed(() => this.view()?.hasDigit ?? false);
+  /** Movie clue line ("1999 · Action, Drama"), '' when the movie has none. */
+  readonly clue = computed(() => {
+    const v = this.view();
+    return v ? clueText(v) : '';
+  });
   readonly answer = computed(() => this.view()?.answer ?? '');
   readonly wrongCount = computed(() => this.maxLives() - this.lives());
   /** Guest runs stay unsaved even if the player signs in mid-run. */

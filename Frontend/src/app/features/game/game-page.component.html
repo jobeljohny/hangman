@@ -9,7 +9,15 @@
       </span>
     }
 
-    <app-word-display class="word" [template]="game.template()" [flash]="flash()" />
+    <div class="puzzle">
+      <app-word-display class="word" [template]="game.template()" [flash]="flash()" />
+      @if (game.clue(); as clue) {
+        <p class="clue" [attr.aria-label]="'Clue: ' + clue">
+          <svg lucideClapperboard aria-hidden="true"></svg>
+          {{ clue }}
+        </p>
+      }
+    </div>
 
     <div class="gallows">
       <app-hangman-figure [wrong]="game.wrongCount()" [max]="game.maxLives()" />

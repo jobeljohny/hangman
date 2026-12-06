@@ -77,7 +77,7 @@ credited to their stats if they sign up or log in.
 cd worker
 npm install
 cp .dev.vars.example .dev.vars          # set GAME_SECRET
-npm run db:setup:local                  # migrate + seed the 2.2k legacy titles (offline)
+npm run db:setup:local                  # migrate + load a ~20-movie sample (see Movie catalogue)
 npm run dev
 
 # 2. Frontend (http://localhost:4200, proxies /api to the Worker via proxy.conf.json)
@@ -102,12 +102,35 @@ Fill in the Firebase web config in `Frontend/src/environments/environment*.ts` a
 - `npm test` in `worker/` runs the Vitest suite inside the Workers runtime.
 - `npm install && npm test` in `shared/` runs the shared tests (including a check that the native
   theme palette matches `Frontend/src/styles/_tokens.scss`).
-- `node scripts/seed-movies.mjs` regenerates `worker/seed-sql/` from the legacy list plus ~10k
-  Wikidata (CC0) films (`--existing-only` to skip Wikidata). Apply with `npm run db:seed:local`
-  or `db:seed:remote`.
-- The movie list is deliberately **not** in the repo (`worker/seed-sql/` and `scripts/data/` are
-  gitignored) so the answers can't be read from GitHub. Keep a private backup of
-  `scripts/data/legacy-movies.txt`; without it the seeder falls back to Wikidata only.
+
+## Movie catalogue
+
+Every puzzle comes from the D1 `movies` table. During a round the player sees the title masked,
+plus a clue: the release year and up to two genres.
+
+| Column | Type | Rule |
+| --- | --- | --- |
+| `title` | text, unique | Lowercase `a-z`, `0-9` and single spaces only; 4-36 characters; not all digits; at least 3 distinct characters. Normalise punctuation and accents away before loading (e.g. `Spider-Man: No Way Home` -> `spider man no way home`). |
+| `year` | integer | 4-digit release year. Optional, but the clue is missing without it. |
+| `genres` | text | At most two genre names joined by `", "`, e.g. `Action, Science Fiction`. Optional. |
+| `is_active` | integer | `1` = can be picked. Set `0` to retire a title without deleting it (sessions may still reference it). |
+
+The real list is deliberately **not** in the repo, so the answers can't be read from GitHub. Build
+it from any source you like, as long as it follows the format above. Write it as SQL batch files
+in `worker/seed-sql/batch_001.sql`, `batch_002.sql`, ... (gitignored), each one an upsert that is
+safe to re-run:
+
+```sql
+INSERT INTO movies (title, year, genres, is_active) VALUES
+  ('the matrix', 1999, 'Action, Science Fiction', 1),
+  ('toy story', 1995, 'Animation, Comedy', 1)
+ON CONFLICT(title) DO UPDATE SET year = excluded.year, genres = excluded.genres, is_active = 1;
+```
+
+Apply the batch files with `npm run db:seed:local` or `npm run db:seed:remote` (from `worker/`).
+`npm run db:setup:local` loads the small committed sample in `worker/seed-sample/sample.sql`
+instead, which is enough to play locally. Keep about 500 rows per file to stay well within D1's
+statement size limits.
 
 ## Frontend structure
 

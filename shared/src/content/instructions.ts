@@ -38,6 +38,11 @@ export const INSTRUCTION_RULES: readonly InstructionRule[] = [
     text: 'Each wrong guess draws another part of the stick figure. Run out of lives and the game is over.',
   },
   {
+    icon: 'Clapperboard',
+    title: 'Use the clue',
+    text: "Under the blanks you'll see the movie's release year and up to two genres. Use them to narrow it down.",
+  },
+  {
     icon: 'Clock',
     title: 'Beat the clock',
     text: 'Every round gives you 60 seconds. Faster solves and later rounds are worth more points.',

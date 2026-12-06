@@ -25,6 +25,10 @@ export interface GameState {
   sessionId: string;
   movieId: number;
   title: string;
+  /** Clue: release year of the current movie (absent/null if unknown; older guest tokens lack it). */
+  year?: number | null;
+  /** Clue: up to two genre names joined by ", " (absent/null if unknown). */
+  genres?: string | null;
   round: number;
   score: number;
   lives: number;

@@ -1,6 +1,6 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { Dialog } from '@angular/cdk/dialog';
-import { LucideKeyboard, LucideBinary } from '@lucide/angular';
+import { LucideKeyboard, LucideBinary, LucideClapperboard } from '@lucide/angular';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -37,6 +37,7 @@ const FLASH_MS = 600;
     KeypadComponent,
     LucideKeyboard,
     LucideBinary,
+    LucideClapperboard,
   ],
 })
 export class GamePageComponent implements OnInit {

@@ -40,13 +40,40 @@
   }
 }
 
-.word {
+.puzzle {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.word {
   width: 100%;
   padding: var(--space-5) 0;
 
   @include bp.down(md) {
     padding: var(--space-2) 0;
+  }
+}
+
+.clue {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+
+  svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
   }
 }
 .gallows {
