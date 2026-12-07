@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { LucideTrophy } from '@lucide/angular';
 import { ToastService } from '../../core/services/toast.service';
 
 @Component({
   selector: 'app-toast-container',
+  imports: [LucideTrophy],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack" aria-live="polite">
@@ -15,8 +17,16 @@ import { ToastService } from '../../core/services/toast.service';
           [attr.role]="toast.type === 'error' ? 'alert' : 'status'"
           (click)="toasts.dismiss(toast.id)"
         >
-          @if (toast.heading) {<span class="heading">{{ toast.heading }}</span>}
-          {{ toast.message }}
+          @if (toast.type === 'achievement') {
+            <svg lucideTrophy class="trophy" aria-hidden="true"></svg>
+            <span class="body">
+              @if (toast.heading) {<span class="heading">{{ toast.heading }}</span>}
+              <span class="message">{{ toast.message }}</span>
+            </span>
+          } @else {
+            @if (toast.heading) {<span class="heading">{{ toast.heading }}</span>}
+            {{ toast.message }}
+          }
         </button>
       }
     </div>
@@ -59,10 +69,29 @@ import { ToastService } from '../../core/services/toast.service';
       &--error { border-left-color: var(--danger); }
       &--warning { border-left-color: var(--accent); }
       &--info { border-left-color: var(--info); }
+      /* Same look as the mobile app: a compact strip docked to the screen's right edge. */
       &--achievement {
-        border-color: var(--border);
-        border-left-color: var(--accent);
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        align-self: flex-end;
+        width: auto;
+        min-width: 0;
+        max-width: 300px;
+        margin-right: calc(-1 * var(--space-4));
+        padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
+        border: 0;
+        border-left: 3px solid var(--accent);
+        border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+        font-size: 0.82rem;
         font-weight: 600;
+        line-height: 1.35;
+
+        .heading {
+          margin-bottom: 1px;
+          font-size: 0.62rem;
+          letter-spacing: 0.08em;
+        }
       }
       &--leaving {
         animation: toast-out 260ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
@@ -78,6 +107,22 @@ import { ToastService } from '../../core/services/toast.service';
       font-weight: 700;
       letter-spacing: 0.12em;
       text-transform: uppercase;
+    }
+
+    .trophy {
+      flex-shrink: 0;
+      width: 16px;
+      height: 16px;
+      color: var(--accent);
+    }
+
+    .body {
+      display: block;
+      min-width: 0;
+    }
+
+    .message {
+      display: block;
     }
 
     @keyframes toast-in {
