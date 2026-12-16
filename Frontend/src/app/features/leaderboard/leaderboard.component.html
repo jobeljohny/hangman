@@ -25,8 +25,10 @@
           <span class="pod-name">{{ p.username }}@if (p.username === me()) {<span class="you">you</span>}</span>
           <span class="tier"><svg [lucideIcon]="p.tier.icon"></svg>{{ p.tier.name }}</span>
           <span class="pod-score">{{ p.highscore }}</span>
-          <span class="pod-streak"><svg lucideFlame></svg>{{ p.bestStreak }} streak</span>
-          <span class="pod-streak"><svg lucideTrophy></svg>{{ p.achievements }} {{ p.achievements === 1 ? 'achievement' : 'achievements' }}</span>
+          <span class="pod-stats">
+            <span class="pod-streak" title="Best streak"><svg lucideFlame></svg>{{ p.bestStreak }}<span class="lbl"> streak</span></span>
+            <span class="pod-streak" [title]="p.achievements === 1 ? 'achievement' : 'achievements'"><svg lucideTrophy></svg>{{ p.achievements }}<span class="lbl"> {{ p.achievements === 1 ? 'achievement' : 'achievements' }}</span></span>
+          </span>
         </div>
       }
     </div>
