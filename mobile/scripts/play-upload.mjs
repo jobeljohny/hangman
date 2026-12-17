@@ -10,7 +10,11 @@
  *
  * The R8 mapping file, when given, is attached so Play's crash reports show readable stack traces.
  *
- * Usage (standalone): node scripts/play-upload.mjs <aab> [release-notes.txt] [track]
+ * Update priority (0-5, default 0) is stored on the release and read by the app's in-app update check:
+ * 0-3 = optional (background download + restart prompt), 4-5 = mandatory (blocking full-screen update).
+ * Play locks it once the release is rolled out. It only reaches users of the track you upload to.
+ *
+ * Usage (standalone): node scripts/play-upload.mjs <aab> [release-notes.txt] [track] [priority]
  */
 import { createReadStream, existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -19,17 +23,21 @@ import { fileURLToPath } from 'node:url';
 export const PACKAGE_NAME = 'in.hangmanonline.app';
 export const SERVICE_KEY = join(dirname(fileURLToPath(import.meta.url)), '..', 'play-service-account.json');
 export const TRACKS = ['internal', 'alpha', 'beta', 'production'];
+export const MAX_PRIORITY = 5;
 
 const log = (msg) => console.log(`[play-upload] ${msg}`);
 
 /**
- * @param {{ aabPath: string, mappingPath?: string | null, releaseNotes?: string | null, track?: string }} options
+ * @param {{ aabPath: string, mappingPath?: string | null, releaseNotes?: string | null, track?: string, priority?: number }} options
  * @returns {Promise<{ versionCode: number, track: string, status: string }>}
  */
-export async function uploadToPlay({ aabPath, mappingPath = null, releaseNotes = null, track = 'internal' }) {
+export async function uploadToPlay({ aabPath, mappingPath = null, releaseNotes = null, track = 'internal', priority = 0 }) {
   if (!existsSync(aabPath)) throw new Error(`AAB not found: ${aabPath}`);
   if (!existsSync(SERVICE_KEY)) throw new Error(`service account key not found: ${SERVICE_KEY} (see docs/RELEASE.md)`);
   if (!TRACKS.includes(track)) throw new Error(`unknown track "${track}"`);
+  if (!Number.isInteger(priority) || priority < 0 || priority > MAX_PRIORITY) {
+    throw new Error(`update priority must be an integer 0-${MAX_PRIORITY}, got "${priority}"`);
+  }
 
   // Loaded lazily so the rest of the release script works without the dependency installed.
   const { androidpublisher, auth } = await import('@googleapis/androidpublisher');
@@ -64,7 +72,7 @@ export async function uploadToPlay({ aabPath, mappingPath = null, releaseNotes =
     }
 
     const commitWith = async (status) => {
-      const release = { versionCodes: [String(versionCode)], status };
+      const release = { versionCodes: [String(versionCode)], status, inAppUpdatePriority: priority };
       if (releaseNotes) release.releaseNotes = [{ language: 'en-US', text: releaseNotes }];
       await api.edits.tracks.update({ packageName, editId, track, requestBody: { track, releases: [release] } });
       await api.edits.commit({ packageName, editId });
@@ -72,7 +80,7 @@ export async function uploadToPlay({ aabPath, mappingPath = null, releaseNotes =
 
     let status = 'completed';
     try {
-      log(`releasing to "${track}"...`);
+      log(`releasing to "${track}" (update priority ${priority}: ${priority >= 4 ? 'MANDATORY' : 'optional'})...`);
       await commitWith(status);
     } catch (err) {
       if (!/draft app/i.test(errorMessage(err))) throw err;
@@ -108,13 +116,13 @@ function errorMessage(err) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [aabPath, notesPath, track] = process.argv.slice(2);
+  const [aabPath, notesPath, track, priorityArg] = process.argv.slice(2);
   if (!aabPath) {
-    console.error('Usage: node scripts/play-upload.mjs <aab> [release-notes.txt] [track]');
+    console.error('Usage: node scripts/play-upload.mjs <aab> [release-notes.txt] [track] [priority]');
     process.exit(1);
   }
   const releaseNotes = notesPath && existsSync(notesPath) ? readFileSync(notesPath, 'utf8').trim() || null : null;
-  uploadToPlay({ aabPath: resolve(aabPath), releaseNotes, track }).catch((err) => {
+  uploadToPlay({ aabPath: resolve(aabPath), releaseNotes, track, priority: priorityArg === undefined ? 0 : Number(priorityArg) }).catch((err) => {
     console.error(`[play-upload] ${err.message}`);
     process.exit(1);
   });

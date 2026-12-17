@@ -84,6 +84,14 @@ The script asks before each step:
    crash stack traces in Play Console). While the app has never been published, Play only accepts draft
    releases; the script then saves a draft for you to roll out in Play Console.
 
+4. **Update priority.** Asked at upload, default `0`. It tells the installed app how to prompt (Google Play in-app
+   updates, `src/hooks/use-app-update.ts`): `0-3` is **optional** (downloads in the background, then offers a
+   restart, never mid-round); `4-5` is **mandatory** (Play's full-screen flow blocks the app until installed;
+   the script asks to confirm). It applies per release and only to the track you upload to, so an `internal`
+   test release never reaches production users. Play locks it once the release is rolled out. Standalone:
+   `node scripts/play-upload.mjs <aab> [notes] [track] [priority]`. The prompt only works for builds installed
+   from Play (not sideloaded APKs, not the dev variant); test it by uploading a higher versionCode to `internal`.
+
 Bump without releasing: `npm run bump -- patch`.
 
 ## Testing a release build
