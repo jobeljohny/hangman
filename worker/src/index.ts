@@ -2,6 +2,7 @@ import { usernameProblem, type ApiErrorCode, type GameView } from '@hangman/shar
 import { Hono, type Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { STATS_RETURNING, evaluateAchievements, persistAwardStmts, type AwardEvent, type StatsRow } from './achievements';
+import { buildOverview, parseTzOffset, searchPlayers } from './admin-insights';
 import { optionalAuth, requireAdmin, requireAuth } from './auth';
 import {
   TIMEOUT_MIN_ELAPSED_MS,
@@ -389,6 +390,20 @@ app.post('/api/games/next', optionalAuth, async (c) => {
 // ---------------------------------------------------------------------------
 // Admin
 // ---------------------------------------------------------------------------
+app.get('/api/admin/overview', requireAuth, requireAdmin, async (c) => {
+  return c.json(await buildOverview(c.env.DB, parseTzOffset(c.req.query('tz'))));
+});
+
+app.get('/api/admin/users', requireAuth, requireAdmin, async (c) => {
+  return c.json(
+    await searchPlayers(c.env.DB, {
+      q: c.req.query('q'),
+      sort: c.req.query('sort'),
+      offset: Number(c.req.query('offset') ?? 0),
+    }),
+  );
+});
+
 app.post('/api/admin/reset-stats', requireAuth, requireAdmin, async (c) => {
   const [res] = await c.env.DB.batch([
     c.env.DB.prepare(

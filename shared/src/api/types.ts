@@ -96,3 +96,96 @@ export interface UnlockedAchievement {
   id: string;
   unlockedAt: number;
 }
+
+// ---------------------------------------------------------------------------
+// Admin (web only; not part of the mobile contract)
+// ---------------------------------------------------------------------------
+
+/** A player's latest saved run (signed-in players keep one `game_sessions` row). */
+export interface AdminRun {
+  status: GameStatus;
+  round: number;
+  score: number;
+  lives: number;
+  /** The movie of the run's current (or final) round. */
+  title: string;
+}
+
+/** A player as the admin dashboard sees them. */
+export interface AdminPlayer {
+  username: string;
+  firstName: string | null;
+  lastName: string | null;
+  role: 'user' | 'admin';
+  createdAt: number;
+  /** Latest game activity (round start or result), or null if they never played. */
+  lastPlayedAt: number | null;
+  highscore: number;
+  gamesPlayed: number;
+  roundsWon: number;
+  currentStreak: number;
+  bestStreak: number;
+  achievements: number;
+  run: AdminRun | null;
+}
+
+/** Count for one local calendar day; `day` = floor((utcMs - tzOffsetMs) / 86_400_000). */
+export interface AdminDayCount {
+  day: number;
+  count: number;
+}
+
+/** GET /api/admin/overview?tz=<Date#getTimezoneOffset()>. */
+export interface AdminOverview {
+  generatedAt: number;
+  /** The `tz` the day buckets were computed with (minutes, as `Date#getTimezoneOffset()`). */
+  tzOffsetMinutes: number;
+  totals: {
+    users: number;
+    new24h: number;
+    new7d: number;
+    new30d: number;
+    /** Played in the last 15 minutes. */
+    online: number;
+    active24h: number;
+    active7d: number;
+    active30d: number;
+    /** Players with any recorded game activity (`lastPlayedAt` set). */
+    seen: number;
+    /** Players with at least one game. */
+    played: number;
+    wonARound: number;
+    played10: number;
+    played50: number;
+    gamesPlayed: number;
+    roundsWon: number;
+    achievementUnlocks: number;
+    playersWithAchievements: number;
+    topHighscore: number;
+    topStreak: number;
+    /** Mean highscore of players with at least one game. */
+    avgHighscore: number;
+  };
+  /** Last 30 days, days with no signups omitted. */
+  signupsByDay: AdminDayCount[];
+  /** Last 30 days, days with no unlocks omitted. */
+  unlocksByDay: AdminDayCount[];
+  recentPlayers: AdminPlayer[];
+  newestPlayers: AdminPlayer[];
+  topByGames: AdminPlayer[];
+  topByStreak: AdminPlayer[];
+  /** Unlock count per achievement id (ids nobody holds are omitted). */
+  achievementCounts: { id: string; count: number }[];
+  recentUnlocks: { username: string; id: string; unlockedAt: number }[];
+  catalogue: { total: number; active: number; missingYear: number; missingGenres: number };
+  /** Movies that most often ended players' latest runs. */
+  runEnders: { title: string; count: number }[];
+}
+
+export type AdminPlayerSort = 'recent' | 'highscore' | 'games' | 'joined';
+
+/** GET /api/admin/users?q=&sort=&offset=. */
+export interface AdminPlayerPage {
+  players: AdminPlayer[];
+  hasMore: boolean;
+}

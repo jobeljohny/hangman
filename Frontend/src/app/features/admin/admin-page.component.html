@@ -1,0 +1,245 @@
+<div class="page">
+  <header class="top">
+    <div>
+      <h1 class="page-title">Admin dashboard</h1>
+      @if (overview.value(); as o) {
+        <p class="updated">Updated {{ o.generatedAt | timeAgo: now() }}</p>
+      }
+    </div>
+    <button type="button" class="btn btn--secondary btn--sm" [disabled]="overview.isLoading()" (click)="reload()">
+      <svg lucideRefreshCw [class.spin]="overview.isLoading()"></svg> Refresh
+    </button>
+  </header>
+
+  @if (overview.error()) {
+    <app-state-message [icon]="icons.error" message="We couldn't load the dashboard.">
+      <button type="button" class="btn btn--secondary btn--sm" (click)="overview.reload()">Try again</button>
+    </app-state-message>
+  } @else if (overview.value(); as o) {
+    <!-- Headline numbers -->
+    <div class="kpis">
+      @for (k of kpis(); track k.label) {
+        <section class="kpi" [class.kpi--live]="k.live">
+          <svg [lucideIcon]="k.icon" aria-hidden="true"></svg>
+          <span class="kpi__value">{{ k.value | number }}{{ k.suffix }}</span>
+          <span class="kpi__label">{{ k.label }}</span>
+          <span class="kpi__note">{{ k.note }}</span>
+        </section>
+      }
+    </div>
+
+    <div class="grid">
+      <!-- Recently active -->
+      <section class="card panel span-8">
+        <h2>Recently active</h2>
+        <p class="sub">The 10 players who played most recently, with where their latest run stands.</p>
+        @if (o.recentPlayers.length) {
+          <ol class="people">
+            @for (p of o.recentPlayers; track p.username) {
+              @let run = describeRun(p, now());
+              <li>
+                <div class="who">
+                  <span class="name">{{ p.username }}</span>
+                  @if (run) {
+                    <span class="run" [attr.data-tone]="run.tone">
+                      {{ run.label }}
+                      @if (p.run?.title; as title) {
+                        <em>· {{ title }}</em>
+                      }
+                    </span>
+                  }
+                </div>
+                <div class="facts">
+                  <span title="Highscore"><strong>{{ p.highscore }}</strong> best</span>
+                  <span title="Games played"><strong>{{ p.gamesPlayed }}</strong> games</span>
+                </div>
+                <span class="ago" [class.ago--live]="run?.tone === 'live'">{{ p.lastPlayedAt | timeAgo: now() }}</span>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="empty">Nobody has played yet.</p>
+        }
+      </section>
+
+      <!-- Last seen distribution -->
+      <section class="card panel span-4">
+        <h2>Last seen</h2>
+        <p class="sub">When each account last played.</p>
+        <app-bar-list [items]="recency()" />
+      </section>
+
+      <!-- Trends -->
+      <section class="card panel span-6">
+        <h2>New sign-ups</h2>
+        <app-day-bars [days]="o.signupsByDay" [tzOffsetMinutes]="o.tzOffsetMinutes" [generatedAt]="o.generatedAt" unit="sign-up" />
+      </section>
+      <section class="card panel span-6">
+        <h2>Achievement unlocks</h2>
+        <app-day-bars [days]="o.unlocksByDay" [tzOffsetMinutes]="o.tzOffsetMinutes" [generatedAt]="o.generatedAt" unit="unlock" />
+      </section>
+
+      <!-- Funnel -->
+      <section class="card panel span-4">
+        <h2>Player funnel</h2>
+        <p class="sub">How far accounts get. Percentages are of all sign-ups.</p>
+        <app-bar-list [items]="funnel()" />
+      </section>
+
+      <!-- Newest -->
+      <section class="card panel span-4">
+        <h2>Newest players</h2>
+        <ol class="mini">
+          @for (p of o.newestPlayers; track p.username) {
+            <li>
+              <span class="name">{{ p.username }}</span>
+              <span class="meta" [class.warn]="!p.gamesPlayed">
+                {{ p.gamesPlayed ? p.gamesPlayed + ' games' : 'no games yet' }}
+              </span>
+              <span class="ago">{{ p.createdAt | timeAgo: now() }}</span>
+            </li>
+          } @empty {
+            <li class="empty">No accounts yet.</li>
+          }
+        </ol>
+      </section>
+
+      <!-- Records -->
+      <section class="card panel span-4">
+        <h2>Most dedicated</h2>
+        <ol class="mini ranked">
+          @for (p of o.topByGames; track p.username) {
+            <li>
+              <span class="name">{{ p.username }}</span>
+              <span class="meta">{{ p.roundsWon }} wins</span>
+              <strong>{{ p.gamesPlayed }} games</strong>
+            </li>
+          } @empty {
+            <li class="empty">No games yet.</li>
+          }
+        </ol>
+        <h3>Longest streaks</h3>
+        <ol class="mini ranked">
+          @for (p of o.topByStreak; track p.username) {
+            <li>
+              <span class="name">{{ p.username }}</span>
+              <span class="meta">best {{ p.highscore }}</span>
+              <strong>{{ p.bestStreak }} in a row</strong>
+            </li>
+          } @empty {
+            <li class="empty">No streaks yet.</li>
+          }
+        </ol>
+      </section>
+
+      <!-- Achievements -->
+      @if (achievements(); as a) {
+        <section class="card panel span-8">
+          <h2><svg lucideAward aria-hidden="true"></svg> Achievements</h2>
+          <p class="sub">
+            Share of players with at least one game.
+            {{ a.catalogSize - a.unclaimed }} of {{ a.catalogSize }} have been unlocked by someone;
+            <strong>{{ a.unclaimed }}</strong> by nobody yet.
+          </p>
+          <div class="cols">
+            <div>
+              <h3>Most common</h3>
+              <ul class="mini">
+                @for (x of a.common; track x.title) {
+                  <li [title]="x.desc">
+                    <span class="name">{{ x.title }}</span>
+                    <strong>{{ x.share }}%</strong>
+                  </li>
+                } @empty {
+                  <li class="empty">None yet.</li>
+                }
+              </ul>
+            </div>
+            <div>
+              <h3>Rarest earned</h3>
+              <ul class="mini">
+                @for (x of a.rare; track x.title) {
+                  <li [title]="x.desc">
+                    <span class="name">{{ x.title }}</span>
+                    <span class="meta">{{ x.count }} {{ x.count === 1 ? 'player' : 'players' }}</span>
+                  </li>
+                } @empty {
+                  <li class="empty">None yet.</li>
+                }
+              </ul>
+            </div>
+          </div>
+        </section>
+        <section class="card panel span-4">
+          <h2>Latest unlocks</h2>
+          <ol class="mini">
+            @for (u of a.recent; track u.username + u.id) {
+              <li>
+                <span class="name">{{ u.username }}</span>
+                <span class="meta">{{ u.title }}</span>
+                <span class="ago">{{ u.unlockedAt | timeAgo: now() }}</span>
+              </li>
+            } @empty {
+              <li class="empty">No unlocks yet.</li>
+            }
+          </ol>
+        </section>
+      }
+
+      <!-- Catalogue -->
+      <section class="card panel span-6">
+        <h2><svg lucideFilm aria-hidden="true"></svg> Movie catalogue</h2>
+        <div class="stats-row">
+          <div><strong>{{ o.catalogue.active | number }}</strong><span>active</span></div>
+          <div><strong>{{ o.catalogue.total - o.catalogue.active | number }}</strong><span>inactive</span></div>
+          <div [class.warn]="o.catalogue.missingYear"><strong>{{ o.catalogue.missingYear | number }}</strong><span>no year clue</span></div>
+          <div [class.warn]="o.catalogue.missingGenres"><strong>{{ o.catalogue.missingGenres | number }}</strong><span>no genre clue</span></div>
+        </div>
+      </section>
+      <section class="card panel span-6">
+        <h2>Run enders</h2>
+        <p class="sub">Movies that ended more than one player's latest run.</p>
+        <ol class="mini ranked">
+          @for (m of o.runEnders; track m.title) {
+            <li>
+              <span class="name">{{ m.title }}</span>
+              <strong>{{ m.count }} runs</strong>
+            </li>
+          } @empty {
+            <li class="empty">No repeats yet.</li>
+          }
+        </ol>
+      </section>
+
+      <!-- Directory -->
+      <section class="card panel span-12">
+        <h2>Players</h2>
+        <p class="sub">Search, sort and open a player to see details or remove their account.</p>
+        <app-player-directory [now]="now()" (deleted)="onPlayerDeleted()" />
+      </section>
+
+      <!-- Maintenance -->
+      <section class="card panel span-12 maintenance">
+        <h2><svg lucideWrench aria-hidden="true"></svg> Maintenance</h2>
+        <div class="tools">
+          <div>
+            <h3>Backfill achievements</h3>
+            <p class="sub">Awards the counter-based achievements existing players already qualify for. Safe to run any time.</p>
+            <button type="button" class="btn btn--secondary btn--sm" [disabled]="backfilling()" (click)="backfill()">
+              {{ backfilling() ? 'Working...' : 'Backfill achievements' }}
+            </button>
+          </div>
+          <div>
+            <h3>Reset statistics</h3>
+            <p class="sub">Resets every player's statistics and achievements. This cannot be undone.</p>
+            <button type="button" class="btn btn--danger btn--sm" (click)="resetStats()">
+              {{ pending() === 'reset-stats' ? 'Click again to confirm' : 'Reset all statistics' }}
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  } @else {
+    <div class="center"><app-spinner /></div>
+  }
+</div>
