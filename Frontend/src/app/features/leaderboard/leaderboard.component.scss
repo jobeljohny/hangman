@@ -97,6 +97,11 @@ td {
   color: var(--medal);
 }
 
+// Desktop: the two stats stack as direct children of the column; phones put them on one line.
+.pod-stats {
+  display: contents;
+}
+
 .pod-streak {
   display: inline-flex;
   align-items: center;
@@ -270,15 +275,46 @@ tbody tr.me {
     margin: var(--space-5) 0 var(--space-2);
     padding-bottom: var(--space-3);
 
-    // Keep only medal, name and score: the rest doesn't fit in a third of the width.
-    .tier,
-    .pod-streak {
-      display: none;
+    // Compact: tier name stays, stats become icon + number on a single line.
+    .tier {
+      max-width: 100%;
+      gap: 3px;
+      margin-top: -3px;
+      font-size: 0.6rem;
+      letter-spacing: 0.06em;
+
+      svg {
+        flex: none;
+        width: 11px;
+        height: 11px;
+      }
     }
 
+    .pod-stats {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2);
+      margin-top: 2px;
+    }
+
+    .pod-streak {
+      font-size: 0.7rem;
+      font-variant-numeric: tabular-nums;
+
+      svg {
+        width: 11px;
+        height: 11px;
+      }
+
+      .lbl {
+        display: none;
+      }
+    }
+
+    // No room for the badge in a third of the width.
     .you {
-      margin: 2px 0 0;
-      display: block;
+      display: none;
     }
   }
 

@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { DialogHost } from '@/components/dialog';
 import { OfflineBanner } from '@/components/offline-banner';
+import { useAppUpdate } from '@/hooks/use-app-update';
 import '@/services/network'; // connects React Query's online state to NetInfo
 import { queryClient } from '@/services/query-client';
 import { useAuth } from '@/stores/auth';
@@ -30,6 +31,7 @@ useAuth.getState().init();
 export default function RootLayout() {
   const theme = useAppTheme();
   const needsUsername = useAuth((s) => s.status === 'needsUsername');
+  useAppUpdate();
 
   useEffect(() => {
     // The override is per activity on Android: re-apply it when a new activity mounts the app

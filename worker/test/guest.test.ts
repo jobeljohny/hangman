@@ -75,8 +75,8 @@ describe('guest flow', () => {
     const won = await winRound(start.body.stateToken);
     expect(won.body.status).toBe('round_won');
     expect(won.body.answer).toBeTruthy();
-    // Round 1 scored with round = 1 (legacy bug used round 2): 10 + round(60 * 1 / 4) = 25 (allowing a 1s tick).
-    expect([24, 25]).toContain(won.body.score);
+    // Round 1, ~60s left, 6 lives: 10 + 18 + 6 = 34 (allowing a 1s tick).
+    expect([33, 34]).toContain(won.body.score);
     expect(won.body.roundsWon).toBe(1);
 
     const next = await call('POST', '/api/games/next', { body: { stateToken: won.body.stateToken } });

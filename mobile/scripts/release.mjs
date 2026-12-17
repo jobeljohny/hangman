@@ -21,7 +21,7 @@ import { Writable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 
 import { BUMP_TYPES, bumpVersion, readVersion } from './bump-version.mjs';
-import { TRACKS, uploadToPlay } from './play-upload.mjs';
+import { MAX_PRIORITY, TRACKS, uploadToPlay } from './play-upload.mjs';
 
 const MOBILE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ANDROID = join(MOBILE, 'android');
@@ -209,11 +209,22 @@ async function main() {
   let track = (await ask(`Track? (${TRACKS.join(', ')}) [internal] `)).toLowerCase() || 'internal';
   while (!TRACKS.includes(track)) track = (await ask(`One of ${TRACKS.join(', ')}: `)).toLowerCase();
 
+  // Optional by default: a blocking update has to be asked for explicitly.
+  let priority = Number((await ask(`Update priority? 0-3 optional, 4-5 MANDATORY (blocks the app until updated) [0] `)) || 0);
+  while (!Number.isInteger(priority) || priority < 0 || priority > MAX_PRIORITY) {
+    priority = Number(await ask(`An integer 0-${MAX_PRIORITY}: `));
+  }
+  if (priority >= 4 && !(await confirm(`Priority ${priority} forces every user on "${track}" to update. Sure?`))) {
+    log('Cancelled.');
+    return;
+  }
+
   const { status } = await uploadToPlay({
     aabPath: aab,
     mappingPath: join(releaseDir(version), 'mapping.txt'),
     releaseNotes: notes,
     track,
+    priority,
   });
   log(`Released ${version.versionName} (${version.versionCode}) to "${track}"${status === 'draft' ? ' as a draft' : ''}.`);
 }
