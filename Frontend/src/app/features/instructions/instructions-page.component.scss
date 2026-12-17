@@ -1,0 +1,342 @@
+@use 'breakpoints' as bp;
+
+.hero {
+  margin-bottom: var(--space-5);
+}
+
+.tagline {
+  margin: 0;
+  font-size: 1.1rem;
+  color: var(--text-muted);
+}
+
+// ---- demo round -------------------------------------------------------------
+.demo {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+  background:
+    radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 60%),
+    var(--surface);
+}
+
+.demo-figure {
+  width: 130px;
+}
+
+.demo-board {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.clue {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    color: var(--accent);
+  }
+}
+
+.caption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.2rem;
+  margin: 0;
+  font-weight: 600;
+  text-align: center;
+
+  span {
+    animation: pop var(--duration) var(--ease-out);
+  }
+}
+
+kbd {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  text-transform: uppercase;
+  animation: pop var(--duration) var(--ease-out);
+
+  &.hit {
+    background: var(--success-soft);
+    color: var(--success);
+  }
+
+  &.miss {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+}
+
+// ---- steps ------------------------------------------------------------------
+.steps {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+
+  @include bp.up(md) {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-4);
+  }
+
+  @include bp.up(lg) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.step {
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  transition: transform var(--duration-fast) var(--ease-out), border-color var(--duration-fast);
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: var(--border-strong);
+  }
+
+  h2 {
+    margin: var(--space-3) 0 var(--space-1);
+    font-size: 1.6rem;
+  }
+
+  p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.92rem;
+  }
+
+  .quip {
+    margin-top: var(--space-2);
+    color: var(--accent);
+    font-size: 0.82rem;
+    font-style: italic;
+  }
+}
+
+.step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  svg {
+    width: 24px;
+    height: 24px;
+    color: var(--text-faint);
+  }
+}
+
+.num {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+}
+
+// ---- perks ------------------------------------------------------------------
+.perks {
+  margin-top: var(--space-6);
+  text-align: center;
+
+  h2 {
+    margin-bottom: var(--space-3);
+    font-size: 1.5rem;
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+    color: var(--accent);
+  }
+}
+
+.cta {
+  display: flex;
+  width: fit-content;
+  margin: var(--space-5) auto 0;
+}
+
+// ---- FAQ --------------------------------------------------------------------
+.faq {
+  max-width: 720px;
+  margin: var(--space-7) auto 0;
+
+  h2 {
+    margin-bottom: var(--space-3);
+    font-size: 1.8rem;
+  }
+}
+
+.faq-item {
+  border-top: 1px solid var(--border);
+
+  &:last-child {
+    border-bottom: 1px solid var(--border);
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-4) 0;
+    cursor: pointer;
+    font-weight: 600;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      content: '+';
+      flex: none;
+      color: var(--accent);
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      line-height: 1;
+      transition: transform var(--duration-fast) var(--ease-out);
+    }
+  }
+
+  &[open] summary::after {
+    transform: rotate(45deg);
+  }
+
+  p {
+    margin: 0 0 var(--space-4);
+    color: var(--text-muted);
+  }
+}
+
+// ---- phones -----------------------------------------------------------------
+@include bp.down(md) {
+  .tagline {
+    font-size: 0.95rem;
+  }
+
+  .demo {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .demo-figure {
+    width: 92px;
+  }
+
+  .caption {
+    font-size: 0.9rem;
+  }
+
+  .steps {
+    margin-top: var(--space-5);
+  }
+
+  // Compact rows: badge on the left, words on the right.
+  .step {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+
+    .step-head {
+      grid-row: span 3;
+      align-self: start;
+
+      svg {
+        display: none;
+      }
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+
+    .quip {
+      margin-top: var(--space-1);
+    }
+  }
+
+  .num {
+    width: 2rem;
+    height: 2rem;
+    font-size: 1.15rem;
+  }
+
+  .perks h2 {
+    font-size: 1.3rem;
+  }
+
+  .faq {
+    margin-top: var(--space-6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caption span,
+  kbd {
+    animation: none;
+  }
+}

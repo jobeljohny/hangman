@@ -3,16 +3,90 @@ import type { IconName } from './icons';
 /**
  * "How to play" copy for the web page and the app screen. Where the platforms differ (keyboard vs
  * keypad, browser vs app), `app` overrides the default text; `only` limits an entry to one platform.
+ * Keep it short and a little cheeky: nobody reads a manual for hangman.
  */
 export type Platform = 'web' | 'app';
 
-export interface InstructionRule {
+export const HOW_TO_TAGLINE = 'Guess the movie before the little guy runs out of luck.';
+
+/** One frame of the looping demo round at the top of the page. */
+export interface DemoFrame {
+  /** Masked title in the server's format (`_` hidden, `/` between words). */
+  readonly template: string;
+  readonly wrong: number;
+  /** The key just pressed, if any. */
+  readonly guess?: string;
+  /** Whether that guess was right. */
+  readonly hit?: boolean;
+  readonly caption: string;
+}
+
+export const DEMO_CLUE = '1997 · Drama · Romance';
+
+/** A scripted round of "Titanic". Each frame shows for `DEMO_FRAME_MS`, the last one a bit longer. */
+export const DEMO_FRAMES: readonly DemoFrame[] = [
+  { template: '_______', wrong: 0, caption: 'A movie is hiding behind these blanks.' },
+  { template: '_______', wrong: 1, guess: 'e', hit: false, caption: 'E? Usually a safe bet. Not today.' },
+  { template: 't_t____', wrong: 1, guess: 't', hit: true, caption: 'T! Two for the price of one.' },
+  { template: 't_t____', wrong: 2, guess: 'z', hit: false, caption: 'Z? Bold. Wrong, but bold.' },
+  { template: 'tit__i_', wrong: 2, guess: 'i', hit: true, caption: '1997, drama, romance… ring a bell?' },
+  { template: 'titanic', wrong: 2, guess: 'a', hit: true, caption: "Titanic! Spoiler: The ship sinks." },
+];
+export const DEMO_FRAME_MS = 1800;
+/** How long the solved frame stays up before the demo restarts. */
+export const DEMO_HOLD_MS = 3200;
+/** Frame shown when motion is reduced. */
+export const DEMO_STATIC_FRAME = 4;
+
+export interface InstructionStep {
   readonly icon: IconName;
   readonly title: string;
   readonly text: string;
   /** App wording, when it differs. */
   readonly app?: string;
+  /** The one-liner underneath. */
+  readonly quip: string;
 }
+
+export const INSTRUCTION_STEPS: readonly InstructionStep[] = [
+  {
+    icon: 'Keyboard',
+    title: 'Pick a letter',
+    text: 'Type it or tap it. Right letters fill the blanks, wrong ones add a limb.',
+    app: 'Tap it on the keypad. Right letters fill the blanks, wrong ones add a limb.',
+    quip: "Repeats are free. We're not monsters.",
+  },
+  {
+    icon: 'Heart',
+    title: 'Six strikes',
+    text: 'Six wrong guesses and the stick figure is complete. So is your run.',
+    quip: 'He had a good run. You didn\'t ',
+  },
+  {
+    icon: 'Clock',
+    title: '60 seconds',
+    text: 'Every round is on the clock. Faster solves score more points.',
+    quip: 'No pressure. (Some pressure.)',
+  },
+  {
+    icon: 'Zap',
+    title: 'Keep the streak',
+    text: 'Solve it and the next round starts, worth even more. How far can you go?',
+    quip: 'One more round. Famous last words.',
+  },
+];
+
+export interface Perk {
+  readonly icon: IconName;
+  readonly label: string;
+}
+
+export const PERKS_TITLE = 'Sign in for bragging rights';
+export const PERKS: readonly Perk[] = [
+  { icon: 'Crown', label: 'Global leaderboard' },
+  { icon: 'ChartNoAxesColumn', label: 'Stats & titles' },
+  { icon: 'Trophy', label: 'Achievements' },
+];
 
 export interface FaqItem {
   readonly q: string;
@@ -22,78 +96,35 @@ export interface FaqItem {
   readonly only?: Platform;
 }
 
-export const INSTRUCTIONS_INTRO =
-  'A random movie title is hidden behind blanks. Guess it letter by letter before the gallows is complete or the clock runs out.';
-
-export const INSTRUCTION_RULES: readonly InstructionRule[] = [
-  {
-    icon: 'Keyboard',
-    title: 'Guess letters',
-    text: 'Press a key on your keyboard (or tap the on-screen keys). Correct letters appear in the title, wrong ones cost a life. Repeating a letter never costs you.',
-    app: 'Tap a letter on the keypad. Correct letters appear in the title, wrong ones cost a life. Repeating a letter never costs you.',
-  },
-  {
-    icon: 'Heart',
-    title: 'Six lives',
-    text: 'Each wrong guess draws another part of the stick figure. Run out of lives and the game is over.',
-  },
-  {
-    icon: 'Clapperboard',
-    title: 'Use the clue',
-    text: "Under the blanks you'll see the movie's release year and up to two genres. Use them to narrow it down.",
-  },
-  {
-    icon: 'Clock',
-    title: 'Beat the clock',
-    text: 'Every round gives you 60 seconds. Faster solves and later rounds are worth more points.',
-  },
-  {
-    icon: 'Zap',
-    title: 'Keep the streak',
-    text: 'Solving a title takes you to the next round. How many can you chain before you slip?',
-  },
-  {
-    icon: 'Crown',
-    title: 'Climb the leaderboard',
-    text: 'Sign in with Google to save your runs. Your highscore and peak round compete with players worldwide.',
-  },
-  {
-    icon: 'ChartNoAxesColumn',
-    title: 'Track your stats',
-    text: 'Games played, win rate, streaks and global rank are all on your stats page.',
-    app: 'Games played, win rate, streaks, titles and achievements are all on the Stats tab.',
-  },
-];
-
 export const FAQ: readonly FaqItem[] = [
   {
-    q: 'Is Hangman Online free to play?',
-    a: 'Yes. Hangman Online is completely free and runs in your browser. There is nothing to download and you can start a game without creating an account.',
-    app: 'Yes. Hangman Online is completely free, with no ads, and you can start a game without creating an account.',
+    q: 'Is Hangman Online free?',
+    a: 'Yes. Free, nothing to download, no account needed. Open it and start guessing.',
+    app: 'Yes. Free, no ads, and no account needed to start guessing.',
   },
   {
-    q: 'What words do I have to guess?',
-    a: 'Every puzzle is a movie title, picked at random from a catalogue of thousands of films, from all-time classics to recent releases.',
+    q: 'What am I guessing?',
+    a: 'Movie titles, picked at random from thousands of films, from all-time classics to recent releases.',
   },
   {
     q: 'Do I need an account?',
-    a: 'No. Guests can play straight away. Sign in with Google to save your runs, appear on the global leaderboard and track your stats. If you win a round as a guest and sign in shortly after, that run is credited to your new account.',
-    app: 'No. Guests can play straight away, but guest games are not saved. Sign in with Google to save your runs, appear on the global leaderboard and track your stats. Your account is the same on the app and the website.',
+    a: "Nope. Guests can play straight away. Sign in with Google to save your runs, join the leaderboard and track your stats. Won a round as a guest? Sign in shortly after and it's credited to you.",
+    app: "Nope, but guest games aren't saved. Sign in with Google to save your runs, join the leaderboard and track your stats. Same account on the app and the website.",
   },
   {
     q: 'How is the score calculated?',
-    a: 'Each solved title earns points. Solving faster and reaching later rounds are worth more, so the best scores come from long streaks of quick guesses.',
+    a: 'Every solved title earns points. Faster solves and later rounds earn more, so long streaks of quick guesses win.',
   },
   {
     q: 'Can I play on my phone?',
-    a: 'Yes. On phones and tablets an on-screen keyboard appears automatically. On a computer you can type with your physical keyboard or switch the on-screen keys on.',
+    a: 'Yes. Phones get an on-screen keyboard automatically. On a computer, just type, or switch the on-screen keys on.',
     only: 'web',
   },
 ];
 
-/** Rules with the wording for `platform`. */
-export const instructionRules = (platform: Platform): InstructionRule[] =>
-  INSTRUCTION_RULES.map((r) => (platform === 'app' && r.app ? { ...r, text: r.app } : r));
+/** Steps with the wording for `platform`. */
+export const instructionSteps = (platform: Platform): InstructionStep[] =>
+  INSTRUCTION_STEPS.map((s) => (platform === 'app' && s.app ? { ...s, text: s.app } : s));
 
 /** FAQ entries for `platform`, with its wording. */
 export const faqFor = (platform: Platform): FaqItem[] =>

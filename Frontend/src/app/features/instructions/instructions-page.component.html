@@ -1,0 +1,59 @@
+<div class="page">
+  <header class="hero">
+    <h1 class="page-title">How to play</h1>
+    <p class="tagline">{{ tagline }}</p>
+  </header>
+
+  <!-- A scripted round of "Titanic", looping. Decorative: the steps below say the same thing in words. -->
+  <section class="card demo" aria-hidden="true">
+    <app-hangman-figure class="demo-figure" [wrong]="frame().wrong" [max]="maxLives" />
+    <div class="demo-board">
+      <app-word-display [template]="frame().template" />
+      <p class="clue"><svg lucideClapperboard></svg>{{ clue }}</p>
+      <p class="caption">
+        <!-- Tracked by caption so each frame's elements are recreated and the pop-in replays. -->
+        @for (f of [frame()]; track f.caption) {
+          @if (f.guess) {
+            <kbd [class.hit]="f.hit" [class.miss]="!f.hit">{{ f.guess }}</kbd>
+          }
+          <span>{{ f.caption }}</span>
+        }
+      </p>
+    </div>
+  </section>
+
+  <ol class="steps">
+    @for (step of steps; track step.title; let i = $index) {
+      <li class="step">
+        <div class="step-head">
+          <span class="num">{{ i + 1 }}</span>
+          <svg [lucideIcon]="step.icon"></svg>
+        </div>
+        <h2>{{ step.title }}</h2>
+        <p>{{ step.text }}</p>
+        <p class="quip">{{ step.quip }}</p>
+      </li>
+    }
+  </ol>
+
+  <section class="perks" aria-labelledby="perks-title">
+    <h2 id="perks-title">{{ perksTitle }}</h2>
+    <ul>
+      @for (perk of perks; track perk.label) {
+        <li><svg [lucideIcon]="perk.icon"></svg>{{ perk.label }}</li>
+      }
+    </ul>
+  </section>
+
+  <a class="btn btn--primary cta" routerLink="/game"><svg lucidePlay></svg> Start playing</a>
+
+  <section class="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">Still curious?</h2>
+    @for (item of faq; track item.q) {
+      <details class="faq-item">
+        <summary>{{ item.q }}</summary>
+        <p>{{ item.a }}</p>
+      </details>
+    }
+  </section>
+</div>

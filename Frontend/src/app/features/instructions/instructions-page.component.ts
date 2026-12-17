@@ -1,119 +1,64 @@
-import { LucideDynamicIcon, LucideIcon } from '@lucide/angular';
-import { FaqItem, INSTRUCTIONS_INTRO, faqFor, instructionRules } from '@hangman/shared';
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { LucideClapperboard, LucideDynamicIcon, LucideIcon, LucidePlay } from '@lucide/angular';
+import {
+  DEMO_CLUE,
+  DEMO_FRAMES,
+  DEMO_FRAME_MS,
+  DEMO_HOLD_MS,
+  DEMO_STATIC_FRAME,
+  FaqItem,
+  HOW_TO_TAGLINE,
+  MAX_LIVES,
+  PERKS,
+  PERKS_TITLE,
+  faqFor,
+  instructionSteps,
+} from '@hangman/shared';
+import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CONTENT_ICONS } from '../../core/icons';
+import { HangmanFigureComponent } from '../game/components/hangman-figure/hangman-figure.component';
+import { WordDisplayComponent } from '../game/components/word-display/word-display.component';
 
-interface Rule {
+interface Step {
   readonly icon: LucideIcon;
   readonly title: string;
   readonly text: string;
+  readonly quip: string;
 }
 
+/** "How to play": a looping demo round, four short steps, perks and the FAQ (copy shared with the app). */
 @Component({
   selector: 'app-instructions-page',
-  imports: [LucideDynamicIcon, RouterLink],
+  imports: [LucideDynamicIcon, LucideClapperboard, LucidePlay, RouterLink, HangmanFigureComponent, WordDisplayComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div class="page">
-      <h1 class="page-title">How to play</h1>
-      <p class="intro">{{ intro }}</p>
-
-      <div class="rules">
-        @for (rule of rules; track rule.title) {
-          <article class="card rule">
-            <svg [lucideIcon]="rule.icon"></svg>
-            <h2>{{ rule.title }}</h2>
-            <p>{{ rule.text }}</p>
-          </article>
-        }
-      </div>
-
-      <a class="btn btn--primary cta" routerLink="/game">Start playing</a>
-
-      <section class="faq" aria-labelledby="faq-title">
-        <h2 id="faq-title">Frequently asked questions</h2>
-        @for (item of faq; track item.q) {
-          <details class="card faq-item">
-            <summary>{{ item.q }}</summary>
-            <p>{{ item.a }}</p>
-          </details>
-        }
-      </section>
-    </div>
-  `,
-  styles: `
-    @use 'breakpoints' as bp;
-
-    .intro {
-      max-width: 60ch;
-      margin-bottom: var(--space-6);
-      font-size: 1.1rem;
-      color: var(--text-muted);
-    }
-
-    .rules {
-      display: grid;
-      gap: var(--space-3);
-
-      @include bp.up(md) {
-        grid-template-columns: repeat(2, 1fr);
-        gap: var(--space-4);
-      }
-    }
-
-    .rule {
-      padding: var(--space-5);
-
-      svg {
-        width: 26px;
-        height: 26px;
-        margin-bottom: var(--space-3);
-        color: var(--accent);
-      }
-
-      h2 {
-        margin-bottom: var(--space-2);
-        font-size: 1.6rem;
-      }
-
-      p {
-        color: var(--text-muted);
-      }
-    }
-
-    .cta {
-      margin-top: var(--space-6);
-    }
-
-    .faq {
-      margin-top: var(--space-7);
-
-      h2 {
-        margin-bottom: var(--space-4);
-        font-size: 2rem;
-      }
-    }
-
-    .faq-item {
-      margin-bottom: var(--space-3);
-      padding: var(--space-4) var(--space-5);
-
-      summary {
-        cursor: pointer;
-        font-weight: 600;
-      }
-
-      p {
-        margin-top: var(--space-3);
-        color: var(--text-muted);
-      }
-    }
-  `,
+  templateUrl: './instructions-page.component.html',
+  styleUrl: './instructions-page.component.scss',
 })
 export class InstructionsPageComponent {
-  // Copy lives in @hangman/shared (shared with the app's "How to play" screen).
-  protected readonly intro = INSTRUCTIONS_INTRO;
+  protected readonly tagline = HOW_TO_TAGLINE;
+  protected readonly clue = DEMO_CLUE;
+  protected readonly maxLives = MAX_LIVES;
+  protected readonly perksTitle = PERKS_TITLE;
+  protected readonly perks = PERKS.map((p) => ({ ...p, icon: CONTENT_ICONS[p.icon] }));
   protected readonly faq: readonly FaqItem[] = faqFor('web');
-  protected readonly rules: readonly Rule[] = instructionRules('web').map((r) => ({ ...r, icon: CONTENT_ICONS[r.icon] }));
+  protected readonly steps: readonly Step[] = instructionSteps('web').map((s) => ({ ...s, icon: CONTENT_ICONS[s.icon] }));
+
+  // Prerendered (and reduced-motion) pages show a mid-round frame; the browser then plays the loop.
+  private readonly index = signal(DEMO_STATIC_FRAME);
+  protected readonly frame = computed(() => DEMO_FRAMES[this.index()]!);
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      let timer: ReturnType<typeof setTimeout>;
+      const next = (i: number) => {
+        this.index.set(i);
+        const last = i === DEMO_FRAMES.length - 1;
+        timer = setTimeout(() => next(last ? 0 : i + 1), last ? DEMO_HOLD_MS : DEMO_FRAME_MS);
+      };
+      next(0);
+      destroyRef.onDestroy(() => clearTimeout(timer));
+    });
+  }
 }
