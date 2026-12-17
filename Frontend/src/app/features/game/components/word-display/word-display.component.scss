@@ -77,9 +77,9 @@
   }
 }
 
+// Transform only, never opacity: if the animation is ever interrupted, the letter still shows.
 @keyframes reveal {
   from {
-    opacity: 0;
     transform: translateY(40%) scale(0.6);
   }
 }

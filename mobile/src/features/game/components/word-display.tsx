@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { ZoomIn, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import { StyleSheet, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 import { FONT, SPACE, useAppTheme } from '@/theme';
 
@@ -78,20 +78,39 @@ export function WordDisplay({ template, flash }: { template: string; flash: Word
                 },
               ]}>
               {!slot.hidden && (
-                // Keyed by the char so it mounts (and animates in) when revealed.
-                <Animated.Text
+                // Keyed by the char so it mounts (and pops in) when revealed.
+                <RevealChar
                   key={slot.char}
-                  entering={slot.punctuation ? undefined : ZoomIn.duration(300)}
-                  maxFontSizeMultiplier={1}
+                  pop={!slot.punctuation}
                   style={[styles.char, { fontSize: cell * 1.15, lineHeight: cell * 1.25, color: charColor }]}>
                   {slot.char.toUpperCase()}
-                </Animated.Text>
+                </RevealChar>
               )}
             </View>
           ))}
         </View>
       ))}
     </Animated.View>
+  );
+}
+
+/**
+ * A revealed letter. Deliberately not a layout `entering` animation (e.g. `ZoomIn`): those start at
+ * scale 0, and when one gets interrupted (the word re-renders mid-animation: flash colour, shake,
+ * relayout) it can stay stuck at its first frame, leaving a revealed letter invisible for the rest of
+ * the round. This pops in from 60% scale at full opacity, so even an interrupted animation still shows
+ * the letter.
+ */
+function RevealChar({ pop, style, children }: { pop: boolean; style: StyleProp<TextStyle>; children: string }) {
+  const scale = useSharedValue(pop ? 0.6 : 1);
+  useEffect(() => {
+    if (pop) scale.value = withTiming(1, { duration: 300, easing: Easing.out(Easing.back(2)) });
+  }, [pop, scale]);
+  const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  return (
+    <Animated.Text maxFontSizeMultiplier={1} style={[style, popStyle]}>
+      {children}
+    </Animated.Text>
   );
 }
 
