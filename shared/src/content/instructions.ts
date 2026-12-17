@@ -113,7 +113,7 @@ export const FAQ: readonly FaqItem[] = [
   },
   {
     q: 'How is the score calculated?',
-    a: 'Every solved title earns points. Faster solves and later rounds earn more, so long streaks of quick guesses win.',
+    a: 'Every solved title earns points. Later rounds are worth the most, and you get extra for lives left and for solving quickly, so long streaks of clean, quick guesses win.',
   },
   {
     q: 'Can I play on my phone?',

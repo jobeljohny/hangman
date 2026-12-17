@@ -82,6 +82,18 @@ export function roundsWon(state: GameState): number {
   return state.status === 'round_won' ? state.round : state.round - 1;
 }
 
+/**
+ * Points for a solved round. Priority: lives left, then the round itself, then speed. The lives and
+ * speed bonuses both scale with the round, so late rounds are worth the most.
+ *   round base   10 x round              (fixed, always earned)
+ *   lives bonus  3 x round x lives       (up to 18 x round, with all 6 lives)
+ *   time bonus   round x timeLeft / 10   (up to 6 x round, at the full 60s)
+ * Best case is 34 x round; a typical clean solve (30s left, 5 lives) is about 28 x round.
+ */
+export function scoreRound(round: number, timeLeft: number, lives: number): number {
+  return Math.round(10 * round + 3 * round * lives + (round * timeLeft) / 10);
+}
+
 export function timeLeftSeconds(roundStartedAt: number, now: number): number {
   return Math.max(0, Math.min(ROUND_SECONDS, Math.ceil((ROUND_MS - (now - roundStartedAt)) / 1000)));
 }
@@ -150,7 +162,7 @@ export function applyGuess(state: GameState, key: string, now: number): { state:
   if (!buildTemplate(next.title, next.guessedKeys).includes('_')) {
     // Score the round that was just completed (fixes the legacy off-by-one).
     const timeLeft = timeLeftSeconds(state.roundStartedAt, now);
-    next.score = state.score + 10 + Math.round((timeLeft * state.round) / 4);
+    next.score = state.score + scoreRound(state.round, timeLeft, state.lives);
     next.status = 'round_won';
   }
   return { state: next, outcome: 'correct' };
