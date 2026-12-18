@@ -90,6 +90,12 @@ function executionCtx(c: { executionCtx: WaitUntil }): WaitUntil | undefined {
   }
 }
 
+/** Records the token check in Server-Timing (when the timing middleware ran). */
+function timed<T>(c: { get(key: 'timing'): AppEnv['Variables']['timing'] | undefined }, work: () => Promise<T>): Promise<T> {
+  const timing = c.get('timing');
+  return timing ? timing.time('auth', work) : work();
+}
+
 function bearer(header: string | undefined): string | null | undefined {
   if (header === undefined) return undefined; // absent
   const m = header.match(/^Bearer\s+(\S+)$/i);
@@ -105,7 +111,7 @@ export const optionalAuth = createMiddleware<AppEnv>(async (c, next) => {
   }
   if (token === null) return c.json({ error: 'INVALID_TOKEN' }, 401);
   try {
-    c.set('authUser', await verifyFirebaseToken(token, c.env, executionCtx(c)));
+    c.set('authUser', await timed(c, () => verifyFirebaseToken(token, c.env, executionCtx(c))));
   } catch {
     return c.json({ error: 'INVALID_TOKEN' }, 401);
   }
@@ -116,7 +122,7 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
   const token = bearer(c.req.header('Authorization'));
   if (!token) return c.json({ error: 'UNAUTHORIZED' }, 401);
   try {
-    c.set('authUser', await verifyFirebaseToken(token, c.env, executionCtx(c)));
+    c.set('authUser', await timed(c, () => verifyFirebaseToken(token, c.env, executionCtx(c))));
   } catch {
     return c.json({ error: 'UNAUTHORIZED' }, 401);
   }

@@ -16,6 +16,16 @@ html_handling = "drop-trailing-slash"
 [vars]
 FIREBASE_PROJECT_ID = "hangmanblitz"
 
+# One Durable Object per signed-in player, holding the active run (docs/realtime/PLAN.md).
+# Free plan: SQLite-backed classes only.
+[[durable_objects.bindings]]
+name = "PLAYER"
+class_name = "PlayerGame"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PlayerGame"]
+
 # Create with:  npx wrangler d1 create hangman-db
 # then paste the printed database_id below.
 [[d1_databases]]

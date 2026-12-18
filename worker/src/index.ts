@@ -1,7 +1,7 @@
 import { usernameProblem, type ApiErrorCode, type GameView } from '@hangman/shared';
 import { Hono, type Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
-import { STATS_RETURNING, evaluateAchievements, persistAwardStmts, type AwardEvent, type StatsRow } from './achievements';
+import { evaluateAchievements, persistAwardStmts, type StatsRow } from './achievements';
 import { buildOverview, parseTzOffset, searchPlayers } from './admin-insights';
 import { optionalAuth, requireAdmin, requireAuth } from './auth';
 import {
@@ -12,17 +12,29 @@ import {
   decryptGuestState,
   encryptGuestState,
   newRun,
-  parseIdList,
   pickRandomMovie,
   publicView,
-  pushRecent,
 } from './game-logic';
-import { guardedUpdateStmt, loadSession, upsertSessionStmt } from './sessions';
-import type { AppEnv, GameState } from './types';
+import type { GameResult } from './player-game';
+import { TICKET_TTL_S, issueTicket, verifyTicket } from './ticket';
+import { ServerTiming, type AppEnv, type GameState } from './types';
 
 type Ctx = Context<AppEnv>;
 
 const app = new Hono<AppEnv>();
+
+// Server-Timing on every API response (auth / d1 / do / total), visible in DevTools > Network > Timing.
+app.use('/api/*', async (c, next) => {
+  const timing = new ServerTiming();
+  c.set('timing', timing);
+  await next();
+  if (c.res.status === 101) return;
+  try {
+    c.res.headers.set('Server-Timing', timing.header());
+  } catch {
+    /* immutable headers (e.g. a proxied response): skip */
+  }
+});
 
 // No CORS: the site is served by this same Worker (same origin), and local dev proxies /api through `ng serve`.
 // Browsers therefore block any other site from reading API responses.
@@ -153,6 +165,7 @@ app.delete('/api/me', requireAuth, async (c) => {
   const uid = c.get('authUser')!.uid;
   // ON DELETE CASCADE removes statistics, game_sessions and user_achievements.
   const res = await c.env.DB.prepare('DELETE FROM users WHERE uid = ?').bind(uid).run();
+  await destroyPlayer(c, uid);
   await purgeLeaderboard(c);
   return c.json({ deleted: res.meta.changes > 0 });
 });
@@ -186,113 +199,60 @@ app.get('/api/me/achievements', requireAuth, async (c) => {
 });
 
 // ---------------------------------------------------------------------------
-// Gameplay
+// Gameplay. A run's mode is fixed when it starts:
+//  - guests: a stateless, encrypted `stateToken` echoed on every call, never saved (even if the
+//    player signs in mid-run);
+//  - signed-in players: the run lives in their PlayerGame Durable Object (docs/realtime/PLAN.md),
+//    played over the game WebSocket or, as a fallback (and for old app versions), these routes.
 // ---------------------------------------------------------------------------
-type LoadedGame =
-  | { mode: 'guest'; state: GameState }
-  | { mode: 'user'; uid: string; state: GameState; recentMovieIds: number[] };
+const playerStub = (env: Ctx['env'], uid: string) => env.PLAYER.get(env.PLAYER.idFromName(uid));
 
-/**
- * A run's mode is fixed when it starts: a `stateToken` means a stateless guest
- * run, which is never saved (even if the player signs in mid-run); otherwise the
- * run lives in D1 under the caller's uid and every result is recorded.
- */
-async function loadGame(c: Ctx, body: Record<string, unknown>, withRecent = false): Promise<LoadedGame | Response> {
-  if (typeof body.stateToken === 'string' && body.stateToken) {
-    try {
-      return { mode: 'guest', state: await decryptGuestState(body.stateToken, c.env.GAME_SECRET) };
-    } catch {
-      return fail(c, 400, 'INVALID_STATE');
-    }
-  }
-  const user = c.get('authUser');
-  if (!user) return fail(c, 400, 'MISSING_STATE');
-  if (typeof body.sessionId !== 'string') return fail(c, 400, 'MISSING_SESSION');
-  const loaded = await loadSession(c.env.DB, user.uid, withRecent);
-  if (!loaded) return fail(c, 404, 'NO_SESSION');
-  if (loaded.state.sessionId !== body.sessionId) return fail(c, 409, 'SESSION_MISMATCH');
-  return { mode: 'user', uid: user.uid, ...loaded };
+/** The signed-in player whose run lives in their Durable Object, or null for a guest run. */
+function playerUid(c: Ctx, body: Record<string, unknown>): string | null {
+  if (typeof body.stateToken === 'string' && body.stateToken) return null;
+  return c.get('authUser')?.uid ?? null;
 }
 
-async function respond(c: Ctx, mode: LoadedGame['mode'], state: GameState, extra: Partial<GameView> = {}) {
-  const body: GameView = { ...publicView(state, Date.now()), ...extra };
-  if (mode === 'guest') {
-    // Guest results are never persisted, so replaying an old token gains nothing.
-    if (state.status !== 'lost') body.stateToken = await encryptGuestState(state, c.env.GAME_SECRET);
-  } else {
-    body.sessionId = state.sessionId;
+async function viaPlayer(c: Ctx, uid: string, call: (stub: ReturnType<typeof playerStub>) => Promise<GameResult>) {
+  const result = await c.get('timing').time('do', () => call(playerStub(c.env, uid)));
+  return result.ok ? c.json(result.view) : fail(c, result.status, result.error, result.extra ?? {});
+}
+
+/** Routes a signed-in request that names its run (guess/timeout/next) to the player's object. */
+function withSession(c: Ctx, uid: string, body: Record<string, unknown>, run: (sessionId: string) => (stub: ReturnType<typeof playerStub>) => Promise<GameResult>) {
+  if (typeof body.sessionId !== 'string') return fail(c, 400, 'MISSING_SESSION');
+  return viaPlayer(c, uid, run(body.sessionId));
+}
+
+async function destroyPlayer(c: Ctx, uid: string) {
+  try {
+    await playerStub(c.env, uid).destroy();
+  } catch (err) {
+    console.error('destroy player', err); // D1 rows are already gone; the object holds no PII beyond the run
   }
+}
+
+/** A guest's run from its token, or the error response. */
+async function guestState(c: Ctx, body: Record<string, unknown>): Promise<GameState | Response> {
+  if (typeof body.stateToken !== 'string' || !body.stateToken) return fail(c, 400, 'MISSING_STATE');
+  try {
+    return await decryptGuestState(body.stateToken, c.env.GAME_SECRET);
+  } catch {
+    return fail(c, 400, 'INVALID_STATE');
+  }
+}
+
+/** Guest response: the view plus the next token (none once lost: replaying an old token gains nothing). */
+async function guestRespond(c: Ctx, state: GameState, extra: Partial<GameView> = {}) {
+  const body: GameView = { ...publicView(state, Date.now()), ...extra };
+  if (state.status !== 'lost') body.stateToken = await encryptGuestState(state, c.env.GAME_SECRET);
   return c.json(body);
 }
 
-const streakResetIfChanged = (c: Ctx, uid: string, now: number) =>
-  c.env.DB.prepare(
-    `UPDATE statistics SET current_streak = 0, updated_at = ? WHERE uid = ? AND changes() = 1 ${STATS_RETURNING}`,
-  ).bind(now, uid);
-
-/**
- * Evaluates achievements from the row a scoring UPDATE just returned (no extra read). Returns the ids
- * to show the player; the write is deferred past the response and only happens on an actual unlock.
- */
-function grantAchievements(
-  c: Ctx,
-  uid: string,
-  statsRes: D1Result | undefined,
-  ev: AwardEvent,
-  now: number,
-): string[] {
-  const row = statsRes?.results?.[0] as StatsRow | undefined;
-  if (!row) return [];
-  const award = evaluateAchievements(row, ev);
-  if (!award) return [];
-  c.executionCtx.waitUntil(
-    c.env.DB.batch(persistAwardStmts(c.env.DB, uid, award, now)).catch((err) => console.error('achievements', err)),
-  );
-  return award.ids;
-}
-
-const withAchievements = (ids: string[]) => (ids.length ? { newAchievements: ids } : {});
-
-const recentUpdateIfChanged = (c: Ctx, uid: string, recent: number[]) =>
-  c.env.DB.prepare('UPDATE users SET recent_movie_ids = ? WHERE uid = ? AND changes() = 1').bind(
-    JSON.stringify(recent),
-    uid,
-  );
-
 app.post('/api/games/start', optionalAuth, async (c) => {
   const user = c.get('authUser');
-  const now = Date.now();
-  if (!user) {
-    const state = newRun(await pickRandomMovie(c.env.DB, []), now);
-    return respond(c, 'guest', state); // 0 D1 writes
-  }
-  const profile = await c.env.DB.prepare(
-    `SELECT u.recent_movie_ids, u.created_at AS createdAt, s.updated_at AS lastActiveAt
-       FROM users u JOIN statistics s ON s.uid = u.uid WHERE u.uid = ?`,
-  )
-    .bind(user.uid)
-    .first<{ recent_movie_ids: string; createdAt: number; lastActiveAt: number }>();
-  if (!profile) return fail(c, 403, 'PROFILE_REQUIRED');
-  const recent = parseIdList(profile.recent_movie_ids);
-  const state = newRun(await pickRandomMovie(c.env.DB, recent), now);
-  const [, statsRes] = await c.env.DB.batch([
-    upsertSessionStmt(c.env.DB, user.uid, state),
-    c.env.DB.prepare(
-      `UPDATE statistics SET games_played = games_played + 1, current_streak = 0, updated_at = ? WHERE uid = ? ${STATS_RETURNING}`,
-    ).bind(now, user.uid),
-    c.env.DB.prepare('UPDATE users SET recent_movie_ids = ? WHERE uid = ?').bind(
-      JSON.stringify(pushRecent(recent, state.movieId)),
-      user.uid,
-    ),
-  ]);
-  const unlocked = grantAchievements(
-    c,
-    user.uid,
-    statsRes,
-    { kind: 'start', now, createdAt: profile.createdAt, lastActiveAt: profile.lastActiveAt },
-    now,
-  );
-  return respond(c, 'user', state, withAchievements(unlocked));
+  if (user) return viaPlayer(c, user.uid, (p) => p.start(user.uid));
+  return guestRespond(c, newRun(await pickRandomMovie(c.env.DB, []), Date.now())); // 0 D1 writes
 });
 
 app.post('/api/games/guess', optionalAuth, async (c) => {
@@ -300,91 +260,79 @@ app.post('/api/games/guess', optionalAuth, async (c) => {
   const key = typeof body.key === 'string' ? body.key.toLowerCase() : '';
   if (!KEY_REGEX.test(key)) return fail(c, 400, 'INVALID_KEY');
 
-  const game = await loadGame(c, body);
-  if (game instanceof Response) return game;
-  const prev = game.state;
+  const uid = playerUid(c, body);
+  if (uid) return withSession(c, uid, body, (sessionId) => (p) => p.guess(uid, sessionId, key));
+
+  const prev = await guestState(c, body);
+  if (prev instanceof Response) return prev;
   if (prev.status !== 'active') return fail(c, 409, 'ROUND_NOT_ACTIVE', publicView(prev, Date.now()));
-
-  const now = Date.now();
-  const { state: next, outcome } = applyGuess(prev, key, now);
-  let unlocked: string[] = [];
-
-  if (game.mode === 'user' && outcome !== 'repeat') {
-    const db = c.env.DB;
-    const stmts = [guardedUpdateStmt(db, game.uid, prev, next)];
-    if (next.status === 'round_won') {
-      stmts.push(
-        db
-          .prepare(
-            `UPDATE statistics SET
-               rounds_won = rounds_won + 1,
-               current_streak = current_streak + 1,
-               best_streak = MAX(best_streak, current_streak + 1),
-               highscore = MAX(highscore, ?),
-               updated_at = ?
-             WHERE uid = ? AND changes() = 1
-             ${STATS_RETURNING}`,
-          )
-          .bind(next.score, now, game.uid),
-      );
-    } else if (next.status === 'lost') {
-      stmts.push(streakResetIfChanged(c, game.uid, now));
-    }
-    const [res, statsRes] = await db.batch(stmts);
-    if (res.meta.changes !== 1) return fail(c, 409, 'CONFLICT');
-    if (next.status === 'round_won') {
-      unlocked = grantAchievements(c, game.uid, statsRes, { kind: 'won', prev, next, now }, now);
-    } else if (next.status === 'lost') {
-      unlocked = grantAchievements(c, game.uid, statsRes, { kind: 'lost', next, timeout: outcome === 'timeout' }, now);
-    }
-  }
-  return respond(c, game.mode, next, { outcome, key, ...withAchievements(unlocked) });
+  const { state: next, outcome } = applyGuess(prev, key, Date.now());
+  return guestRespond(c, next, { outcome, key });
 });
 
 app.post('/api/games/timeout', optionalAuth, async (c) => {
   const body = await readJson(c);
-  const game = await loadGame(c, body);
-  if (game instanceof Response) return game;
-  const prev = game.state;
-  if (prev.status === 'lost') return respond(c, game.mode, prev); // idempotent
-  if (prev.status !== 'active') return fail(c, 409, 'ROUND_NOT_ACTIVE');
+  const uid = playerUid(c, body);
+  if (uid) return withSession(c, uid, body, (sessionId) => (p) => p.timeout(uid, sessionId));
 
-  const now = Date.now();
-  const elapsed = now - prev.roundStartedAt;
+  const prev = await guestState(c, body);
+  if (prev instanceof Response) return prev;
+  if (prev.status === 'lost') return guestRespond(c, prev); // idempotent
+  if (prev.status !== 'active') return fail(c, 409, 'ROUND_NOT_ACTIVE');
+  const elapsed = Date.now() - prev.roundStartedAt;
   if (elapsed < TIMEOUT_MIN_ELAPSED_MS) {
     return fail(c, 409, 'TOO_EARLY', { retryAfterMs: TIMEOUT_MIN_ELAPSED_MS - elapsed });
   }
-  const next: GameState = { ...prev, status: 'lost' };
-  let unlocked: string[] = [];
-  if (game.mode === 'user') {
-    const [res, statsRes] = await c.env.DB.batch([
-      guardedUpdateStmt(c.env.DB, game.uid, prev, next),
-      streakResetIfChanged(c, game.uid, now),
-    ]);
-    if (res.meta.changes !== 1) return fail(c, 409, 'CONFLICT');
-    unlocked = grantAchievements(c, game.uid, statsRes, { kind: 'lost', next, timeout: true }, now);
-  }
-  return respond(c, game.mode, next, { outcome: 'timeout', ...withAchievements(unlocked) });
+  return guestRespond(c, { ...prev, status: 'lost' }, { outcome: 'timeout' });
 });
 
 app.post('/api/games/next', optionalAuth, async (c) => {
   const body = await readJson(c);
-  const game = await loadGame(c, body, true);
-  if (game instanceof Response) return game;
-  const prev = game.state;
-  if (prev.status !== 'round_won') return fail(c, 409, 'ROUND_NOT_WON');
+  const uid = playerUid(c, body);
+  if (uid) return withSession(c, uid, body, (sessionId) => (p) => p.next(uid, sessionId));
 
-  const recent = game.mode === 'user' ? game.recentMovieIds : [];
-  const movie = await pickRandomMovie(c.env.DB, [...prev.usedMovieIds, ...recent]);
-  const next = advanceRound(prev, movie, Date.now());
-  if (game.mode === 'user') {
-    const [res] = await c.env.DB.batch([
-      guardedUpdateStmt(c.env.DB, game.uid, prev, next),
-      recentUpdateIfChanged(c, game.uid, pushRecent(recent, movie.id)),
-    ]);
-    if (res.meta.changes !== 1) return fail(c, 409, 'CONFLICT');
+  const prev = await guestState(c, body);
+  if (prev instanceof Response) return prev;
+  if (prev.status !== 'round_won') return fail(c, 409, 'ROUND_NOT_WON');
+  const movie = await pickRandomMovie(c.env.DB, prev.usedMovieIds);
+  return guestRespond(c, advanceRound(prev, movie, Date.now()));
+});
+
+// ---------------------------------------------------------------------------
+// Realtime: WebSocket to the player's Durable Object (docs/realtime/PLAN.md §6.8)
+// ---------------------------------------------------------------------------
+app.post('/api/games/ticket', requireAuth, async (c) => {
+  const ticket = await issueTicket(c.get('authUser')!.uid, c.env.GAME_SECRET);
+  return c.json({ ticket, expiresIn: TICKET_TTL_S });
+});
+
+/** Same-origin pages, local development and configured extra origins. Native apps send no Origin. */
+function originAllowed(c: Ctx): boolean {
+  const origin = c.req.header('Origin');
+  if (!origin) return true;
+  if (origin === new URL(c.req.url).origin) return true;
+  try {
+    const { hostname } = new URL(origin);
+    if (hostname === 'localhost' || hostname === '127.0.0.1') return true;
+  } catch {
+    return false;
   }
-  return respond(c, game.mode, next);
+  const extra = (c.env.WS_ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim());
+  return extra.includes(origin);
+}
+
+app.get('/api/games/ws', async (c) => {
+  if (c.req.header('Upgrade')?.toLowerCase() !== 'websocket') return fail(c, 426, 'INVALID_MESSAGE');
+  if (!originAllowed(c)) return fail(c, 403, 'FORBIDDEN');
+  let uid: string;
+  try {
+    uid = await verifyTicket(c.req.query('ticket') ?? '', c.env.GAME_SECRET);
+  } catch {
+    return fail(c, 401, 'INVALID_TICKET');
+  }
+  const headers = new Headers(c.req.raw.headers);
+  headers.set('x-hangman-uid', uid); // set by us only: the DO is reachable solely through this binding
+  return playerStub(c.env, uid).fetch(new Request(c.req.url, { headers }));
 });
 
 // ---------------------------------------------------------------------------
@@ -462,8 +410,10 @@ app.delete('/api/admin/users/:username', requireAuth, requireAdmin, async (c) =>
   if (target.uid === c.get('authUser')!.uid) return fail(c, 400, 'CANNOT_DELETE_SELF');
   // ON DELETE CASCADE removes statistics, game_sessions and user_achievements.
   await c.env.DB.prepare('DELETE FROM users WHERE uid = ?').bind(target.uid).run();
+  await destroyPlayer(c, target.uid);
   await purgeLeaderboard(c);
   return c.json({ deleted: username });
 });
 
 export default app;
+export { PlayerGame } from './player-game';

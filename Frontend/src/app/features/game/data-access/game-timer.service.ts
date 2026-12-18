@@ -1,7 +1,13 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { Subscription, timer } from 'rxjs';
+import { Subscription, interval } from 'rxjs';
 
-/** Per-round countdown. Ticks once a second and calls `onExpire` when it reaches zero. */
+const TICK_MS = 250;
+
+/**
+ * Per-round countdown towards a wall-clock deadline (the session's `deadline`), so it stays right
+ * after the tab was throttled or the machine slept. Once it reaches zero it calls `onExpire` on every
+ * tick until stopped; the session's `expire()` is idempotent and stops it by clearing the deadline.
+ */
 @Injectable()
 export class GameTimerService {
   private current?: Subscription;
@@ -16,18 +22,16 @@ export class GameTimerService {
     inject(DestroyRef).onDestroy(() => this.stop());
   }
 
-  start(seconds: number, total: number, onExpire: () => void) {
+  run(deadline: number, total: number, onExpire: () => void) {
     this.stop();
     this.total.set(total);
-    this.secondsLeft.set(seconds);
-    this.current = timer(1000, 1000).subscribe((tick) => {
-      const left = Math.max(0, seconds - (tick + 1));
-      this.secondsLeft.set(left);
-      if (left === 0) {
-        this.stop();
-        onExpire();
-      }
-    });
+    const tick = () => {
+      const msLeft = deadline - Date.now();
+      this.secondsLeft.set(Math.min(total, Math.max(0, Math.ceil(msLeft / 1000))));
+      if (msLeft <= 0) onExpire();
+    };
+    tick();
+    this.current = interval(TICK_MS).subscribe(tick);
   }
 
   stop() {

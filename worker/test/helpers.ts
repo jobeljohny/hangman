@@ -1,4 +1,4 @@
-import { createExecutionContext, env, waitOnExecutionContext } from 'cloudflare:test';
+import { createExecutionContext, env, runInDurableObject, waitOnExecutionContext } from 'cloudflare:test';
 import { SignJWT, exportJWK, generateKeyPair, type CryptoKey } from 'jose';
 import app from '../src/index';
 import { _setJwksForTesting } from '../src/auth';
@@ -80,4 +80,23 @@ export async function userSession(uid: string) {
 
 export async function userStats(uid: string) {
   return env.DB.prepare('SELECT * FROM statistics WHERE uid = ?').bind(uid).first<any>();
+}
+
+export const playerStub = (uid: string) => env.PLAYER.get(env.PLAYER.idFromName(uid));
+
+/** Moves the current round's start back by `ms` wherever the run lives (D1 mirror and the player's DO). */
+export async function rewindRound(uid: string, ms: number): Promise<void> {
+  const row = await userSession(uid);
+  await env.DB.prepare('UPDATE game_sessions SET round_started_at = ? WHERE uid = ?').bind(row.round_started_at - ms, uid).run();
+  await inPlayer(uid, async (game, state) => {
+    game.run = { ...game.run, roundStartedAt: game.run.roundStartedAt - ms };
+    await state.storage.put('run', game.run);
+  });
+}
+
+/** Runs `fn` inside the player's Durable Object, with access to its private fields (tests only). */
+export function inPlayer<R>(uid: string, fn: (game: any, state: DurableObjectState) => Promise<R>): Promise<R> {
+  // `any` stub: the RPC stub type of PlayerGame is too deep for runInDurableObject's overloads.
+  const stub: any = playerStub(uid);
+  return runInDurableObject(stub, fn as any) as Promise<R>;
 }

@@ -18,7 +18,7 @@ const STATE_TTL = '30m';
 // ---------------------------------------------------------------------------
 const keyCache = new Map<string, Uint8Array>();
 
-async function deriveKey(secret: string, purpose: 'state'): Promise<Uint8Array> {
+export async function deriveKey(secret: string, purpose: 'state' | 'ticket'): Promise<Uint8Array> {
   if (!secret) throw new Error('GAME_SECRET is not configured');
   const id = `${purpose}:${secret}`;
   let key = keyCache.get(id);

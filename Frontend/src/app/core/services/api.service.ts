@@ -6,6 +6,7 @@ import {
   API_ROUTES,
   CreateProfileBody,
   GameRef,
+  GameTicket,
   GameView,
   LeaderboardEntry,
   Profile,
@@ -37,6 +38,11 @@ export class ApiService {
 
   nextRound(payload: GameRef) {
     return this.http.post<GameView>(baseUrl + API_ROUTES.gamesNext, payload);
+  }
+
+  /** Signed-in only: a short-lived credential for the game WebSocket. */
+  getGameTicket() {
+    return this.http.post<GameTicket>(baseUrl + API_ROUTES.gamesTicket, {});
   }
 
   // ---- stats ---------------------------------------------------------------

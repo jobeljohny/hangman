@@ -1,5 +1,8 @@
 <section class="game">
   <app-game-hud />
+  @if (game.reconnecting()) {
+    <p class="reconnecting" role="status">Reconnecting… your guesses are kept.</p>
+  }
 
   <div class="stage">
     @if (game.hasDigit()) {
