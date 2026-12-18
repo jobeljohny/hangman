@@ -2,7 +2,7 @@ import { env } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CATALOG, CATALOG_SIZE, evaluateAchievements, type AwardEvent, type StatsRow } from '../src/achievements';
 import type { GameState } from '../src/types';
-import { call, createProfile, missingKeys, setupAuth, userSession, userStats, wrongKeysFor } from './helpers';
+import { call, createProfile, missingKeys, rewindRound, setupAuth, userSession, userStats, wrongKeysFor } from './helpers';
 
 beforeAll(setupAuth);
 
@@ -233,7 +233,7 @@ describe('achievements over HTTP', () => {
   it('timeout unlocks "asleep at the movies"', async () => {
     const token = await newUser('u-ach3', 'napper');
     const start = await call('POST', '/api/games/start', { token });
-    await env.DB.prepare('UPDATE game_sessions SET round_started_at = ? WHERE uid = ?').bind(Date.now() - 60_500, 'u-ach3').run();
+    await rewindRound('u-ach3', 60_500);
     const res = await call('POST', '/api/games/timeout', { token, body: { sessionId: start.body.sessionId } });
     expect(res.body.newAchievements).toEqual(expect.arrayContaining(['sleepwalker', 'overthinker', 'dead_arrival']));
   });

@@ -127,18 +127,6 @@ describe('GameSession', () => {
     expect(api.submitGuess).toHaveBeenLastCalledWith({ stateToken: 't2' }, 'b');
   });
 
-  it('retries a guess once on CONFLICT', async () => {
-    await begin();
-    api.submitGuess
-      .mockRejectedValueOnce(apiError(409, { error: 'CONFLICT' }))
-      .mockResolvedValueOnce(view({ outcome: 'correct', guessedKeys: ['e', 'a'] }));
-    session.guess('a');
-    await flush();
-    expect(sleep).toHaveBeenCalledWith(150);
-    expect(api.submitGuess).toHaveBeenCalledTimes(2);
-    expect(events.at(-1)).toEqual({ type: 'feedback', feedback: { kind: 'correct', key: 'a' } });
-  });
-
   it('emits round-over and clears the deadline when a round ends', async () => {
     await begin();
     api.submitGuess.mockResolvedValue(view({ outcome: 'correct', status: 'round_won', score: 40, guessedKeys: ['e', 'a'] }));

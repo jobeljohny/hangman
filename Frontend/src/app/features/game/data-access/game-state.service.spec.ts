@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { GameView } from '@hangman/shared';
+import { GameSnapshot, GameView } from '@hangman/shared';
 import { GameStateService } from './game-state.service';
 
 const view = (patch: Partial<GameView> = {}): GameView => ({
@@ -19,6 +19,18 @@ const view = (patch: Partial<GameView> = {}): GameView => ({
   ...patch,
 });
 
+const snapshot = (patch: Partial<GameSnapshot> = {}): GameSnapshot => ({
+  view: view(),
+  pendingKeys: new Set(),
+  busy: false,
+  roundPoints: 0,
+  isGuestRun: false,
+  deadline: null,
+  transport: 'http',
+  reconnecting: false,
+  ...patch,
+});
+
 describe('GameStateService', () => {
   let state: GameStateService;
 
@@ -31,52 +43,32 @@ describe('GameStateService', () => {
     expect(state.loaded()).toBe(false);
     expect(state.status()).toBe('loading');
     expect(state.isActive()).toBe(false);
+    expect(state.pendingKeys().size).toBe(0);
   });
 
   it('derives correct keys and wrong count from the server view', () => {
-    state.apply(view({ lives: 4 }));
+    state.sync(snapshot({ view: view({ lives: 4 }) }));
     expect(state.isActive()).toBe(true);
     expect(state.correctKeys()).toEqual(['e']);
     expect(state.wrongCount()).toBe(2);
   });
 
-  it('treats a run with a stateToken as an unsaved guest run', () => {
-    state.apply(view({ stateToken: 'tok' }));
+  it('exposes the session flags', () => {
+    state.sync(snapshot({ isGuestRun: true, roundPoints: 35, pendingKeys: new Set(['a']), reconnecting: true }));
     expect(state.isGuestRun()).toBe(true);
-    expect(state.ref).toEqual({ stateToken: 'tok' });
-  });
-
-  it('treats a run with a sessionId as a saved run', () => {
-    state.apply(view({ sessionId: 'abc' }));
-    expect(state.isGuestRun()).toBe(false);
-    expect(state.ref).toEqual({ sessionId: 'abc' });
-  });
-
-  it('drops the guest token once the run is lost', () => {
-    state.apply(view({ stateToken: 'tok' }));
-    state.apply(view({ status: 'lost', stateToken: undefined }));
-    expect(state.ref).toEqual({ stateToken: undefined });
-  });
-
-  it('computes the points earned by a won round', () => {
-    state.apply(view({ score: 20 }));
-    state.apply(view({ status: 'round_won', score: 55 }));
     expect(state.roundPoints()).toBe(35);
-  });
-
-  it('tracks pending keys', () => {
-    state.markPending('a');
     expect(state.pendingKeys().has('a')).toBe(true);
-    state.clearPending('a');
-    expect(state.pendingKeys().size).toBe(0);
+    expect(state.reconnecting()).toBe(true);
   });
 
-  it('reset() returns to the empty state', () => {
-    state.apply(view({ sessionId: 'abc' }));
-    state.markPending('a');
-    state.reset();
+  it('is not a guest run before the first view arrives', () => {
+    state.sync(snapshot({ view: null, isGuestRun: true }));
+    expect(state.isGuestRun()).toBe(false);
     expect(state.loaded()).toBe(false);
-    expect(state.pendingKeys().size).toBe(0);
-    expect(state.ref).toEqual({ stateToken: undefined });
+  });
+
+  it('builds the clue line', () => {
+    state.sync(snapshot({ view: view({ year: 1999, genres: ['Action', 'Drama'] }) }));
+    expect(state.clue()).toBe('1999 · Action, Drama');
   });
 });

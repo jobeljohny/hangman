@@ -23,6 +23,8 @@ import { queryClient, queryKeys } from '@/services/query-client';
 import { onRunFinished } from '@/services/review';
 import { RADIUS, SPACE, useAppTheme } from '@/theme';
 
+/** See the round-over handler. */
+const STATS_REFRESH_DELAY_MS = 1_500;
 const FLASH_MS = 600;
 const FIGURE_MIN = 72;
 const FIGURE_MAX = 180;
@@ -83,8 +85,12 @@ export default function GameScreen() {
         });
         // Stats and leaderboard changed for signed-in runs.
         if (!snap.isGuestRun) {
-          void queryClient.invalidateQueries({ queryKey: queryKeys.me });
-          void queryClient.invalidateQueries({ queryKey: queryKeys.leaderboard });
+          // Over the WebSocket the result is shown before the server records it (a few ms later):
+          // refresh a moment after, so the stats tab doesn't refetch the old numbers.
+          setTimeout(() => {
+            void queryClient.invalidateQueries({ queryKey: queryKeys.me });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.leaderboard });
+          }, STATS_REFRESH_DELAY_MS);
         }
         break;
       }
@@ -167,6 +173,11 @@ export default function GameScreen() {
       <View style={styles.root} collapsable={false} importantForAccessibility={result ? 'no-hide-descendants' : 'auto'}>
         <View style={styles.content}>
           <GameHud round={view?.round ?? 1} score={view?.score ?? 0} secondsLeft={game.secondsLeft} totalSeconds={game.totalSeconds} />
+          {game.reconnecting && (
+            <AppText variant="caption" color="textMuted" style={styles.reconnecting} accessibilityLiveRegion="polite">
+              Reconnecting… your guesses are kept.
+            </AppText>
+          )}
 
           {view ? (
             <View style={styles.stage} onLayout={(e) => setStageHeight(e.nativeEvent.layout.height)}>
@@ -231,6 +242,7 @@ export default function GameScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  reconnecting: { textAlign: 'center' },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',

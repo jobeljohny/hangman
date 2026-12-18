@@ -5,12 +5,14 @@ export type * from './api/types';
 export type * from './api/errors';
 export * from './api/routes';
 export * from './api/client';
+export * from './api/realtime';
 
 export * from './game/rules';
 export * from './game/view';
 export * from './game/stats';
 export type * from './game/events';
 export * from './game/session';
+export * from './game/realtime-channel';
 
 export * from './content/icons';
 export * from './content/achievements';

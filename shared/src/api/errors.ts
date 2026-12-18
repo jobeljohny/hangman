@@ -19,8 +19,10 @@ export type ApiErrorCode =
   | 'ROUND_NOT_ACTIVE'
   | 'ROUND_NOT_WON'
   | 'TOO_EARLY'
-  | 'CONFLICT'
   | 'NO_MOVIES'
+  // realtime (WebSocket)
+  | 'INVALID_TICKET'
+  | 'INVALID_MESSAGE'
   // admin
   | 'USER_NOT_FOUND'
   | 'CANNOT_DELETE_SELF'

@@ -1,0 +1,310 @@
+import {
+  REALTIME_PROTOCOL_VERSION,
+  WS_CLOSE,
+  WS_PING,
+  WS_PING_INTERVAL_MS,
+  type ClientMessage,
+  type GameTicket,
+  type ServerMessage,
+} from '../api/realtime';
+
+/**
+ * The game WebSocket for signed-in play (docs/realtime/PLAN.md §7): opening it with a ticket, the
+ * `hello` handshake, keep-alive pings, automatic reconnects with backoff, and the server's close
+ * codes. It knows nothing about the game: `GameSession` decides what a frame means.
+ */
+
+/**
+ * The subset of the WebSocket API used here (browsers and React Native both provide it). Handler
+ * parameters are `any` so the platforms' own event types (`Event`, `MessageEvent`, `CloseEvent`, RN's
+ * variants) are assignable; the channel only reads `data` and `code`.
+ */
+export interface WebSocketLike {
+  readonly readyState: number;
+  send(data: string): void;
+  close(code?: number, reason?: string): void;
+  /* eslint-disable @typescript-eslint/no-explicit-any */
+  onopen: ((ev: any) => void) | null;
+  onmessage: ((ev: any) => void) | null;
+  onclose: ((ev: any) => void) | null;
+  onerror: ((ev: any) => void) | null;
+  /* eslint-enable @typescript-eslint/no-explicit-any */
+}
+
+export interface RealtimeDeps {
+  /** Whether a new run should try the WebSocket (signed in, and not disabled). Checked per run. */
+  enabled: () => boolean;
+  getTicket: () => Promise<GameTicket>;
+  /** Absolute `wss://…/api/games/ws?ticket=…` URL for a ticket. */
+  url: (ticket: string) => string;
+  createSocket: (url: string) => WebSocketLike;
+}
+
+/** Why the channel stopped for good. */
+export type ChannelEnd =
+  /** Another connection or device took over the player's run (close 4001). */
+  | 'replaced'
+  /** The account was deleted (close 4003). */
+  | 'deleted'
+  /** The server doesn't speak this protocol version (close 4400): use HTTP. */
+  | 'unsupported'
+  /** Could not (re)connect: use HTTP. */
+  | 'failed';
+
+export interface ChannelHandlers {
+  /** A frame after the handshake (replies and server pushes). */
+  message(msg: ServerMessage): void;
+  /** The connection dropped; frames sent now are lost until `resync`. */
+  reconnecting(): void;
+  /** Reconnected: the `hello` reply (`view` snapshot or `idle`). Re-send whatever is unanswered. */
+  resync(hello: ServerMessage): void;
+  /** Gave up, or the server said stop. Not called after `close()`. */
+  ended(reason: ChannelEnd): void;
+}
+
+export interface ChannelTimers {
+  setTimeout(fn: () => void, ms: number): unknown;
+  clearTimeout(handle: unknown): void;
+  setInterval(fn: () => void, ms: number): unknown;
+  clearInterval(handle: unknown): void;
+}
+
+const OPEN = 1;
+/** One attempt (ticket + open + hello reply) must finish within this, or it counts as failed. */
+export const CONNECT_TIMEOUT_MS = 4_000;
+/** Delays before each reconnect attempt; after the last one fails the channel ends with `failed`. */
+export const RECONNECT_BACKOFF_MS = [0, 250, 1_000, 2_000, 5_000];
+
+const globalTimers = (): ChannelTimers => {
+  const g = globalThis as unknown as ChannelTimers;
+  return {
+    setTimeout: (fn, ms) => g.setTimeout(fn, ms),
+    clearTimeout: (h) => g.clearTimeout(h),
+    setInterval: (fn, ms) => g.setInterval(fn, ms),
+    clearInterval: (h) => g.clearInterval(h),
+  };
+};
+
+type Phase = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'suspended' | 'closed';
+
+export class RealtimeChannel {
+  private phase: Phase = 'idle';
+  private socket: WebSocketLike | null = null;
+  private ping: unknown = null;
+  /** Bumped per connection attempt: events from older sockets are ignored. */
+  private attemptId = 0;
+  private readonly timers: ChannelTimers;
+
+  constructor(
+    private readonly deps: RealtimeDeps,
+    private readonly handlers: ChannelHandlers,
+    timers?: ChannelTimers,
+  ) {
+    this.timers = timers ?? globalTimers();
+  }
+
+  get isOpen(): boolean {
+    return this.phase === 'open';
+  }
+
+  /** First connection. Resolves with the `hello` reply; rejects if it can't connect (use HTTP then). */
+  async open(): Promise<ServerMessage> {
+    if (this.phase === 'closed') throw new Error('channel closed');
+    this.phase = 'connecting';
+    try {
+      const hello = await this.attempt();
+      this.phase = 'open';
+      return hello;
+    } catch (err) {
+      this.teardown();
+      this.phase = 'idle';
+      throw err;
+    }
+  }
+
+  /** Sends a frame. Returns false when not connected (the caller re-sends on `resync`). */
+  send(msg: ClientMessage): boolean {
+    if (this.phase !== 'open' || !this.socket || this.socket.readyState !== OPEN) return false;
+    try {
+      this.socket.send(JSON.stringify(msg));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** The app went to the background: disconnect quietly (sockets die there anyway). */
+  suspend() {
+    if (this.phase !== 'open' && this.phase !== 'reconnecting') return;
+    this.phase = 'suspended';
+    this.teardown();
+  }
+
+  /** Back in the foreground: reconnect and resync. */
+  resume() {
+    if (this.phase !== 'suspended') return;
+    void this.reconnect();
+  }
+
+  /** Final: no more events. */
+  close() {
+    this.phase = 'closed';
+    this.teardown();
+  }
+
+  // ---- internals ------------------------------------------------------------------------
+  private async reconnect(): Promise<void> {
+    this.phase = 'reconnecting';
+    this.handlers.reconnecting();
+    for (const delay of RECONNECT_BACKOFF_MS) {
+      if (delay) await this.sleep(delay);
+      if (this.phase !== 'reconnecting') return; // suspended or closed meanwhile
+      try {
+        const hello = await this.attempt();
+        if (this.phase !== 'reconnecting') {
+          this.teardown(); // suspended or closed while connecting
+          return;
+        }
+        this.phase = 'open';
+        this.handlers.resync(hello);
+        return;
+      } catch (err) {
+        if (err instanceof ChannelEndError) return this.end(err.reason);
+      }
+    }
+    this.end('failed');
+  }
+
+  /** Ticket → socket → open → hello → first reply. */
+  private attempt(): Promise<ServerMessage> {
+    this.teardown();
+    const id = ++this.attemptId;
+    return new Promise<ServerMessage>((resolve, reject) => {
+      let settled = false;
+      const timer = this.timers.setTimeout(() => finish(new Error('connect timeout')), CONNECT_TIMEOUT_MS);
+      const finish = (err: Error | null, hello?: ServerMessage) => {
+        if (settled) return;
+        settled = true;
+        this.timers.clearTimeout(timer);
+        if (err) {
+          if (this.attemptId === id) this.teardown();
+          reject(err);
+        } else resolve(hello!);
+      };
+
+      this.deps
+        .getTicket()
+        .then(({ ticket }) => {
+          if (settled || this.attemptId !== id) return;
+          const ws = this.deps.createSocket(this.deps.url(ticket));
+          this.socket = ws;
+          ws.onopen = () => {
+            if (this.attemptId !== id) return;
+            try {
+              ws.send(JSON.stringify({ t: 'hello', v: REALTIME_PROTOCOL_VERSION } satisfies ClientMessage));
+            } catch (err) {
+              finish(err instanceof Error ? err : new Error('send failed'));
+            }
+          };
+          ws.onmessage = (ev: { data: unknown }) => {
+            if (this.attemptId !== id) return;
+            const msg = parse(ev.data);
+            if (!msg) return; // pong or garbage
+            if (!settled) {
+              this.startPing();
+              finish(null, msg);
+            } else this.handlers.message(msg);
+          };
+          ws.onclose = (ev: { code: number }) => {
+            if (this.attemptId !== id) return;
+            const end = endFor(ev.code);
+            if (!settled) return finish(end ? new ChannelEndError(end) : new Error(`closed ${ev.code}`));
+            this.onDrop(end);
+          };
+          ws.onerror = () => {
+            if (this.attemptId === id && !settled) finish(new Error('socket error'));
+          };
+        })
+        .catch((err: unknown) => finish(err instanceof Error ? err : new Error('ticket failed')));
+    });
+  }
+
+  private onDrop(end: ChannelEnd | null) {
+    this.stopPing();
+    this.socket = null;
+    if (this.phase !== 'open') return; // suspended/closed: expected
+    if (end) return this.end(end);
+    void this.reconnect();
+  }
+
+  private end(reason: ChannelEnd) {
+    if (this.phase === 'closed') return;
+    this.phase = 'closed';
+    this.teardown();
+    this.handlers.ended(reason);
+  }
+
+  private startPing() {
+    this.stopPing();
+    this.ping = this.timers.setInterval(() => {
+      try {
+        if (this.socket?.readyState === OPEN) this.socket.send(WS_PING);
+      } catch {
+        /* the close handler deals with it */
+      }
+    }, WS_PING_INTERVAL_MS);
+  }
+
+  private stopPing() {
+    if (this.ping !== null) this.timers.clearInterval(this.ping);
+    this.ping = null;
+  }
+
+  private teardown() {
+    this.stopPing();
+    const ws = this.socket;
+    this.socket = null;
+    this.attemptId++;
+    if (!ws) return;
+    ws.onopen = ws.onmessage = ws.onerror = null;
+    ws.onclose = null;
+    try {
+      ws.close(1000, 'bye');
+    } catch {
+      /* already closed */
+    }
+  }
+
+  private sleep(ms: number) {
+    return new Promise<void>((resolve) => this.timers.setTimeout(resolve, ms));
+  }
+}
+
+class ChannelEndError extends Error {
+  constructor(readonly reason: ChannelEnd) {
+    super(reason);
+  }
+}
+
+function endFor(code: number): ChannelEnd | null {
+  switch (code) {
+    case WS_CLOSE.REPLACED:
+      return 'replaced';
+    case WS_CLOSE.DELETED:
+      return 'deleted';
+    case WS_CLOSE.UNSUPPORTED:
+      return 'unsupported';
+    default:
+      return null; // includes 4008 (rate limited): reconnect with backoff
+  }
+}
+
+function parse(data: unknown): ServerMessage | null {
+  if (typeof data !== 'string' || !data.startsWith('{')) return null;
+  try {
+    const msg = JSON.parse(data) as ServerMessage;
+    return msg && typeof msg === 'object' && typeof msg.t === 'string' ? msg : null;
+  } catch {
+    return null;
+  }
+}

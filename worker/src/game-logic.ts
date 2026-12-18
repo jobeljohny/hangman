@@ -18,7 +18,7 @@ const STATE_TTL = '30m';
 // ---------------------------------------------------------------------------
 const keyCache = new Map<string, Uint8Array>();
 
-async function deriveKey(secret: string, purpose: 'state'): Promise<Uint8Array> {
+export async function deriveKey(secret: string, purpose: 'state' | 'ticket'): Promise<Uint8Array> {
   if (!secret) throw new Error('GAME_SECRET is not configured');
   const id = `${purpose}:${secret}`;
   let key = keyCache.get(id);
@@ -89,9 +89,13 @@ export function roundsWon(state: GameState): number {
  *   lives bonus  3 x round x lives       (up to 18 x round, with all 6 lives)
  *   time bonus   round x timeLeft / 10   (up to 6 x round, at the full 60s)
  * Best case is 34 x round; a typical clean solve (30s left, 5 lives) is about 28 x round.
+ * The round multiplier is capped at `MAX_SCORING_ROUND`: from round 30 on, every round scores as round 30.
  */
+export const MAX_SCORING_ROUND = 30;
+
 export function scoreRound(round: number, timeLeft: number, lives: number): number {
-  return Math.round(10 * round + 3 * round * lives + (round * timeLeft) / 10);
+  const r = Math.min(round, MAX_SCORING_ROUND);
+  return Math.round(10 * r + 3 * r * lives + (r * timeLeft) / 10);
 }
 
 export function timeLeftSeconds(roundStartedAt: number, now: number): number {

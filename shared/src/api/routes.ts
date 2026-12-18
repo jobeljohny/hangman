@@ -7,6 +7,10 @@ export const API_ROUTES = {
   gamesGuess: 'games/guess',
   gamesTimeout: 'games/timeout',
   gamesNext: 'games/next',
+  /** POST, signed-in: short-lived ticket for the game WebSocket. */
+  gamesTicket: 'games/ticket',
+  /** GET with `Upgrade: websocket` and `?ticket=`. */
+  gamesWs: 'games/ws',
   leaderboard: 'leaderboard',
   checkUsername: 'users/check-username',
   me: 'me',

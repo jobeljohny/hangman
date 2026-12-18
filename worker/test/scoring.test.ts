@@ -8,6 +8,9 @@ describe('scoreRound', () => {
     expect(scoreRound(10, 34, 1)).toBe(164); // 100 + 30 + 34
     expect(scoreRound(10, 0, 1)).toBe(130); // base + 1 life only
     expect(scoreRound(20, 60, 6)).toBe(680);
+    expect(scoreRound(30, 60, 6)).toBe(1020);
+    expect(scoreRound(31, 60, 6)).toBe(1020); // capped at round 30
+    expect(scoreRound(500, 34, 5)).toBe(scoreRound(30, 34, 5));
   });
 
   it('ranks lives > round > time', () => {

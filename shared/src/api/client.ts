@@ -1,4 +1,5 @@
 import type { ApiErrorCode } from './errors';
+import type { GameTicket } from './realtime';
 import { API_ROUTES } from './routes';
 import type {
   CreateProfileBody,
@@ -103,6 +104,8 @@ export function createApiClient(options: ApiClientOptions) {
     submitGuess: (ref: GameRef, key: string) => request<GameView>('POST', API_ROUTES.gamesGuess, { ...ref, key }),
     reportTimeout: (ref: GameRef) => request<GameView>('POST', API_ROUTES.gamesTimeout, ref),
     nextRound: (ref: GameRef) => request<GameView>('POST', API_ROUTES.gamesNext, ref),
+    /** Signed-in only: a short-lived credential for the game WebSocket (see `gameSocketUrl`). */
+    getGameTicket: () => request<GameTicket>('POST', API_ROUTES.gamesTicket, {}),
 
     // ---- stats ----
     getLeaderboard: () => request<LeaderboardEntry[]>('GET', API_ROUTES.leaderboard),
@@ -125,3 +128,12 @@ export function createApiClient(options: ApiClientOptions) {
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;
+
+/**
+ * The game WebSocket URL for a ticket, from the API base URL (`https://host/api/` →
+ * `wss://host/api/games/ws?ticket=…`; `http` → `ws` for local development).
+ */
+export function gameSocketUrl(baseUrl: string, ticket: string): string {
+  const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  return `${base.replace(/^http/, 'ws')}${API_ROUTES.gamesWs}?ticket=${encodeURIComponent(ticket)}`;
+}

@@ -1,28 +1,17 @@
 import { Injectable, computed, signal } from '@angular/core';
-import {
-  GameRef,
-  GameView,
-  MAX_LIVES,
-  ROUND_SECONDS,
-  clueText,
-  correctKeys,
-  nextRunRef,
-  requestRef,
-  roundPoints,
-} from '@hangman/shared';
+import { GameSnapshot, MAX_LIVES, ROUND_SECONDS, clueText, correctKeys } from '@hangman/shared';
+
+const NO_KEYS: ReadonlySet<string> = new Set();
 
 /**
- * Client mirror of the server-authoritative run. Nothing here decides the outcome
- * of a guess; it only exposes what the Worker returned. Provided per game page, so
- * every visit starts from a clean slate.
+ * Client mirror of the server-authoritative run, as signals for the templates. Nothing here decides
+ * the outcome of a guess: it only exposes the shared `GameSession`'s latest snapshot (which in turn
+ * only holds what the Worker returned). Provided per game page, so every visit starts clean.
  */
 @Injectable()
 export class GameStateService {
-  private readonly view = signal<GameView | null>(null);
-  private readonly _pendingKeys = signal<ReadonlySet<string>>(new Set());
-  private readonly _roundPoints = signal(0);
-  /** `sessionId` for saved runs; guest runs (unsaved) carry an encrypted `stateToken` instead. Memory only. */
-  private runRef: GameRef = {};
+  private readonly snapshot = signal<GameSnapshot | null>(null);
+  private readonly view = computed(() => this.snapshot()?.view ?? null);
 
   readonly loaded = computed(() => this.view() !== null);
   readonly status = computed(() => this.view()?.status ?? 'loading');
@@ -49,40 +38,15 @@ export class GameStateService {
   readonly answer = computed(() => this.view()?.answer ?? '');
   readonly wrongCount = computed(() => this.maxLives() - this.lives());
   /** Guest runs stay unsaved even if the player signs in mid-run. */
-  readonly isGuestRun = computed(() => this.view() !== null && this.runRef.sessionId === undefined);
+  readonly isGuestRun = computed(() => this.view() !== null && (this.snapshot()?.isGuestRun ?? false));
   /** Keys sent to the server but not answered yet (dedupes double taps, greys out keys optimistically). */
-  readonly pendingKeys = this._pendingKeys.asReadonly();
+  readonly pendingKeys = computed(() => this.snapshot()?.pendingKeys ?? NO_KEYS);
   /** Points earned by the round that was just won. */
-  readonly roundPoints = this._roundPoints.asReadonly();
+  readonly roundPoints = computed(() => this.snapshot()?.roundPoints ?? 0);
+  /** The game connection dropped and is coming back (guesses are kept and re-sent). */
+  readonly reconnecting = computed(() => this.snapshot()?.reconnecting ?? false);
 
-  get ref(): GameRef {
-    return requestRef(this.runRef);
-  }
-
-  apply(view: GameView) {
-    this._roundPoints.set(roundPoints(this.view()?.score ?? 0, view));
-    // Set before the view signal, so `isGuestRun` recomputes against the new ref.
-    this.runRef = nextRunRef(this.runRef, view);
-    this.view.set(view);
-  }
-
-  markPending(key: string) {
-    this._pendingKeys.update((set) => new Set(set).add(key));
-  }
-
-  clearPending(key?: string) {
-    this._pendingKeys.update((set) => {
-      if (key === undefined) return new Set();
-      const next = new Set(set);
-      next.delete(key);
-      return next;
-    });
-  }
-
-  reset() {
-    this.view.set(null);
-    this._pendingKeys.set(new Set());
-    this._roundPoints.set(0);
-    this.runRef = {};
+  sync(snapshot: GameSnapshot) {
+    this.snapshot.set(snapshot);
   }
 }

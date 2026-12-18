@@ -1,6 +1,8 @@
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
-import { GameSession, ROUND_SECONDS, type GameEvent } from '@hangman/shared';
+import { AppState } from 'react-native';
+import { GameSession, ROUND_SECONDS, gameSocketUrl, type GameEvent, type RealtimeDeps } from '@hangman/shared';
 
+import { ENV } from '@/config/env';
 import { api } from '@/services/api';
 import { canPlay, useAuth } from '@/stores/auth';
 
@@ -19,6 +21,14 @@ function waitUntilReady(): Promise<void> {
   });
 }
 
+/** Signed-in runs play over the game WebSocket (the session falls back to HTTP by itself). */
+const realtime: RealtimeDeps = {
+  enabled: () => useAuth.getState().status === 'signedIn',
+  getTicket: () => api.getGameTicket(),
+  url: (ticket) => gameSocketUrl(ENV.apiUrl, ticket),
+  createSocket: (url) => new WebSocket(url),
+};
+
 /**
  * One game session per mounted game screen (see `GameSession` in @hangman/shared for the rules).
  * Returns the session's state plus a wall-clock countdown; when it runs out the session reports the
@@ -26,7 +36,7 @@ function waitUntilReady(): Promise<void> {
  * backgrounded (JS timers pause there): the first tick after resuming expires the round if needed.
  */
 export function useGameSession(onEvent: (event: GameEvent) => void) {
-  const [session] = useState(() => new GameSession({ api, waitUntilReady }));
+  const [session] = useState(() => new GameSession({ api, realtime, waitUntilReady }));
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot);
   const handleEvent = useEffectEvent(onEvent);
 
@@ -37,6 +47,12 @@ export function useGameSession(onEvent: (event: GameEvent) => void) {
       off();
       session.dispose();
     };
+  }, [session]);
+
+  // Sockets die in the background: disconnect quietly there, reconnect and resync on return.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => session.setForeground(state === 'active'));
+    return () => sub.remove();
   }, [session]);
 
   const total = snapshot.view?.roundSeconds ?? ROUND_SECONDS;
