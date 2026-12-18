@@ -23,6 +23,13 @@ export type ApiErrorCode =
   // realtime (WebSocket)
   | 'INVALID_TICKET'
   | 'INVALID_MESSAGE'
+  // duels
+  | 'ROOM_NOT_FOUND'
+  | 'ROOM_FULL'
+  | 'ROOM_LOCKED'
+  | 'NOT_HOST'
+  | 'NOT_ENOUGH_PLAYERS'
+  | 'INVALID_ROUNDS'
   // admin
   | 'USER_NOT_FOUND'
   | 'CANNOT_DELETE_SELF'

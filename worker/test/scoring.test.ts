@@ -1,5 +1,14 @@
+import { duelRoundScore } from '@hangman/shared';
 import { describe, expect, it } from 'vitest';
 import { scoreRound } from '../src/game-logic';
+
+describe('duelRoundScore', () => {
+  it('equals a solo round 1 for every lives / time combination', () => {
+    for (let lives = 1; lives <= 6; lives++) {
+      for (let t = 0; t <= 60; t++) expect(duelRoundScore(lives, t)).toBe(scoreRound(1, t, lives));
+    }
+  });
+});
 
 describe('scoreRound', () => {
   it('matches the worked examples', () => {
