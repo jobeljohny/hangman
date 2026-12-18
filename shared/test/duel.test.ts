@@ -73,10 +73,20 @@ describe('room codes', () => {
 
 describe('duelRoundScore', () => {
   it('weighs only lives and time left', () => {
-    expect(duelRoundScore(6, 60)).toBe(34);
-    expect(duelRoundScore(5, 30)).toBe(28);
-    expect(duelRoundScore(1, 0)).toBe(13);
-    expect(duelRoundScore(3, 45)).toBe(Math.round(10 + 9 + 4.5));
+    expect(duelRoundScore(6, 60)).toBe(29); // max
+    expect(duelRoundScore(5, 30)).toBe(23); // 22.5 rounds up
+    expect(duelRoundScore(1, 0)).toBe(12); // 11.5 rounds up
+    expect(duelRoundScore(3, 45)).toBe(22); // 10 + 4.5 + 7.5
+    expect(duelRoundScore(6, 0)).toBe(19);
+  });
+
+  it('grows with both lives and time left', () => {
+    for (let lives = 1; lives <= 6; lives++) {
+      for (let t = 0; t < 60; t++) {
+        expect(duelRoundScore(lives, t + 1)).toBeGreaterThanOrEqual(duelRoundScore(lives, t));
+        if (lives < 6) expect(duelRoundScore(lives + 1, t)).toBeGreaterThanOrEqual(duelRoundScore(lives, t));
+      }
+    }
   });
 });
 

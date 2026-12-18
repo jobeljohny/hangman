@@ -1,7 +1,9 @@
 import type { DuelResult, DuelStanding } from '../api/duel';
 
 /**
- * Points for a solved duel round. Every round is worth the same, so only lives and time left count.
+ * Points for a solved duel round. Every round is worth the same, so only lives and time left count:
+ *   10 base + 1.5 per life left + 1 per 6 s left. Max 29 (6 lives, 60 s). A failed round scores 0.
+ * Time weighs as much as lives (both max +9/+10), unlike solo scoring, where lives dominate.
  */
 export function duelRoundScore(lives: number, timeLeft: number): number {
   return Math.round(10 + 1.5 * lives + timeLeft / 6);

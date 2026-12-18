@@ -22,9 +22,18 @@ FIREBASE_PROJECT_ID = "hangmanblitz"
 name = "PLAYER"
 class_name = "PlayerGame"
 
+# One Durable Object per duel room, keyed by room code (docs/duel/PLAN.md).
+[[durable_objects.bindings]]
+name = "DUEL"
+class_name = "DuelRoom"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["PlayerGame"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["DuelRoom"]
 
 # Create with:  npx wrangler d1 create hangman-db
 # then paste the printed database_id below.
