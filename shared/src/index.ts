@@ -15,6 +15,7 @@ export type * from './game/events';
 export * from './game/session';
 export * from './game/realtime-channel';
 export * from './game/duel';
+export * from './game/duel-session';
 
 export * from './content/icons';
 export * from './content/achievements';
