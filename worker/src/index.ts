@@ -404,7 +404,8 @@ app.post('/api/admin/reset-stats', requireAuth, requireAdmin, async (c) => {
   const [res] = await c.env.DB.batch([
     c.env.DB.prepare(
       `UPDATE statistics SET highscore = 0, games_played = 0, rounds_won = 0,
-         current_streak = 0, best_streak = 0, achievements = '0', achievement_count = 0, updated_at = ?`,
+         current_streak = 0, best_streak = 0, achievements = '0', achievement_count = 0,
+         duels_played = 0, duels_won = 0, updated_at = ?`,
     ).bind(Date.now()),
     c.env.DB.prepare('DELETE FROM user_achievements'),
   ]);

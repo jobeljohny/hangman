@@ -3,7 +3,8 @@ import { DUEL_CLOSE, DUEL_PROTOCOL_VERSION, WS_CLOSE, isRoomCode, type DuelRoom 
 import { beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/index';
 import { LOBBY_DISCONNECT_GRACE_MS, type DuelRoom, type RoomState } from '../src/duel-room';
-import { call, createProfile, setupAuth } from './helpers';
+import { GRACE_MS, ROUND_MS } from '../src/game-logic';
+import { call, createProfile, missingKeys, setupAuth, wrongKeysFor } from './helpers';
 
 beforeAll(setupAuth);
 
@@ -300,6 +301,262 @@ describe('DuelRoom lobby', () => {
     expect(await s.next()).toEqual({ t: 'error', code: 'INVALID_MESSAGE' });
     s.send({ t: 'start' });
     expect(await s.next()).toEqual({ t: 'error', code: 'INVALID_STATE' });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Game loop
+// ---------------------------------------------------------------------------------------------
+
+/** Moves the current timed phase past its deadline and runs the alarm. */
+async function fastForward(code: string) {
+  await patch(code, (r) => {
+    const past = Date.now() - ROUND_MS - GRACE_MS - 1;
+    if (r.phase === 'playing') r.roundStartedAt = past;
+    r.phaseEndsAt = past;
+  });
+  await runDurableObjectAlarm(stub(code));
+}
+
+const currentTitle = async (code: string) => {
+  const r = (await stored(code))!;
+  return r.movies[r.round - 1]!.title;
+};
+
+async function duelStats(uid: string) {
+  return env.DB.prepare('SELECT duels_played AS played, duels_won AS won FROM statistics WHERE uid = ?')
+    .bind(uid)
+    .first<{ played: number; won: number }>();
+}
+
+type Seat = { uid: string; token: string; s: TestSocket };
+
+/** n players in a started duel, at round 1 (`playing`). The first one is the host. */
+async function startedDuel(n: number, rounds = 3): Promise<{ code: string; seats: Seat[]; rooms: DuelRoomView[] }> {
+  const ps = await Promise.all(Array.from({ length: n }, () => player('duelist')));
+  const code = await createRoom(ps[0]!.token, rounds);
+  const seats: Seat[] = [];
+  for (const p of ps) seats.push({ ...p, s: (await join(p.token, code)).s });
+  seats[0]!.s.send({ t: 'start' });
+  for (const seat of seats) await seat.s.until((m) => m.t === 'room' && m.room.phase === 'splash');
+  await fastForward(code);
+  const rooms: DuelRoomView[] = [];
+  for (const seat of seats) rooms.push((await seat.s.until((m) => m.t === 'room' && m.room.phase === 'playing')).room);
+  return { code, seats, rooms };
+}
+
+/** Plays every missing key; resolves with the board that solved it. */
+async function solve(code: string, seat: Seat) {
+  const title = await currentTitle(code);
+  const room = (await stored(code))!;
+  const keys = missingKeys(title, room.boards[seat.uid]!.guessedKeys);
+  for (const k of keys) seat.s.send({ t: 'guess', key: k });
+  return (await seat.s.until((m) => m.t === 'board' && m.board.status === 'solved')).board;
+}
+
+/** Plays wrong keys until the board fails. */
+async function fail(code: string, seat: Seat) {
+  for (const k of wrongKeysFor(await currentTitle(code), 6)) seat.s.send({ t: 'guess', key: k });
+  return (await seat.s.until((m) => m.t === 'board' && m.board.status === 'failed')).board;
+}
+
+const phaseOf = (seat: Seat, phase: string) => seat.s.until((m) => m.t === 'room' && m.room.phase === phase).then((m) => m.room as DuelRoomView);
+
+describe('DuelRoom game loop', () => {
+  it('plays a full duel: same movie, title hidden until the reveal, standings, final and stats', async () => {
+    const { code, seats, rooms } = await startedDuel(2, 3);
+    const [a, b] = seats as [Seat, Seat];
+    const title = await currentTitle(code);
+
+    // 3 distinct movies, picked at start.
+    const r1 = (await stored(code))!;
+    expect(r1.movies).toHaveLength(3);
+    expect(new Set(r1.movies.map((m) => m.id)).size).toBe(3);
+
+    // Round 1: everyone gets their own board with the same free letter, and never the answer.
+    for (const room of rooms) {
+      expect(room).toMatchObject({ round: 1, phaseEndsAt: expect.any(Number), reveal: null, result: null });
+      expect(room.board).toMatchObject({ round: 1, lives: 6, status: 'playing', points: 0, revealedKey: r1.revealedKey });
+      expect(room.board!.template).toContain('_');
+      expect(JSON.stringify(room)).not.toContain(`"${title}"`);
+    }
+
+    // A solves without a mistake: 29 points. B only hears that A finished.
+    const solved = await solve(code, a);
+    expect(solved).toMatchObject({ status: 'solved', points: 29, lives: 6, round: 1 });
+    expect(solved.template).not.toContain('_'); // their own letters only: the board never carries an answer field
+    expect(await b.s.until((m) => m.t === 'peer')).toEqual({ t: 'peer', uid: a.uid, status: 'solved', connected: true });
+
+    // B fails: the round ends at once and the answer is revealed to everyone.
+    await fail(code, b);
+    const reveal = await phaseOf(a, 'reveal');
+    expect(reveal.reveal).toMatchObject({ round: 1, title, solvers: [a.uid], points: { [a.uid]: 29, [b.uid]: 0 } });
+    expect(reveal.reveal!.standings.map((s) => [s.uid, s.rank, s.prevRank])).toEqual([
+      [a.uid, 1, null],
+      [b.uid, 2, null],
+    ]);
+    expect(reveal.players.map((p) => [p.status, p.score])).toEqual([
+      ['solved', 29],
+      ['failed', 0],
+    ]);
+
+    await fastForward(code);
+    expect((await phaseOf(b, 'standings')).reveal!.round).toBe(1);
+
+    // Rounds 2 and 3 time out for both.
+    for (const round of [2, 3]) {
+      await fastForward(code);
+      expect((await phaseOf(a, 'playing')).round).toBe(round);
+      await fastForward(code);
+      const r = await phaseOf(a, 'reveal');
+      expect(r.reveal).toMatchObject({ round, solvers: [] });
+      if (round < 3) await fastForward(code);
+    }
+
+    // The last reveal goes straight to the final.
+    await fastForward(code);
+    const final = await phaseOf(b, 'final');
+    expect(final.result).toMatchObject({ winnerUid: a.uid, shared: false });
+    expect(final.board).toBeNull();
+    expect(await duelStats(a.uid)).toEqual({ played: 1, won: 1 });
+    expect(await duelStats(b.uid)).toEqual({ played: 1, won: 0 });
+    expect((await stored(code))!.outbox).toEqual([]);
+  });
+
+  it('a tie for first is a shared win that counts for nobody', async () => {
+    const { code, seats } = await startedDuel(2, 3);
+    for (let round = 1; round <= 3; round++) {
+      await fastForward(code); // playing → reveal (both time out)
+      await fastForward(code); // reveal → standings / final
+      if (round < 3) await fastForward(code); // standings → next round
+    }
+    const final = await phaseOf(seats[0]!, 'final');
+    expect(final.result).toMatchObject({ winnerUid: null, shared: true });
+    for (const s of seats) expect(await duelStats(s.uid)).toEqual({ played: 1, won: 0 });
+  });
+
+  it('rejects guesses outside an active board', async () => {
+    const ps = await Promise.all([player(), player()]);
+    const code = await createRoom(ps[0]!.token);
+    const a = (await join(ps[0]!.token, code)).s;
+    await join(ps[1]!.token, code);
+    a.send({ t: 'guess', key: 'a' });
+    expect(await a.until((m) => m.t === 'error')).toEqual({ t: 'error', code: 'ROUND_NOT_ACTIVE' });
+
+    const { code: c2, seats } = await startedDuel(2);
+    seats[0]!.s.send({ t: 'guess', key: '#' });
+    expect(await seats[0]!.s.until((m) => m.t === 'error')).toEqual({ t: 'error', code: 'INVALID_KEY' });
+    await solve(c2, seats[0]!);
+    seats[0]!.s.send({ t: 'guess', key: 'z' });
+    expect(await seats[0]!.s.until((m) => m.t === 'error')).toEqual({ t: 'error', code: 'ROUND_NOT_ACTIVE' });
+  });
+
+  it('a repeated key costs nothing', async () => {
+    const { code, seats } = await startedDuel(2);
+    const [wrong] = wrongKeysFor(await currentTitle(code), 1);
+    seats[0]!.s.send({ t: 'guess', key: wrong });
+    expect((await seats[0]!.s.until((m) => m.t === 'board')).board).toMatchObject({ outcome: 'wrong', lives: 5 });
+    seats[0]!.s.send({ t: 'guess', key: wrong });
+    expect((await seats[0]!.s.until((m) => m.t === 'board')).board).toMatchObject({ outcome: 'repeat', lives: 5 });
+  });
+
+  it('a player who leaves stays listed, can not win, but the duel counts as played', async () => {
+    const { code, seats } = await startedDuel(3, 3);
+    const [a, b, c] = seats as [Seat, Seat, Seat];
+    await solve(code, a); // A leads, then leaves
+    a.s.send({ t: 'leave' });
+    expect(await a.s.closed).toBe(DUEL_CLOSE.LEFT);
+    const after = await b.s.until((m) => m.t === 'room' && m.room.players[0].status === 'left');
+    expect(after.room.hostUid).toBe(b.uid); // the host left: B is next in join order
+
+    // The round ends when B and C (still in) are done.
+    await fail(code, b);
+    await solve(code, c);
+    const reveal = await phaseOf(b, 'reveal');
+    expect(reveal.reveal!.standings.map((s) => [s.uid, s.left])).toEqual([
+      [c.uid, false],
+      [b.uid, false],
+      [a.uid, true],
+    ]);
+
+    // A who left can't rejoin.
+    const back = await open(a.token, code);
+    back.send({ t: 'hello', v: DUEL_PROTOCOL_VERSION });
+    expect(await back.next()).toEqual({ t: 'error', code: 'ROOM_LOCKED' });
+
+    for (let round = 2; round <= 3; round++) {
+      await fastForward(code);
+      await fastForward(code);
+      await fastForward(code);
+    }
+    await fastForward(code);
+    expect((await phaseOf(b, 'final')).result).toMatchObject({ winnerUid: c.uid });
+    expect(await duelStats(a.uid)).toEqual({ played: 1, won: 0 });
+    expect(await duelStats(c.uid)).toEqual({ played: 1, won: 1 });
+  });
+
+  it('the last player standing wins by forfeit once a round was played', async () => {
+    const { code, seats } = await startedDuel(2, 5);
+    const [a, b] = seats as [Seat, Seat];
+    await fastForward(code); // round 1 ends
+    await phaseOf(b, 'reveal');
+    a.s.send({ t: 'leave' });
+    const final = await phaseOf(b, 'final');
+    expect(final.result).toMatchObject({ winnerUid: b.uid, shared: false });
+    expect(await duelStats(b.uid)).toEqual({ played: 1, won: 1 });
+    expect(await duelStats(a.uid)).toEqual({ played: 1, won: 0 });
+  });
+
+  it('back to the lobby (no stats) if everyone else leaves before a round finished', async () => {
+    const { seats } = await startedDuel(2);
+    const [a, b] = seats as [Seat, Seat];
+    b.s.send({ t: 'leave' });
+    const lobby = await phaseOf(a, 'lobby');
+    expect(lobby.players.map((p) => p.uid)).toEqual([a.uid]);
+    expect(lobby.round).toBe(0);
+    expect(await duelStats(a.uid)).toEqual({ played: 0, won: 0 });
+  });
+
+  it('players still disconnected at the end count as left', async () => {
+    const { code, seats } = await startedDuel(2, 3);
+    const [a, b] = seats as [Seat, Seat];
+    await solve(code, a);
+    await fail(code, b);
+    await phaseOf(b, 'reveal');
+    a.s.close();
+    await b.s.until((m) => m.t === 'peer' && m.connected === false);
+    for (let round = 2; round <= 3; round++) {
+      await fastForward(code);
+      await fastForward(code);
+      await fastForward(code);
+    }
+    await fastForward(code);
+    const final = await phaseOf(b, 'final');
+    expect(final.result).toMatchObject({ winnerUid: b.uid });
+    expect(final.players.find((p) => p.uid === a.uid)!.status).toBe('left');
+    expect(await duelStats(a.uid)).toEqual({ played: 1, won: 0 });
+  });
+
+  it('the host can start a rematch with the same players', async () => {
+    const { code, seats } = await startedDuel(2, 3);
+    const [a, b] = seats as [Seat, Seat];
+    for (let round = 1; round <= 3; round++) {
+      await fastForward(code);
+      await fastForward(code);
+      if (round < 3) await fastForward(code);
+    }
+    await phaseOf(a, 'final');
+    b.s.send({ t: 'rematch' });
+    expect(await b.s.until((m) => m.t === 'error')).toEqual({ t: 'error', code: 'NOT_HOST' });
+    a.s.send({ t: 'rematch' });
+    const lobby = await phaseOf(b, 'lobby');
+    expect(lobby.players.map((p) => [p.uid, p.score, p.status])).toEqual([
+      [a.uid, 0, 'waiting'],
+      [b.uid, 0, 'waiting'],
+    ]);
+    expect(lobby.result).toBeNull();
+    a.s.send({ t: 'start' });
+    expect((await phaseOf(b, 'splash')).round).toBe(0);
   });
 });
 
