@@ -6,31 +6,25 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ApiError,
   DEFAULT_DUEL_ROUNDS,
-  DUEL_ROUND_OPTIONS,
   MAX_DUEL_PLAYERS,
   ROOM_CODE_LENGTH,
   normalizeRoomCode,
-  type DuelRounds,
 } from '@hangman/shared';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
-import { SegmentedControl } from '@/components/segmented-control';
 import { DuelAuthGate } from '@/features/duel/components/duel-auth-gate';
 import { Kicker } from '@/features/duel/components/duel-ui';
 import { api } from '@/services/api';
 import { notify } from '@/services/notify';
 import { FONT, SPACE, useAppTheme } from '@/theme';
 
-const ROUND_OPTIONS = DUEL_ROUND_OPTIONS.map((n) => ({ value: String(n) as `${DuelRounds}`, label: `${n} rounds` }));
-
-/** `/duel`: create a room (pick 3 or 5 rounds) or join one by code (or a pasted invite link). */
+/** `/duel`: create a room or join one by code (or a pasted invite link). The host picks the rounds in the room. */
 export default function DuelEntryScreen() {
   const { colors } = useAppTheme();
   return (
     <SafeAreaView edges={['bottom']} style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <AppText color="textMuted">Race your friends through the same movies, at the same time.</AppText>
         <DuelAuthGate>
           <CreateSection />
           <OrDivider />
@@ -58,13 +52,12 @@ function SectionHead({ kicker, title, sub }: { kicker: string; title: string; su
 
 function CreateSection() {
   const { colors } = useAppTheme();
-  const [rounds, setRounds] = useState<DuelRounds>(DEFAULT_DUEL_ROUNDS);
   const [busy, setBusy] = useState(false);
 
   async function create() {
     setBusy(true);
     try {
-      const { code } = await api.createDuel({ rounds });
+      const { code } = await api.createDuel({ rounds: DEFAULT_DUEL_ROUNDS });
       router.replace({ pathname: '/duel/[code]', params: { code } });
     } catch (err) {
       if (err instanceof ApiError && err.code) notify.duelError(err.code);
@@ -79,13 +72,7 @@ function CreateSection() {
       <SectionHead
         kicker="Host"
         title="Create a room"
-        sub={`Pick the length, then share the code with up to ${MAX_DUEL_PLAYERS - 1} friends.`}
-      />
-      <SegmentedControl
-        accessibilityLabel="Rounds"
-        options={ROUND_OPTIONS}
-        value={String(rounds) as `${DuelRounds}`}
-        onChange={(v) => setRounds(Number(v) as DuelRounds)}
+        sub={`Open a room, then share the code with up to ${MAX_DUEL_PLAYERS - 1} friends.`}
       />
       <Button
         label={busy ? 'Creating…' : 'Create room'}

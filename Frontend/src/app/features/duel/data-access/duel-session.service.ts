@@ -45,6 +45,8 @@ export class DuelSessionService {
   readonly end = computed(() => this._snapshot()?.end ?? null);
   readonly connection = computed(() => this._snapshot()?.connection ?? 'idle');
   readonly pendingKeys = computed(() => this._snapshot()?.pendingKeys ?? new Set<string>());
+  /** Local epoch ms at which the current phase ends (null in the lobby and on the final screen). */
+  readonly deadline = computed(() => this._snapshot()?.deadline ?? null);
   /** Whole seconds until the current phase ends. */
   readonly secondsLeft = computed(() => secondsLeft(this._snapshot()?.deadline ?? null, this.now()));
   /** Players by uid, for names in standings. */

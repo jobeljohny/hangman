@@ -11,6 +11,7 @@ import { DuelAvatarComponent } from './duel-avatar.component';
   selector: 'app-opponent-strip',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DuelAvatarComponent, LucideCheck, LucideX, LucideWifiOff],
+  host: { '[class.crowded]': 'players().length >= 3' },
   template: `
     @for (p of players(); track p.uid) {
       <div class="pill" [class]="'pill pill--' + state(p)" role="img" [attr.aria-label]="p.username + ': ' + label(p)">
@@ -143,9 +144,44 @@ import { DuelAvatarComponent } from './duel-avatar.component';
       color: var(--text-muted);
     }
     @include bp.down(sm) {
-      .pill {
+      :host(:not(.crowded)) .pill {
         max-width: 132px;
         padding-right: var(--space-2);
+      }
+    }
+    // Phones with 3+ opponents: avatar + name only, one row; the state shows as the ring and badge.
+    @include bp.down(md) {
+      :host(.crowded) {
+        flex-wrap: nowrap;
+        gap: var(--space-3);
+
+        .pill {
+          flex-direction: column;
+          gap: 4px;
+          width: 60px;
+          max-width: none;
+          padding: 0;
+          border: 0;
+          background: none;
+          box-shadow: none;
+        }
+        .avatar {
+          box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px color-mix(in srgb, var(--tone) 70%, transparent);
+        }
+        .pill--playing .avatar {
+          box-shadow: none;
+        }
+        .text {
+          align-items: center;
+          max-width: 100%;
+        }
+        .name {
+          max-width: 100%;
+          font-size: 0.85rem;
+        }
+        .status {
+          display: none;
+        }
       }
     }
     @keyframes spin {

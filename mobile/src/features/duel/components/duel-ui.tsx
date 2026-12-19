@@ -111,24 +111,28 @@ export function DuelTopBar({ rounds, done, onLeave }: { rounds: number; done: nu
   );
 }
 
-/** A thin bar draining towards the next screen, over a muted caption. */
+/**
+ * A thin bar over a muted caption, draining to empty exactly at `deadline` (local epoch ms): one
+ * continuous animation from the share left, so it ends empty as the phase ends.
+ */
 export function Countdown({
-  secondsLeft,
+  deadline,
   totalMs,
   label,
   style,
 }: {
-  secondsLeft: number;
+  deadline: number | null;
   totalMs: number;
   label: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useAppTheme();
-  const fraction = Math.min(1, (secondsLeft * 1000) / totalMs);
-  const width = useSharedValue(fraction);
+  const width = useSharedValue(0);
   useEffect(() => {
-    width.value = withTiming(fraction, { duration: 1000, easing: Easing.linear });
-  }, [fraction, width]);
+    const ms = deadline === null ? 0 : Math.max(0, deadline - Date.now());
+    width.value = Math.min(1, ms / totalMs);
+    width.value = withTiming(0, { duration: ms, easing: Easing.linear });
+  }, [deadline, totalMs, width]);
   const fill = useAnimatedStyle(() => ({ width: `${width.value * 100}%` }));
   return (
     <View style={[styles.countdown, style]}>

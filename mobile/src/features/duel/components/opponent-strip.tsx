@@ -43,16 +43,18 @@ const LABEL: Record<State, string> = {
  */
 export function OpponentStrip({ players }: { players: readonly DuelPlayer[] }) {
   if (!players.length) return null;
+  // 3+ opponents don't fit as pills on one row: avatar + name only, the state shows as the ring and badge.
+  const compact = players.length >= 3;
   return (
-    <View style={styles.strip}>
+    <View style={[styles.strip, compact && styles.stripCompact]}>
       {players.map((p) => (
-        <Opponent key={p.uid} player={p} />
+        <Opponent key={p.uid} player={p} compact={compact} />
       ))}
     </View>
   );
 }
 
-function Opponent({ player: p }: { player: DuelPlayer }) {
+function Opponent({ player: p, compact }: { player: DuelPlayer; compact: boolean }) {
   const { colors } = useAppTheme();
   const reduceMotion = useReducedMotion();
   const state = stateOf(p);
@@ -76,8 +78,9 @@ function Opponent({ player: p }: { player: DuelPlayer }) {
       accessible
       accessibilityLabel={`${p.username}: ${LABEL[state]}`}
       style={[
-        styles.pill,
-        { backgroundColor: colors.surface, borderColor: state === 'playing' ? colors.border : tone },
+        compact
+          ? styles.compact
+          : [styles.pill, { backgroundColor: colors.surface, borderColor: state === 'playing' ? colors.border : tone }],
         (state === 'away' || state === 'left') && styles.faded,
       ]}>
       <View>
@@ -91,13 +94,18 @@ function Opponent({ player: p }: { player: DuelPlayer }) {
           </View>
         )}
       </View>
-      <View style={styles.text}>
-        <AppText numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.name, state === 'left' && styles.struck]}>
+      <View style={[styles.text, compact && styles.textCompact]}>
+        <AppText
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.2}
+          style={[styles.name, compact && styles.nameCompact, state === 'left' && styles.struck]}>
           {p.username}
         </AppText>
-        <AppText maxFontSizeMultiplier={1.2} style={[styles.status, { color: state === 'playing' ? colors.textMuted : tone }]}>
-          {SHORT[state]}
-        </AppText>
+        {!compact && (
+          <AppText maxFontSizeMultiplier={1.2} style={[styles.status, { color: state === 'playing' ? colors.textMuted : tone }]}>
+            {SHORT[state]}
+          </AppText>
+        )}
       </View>
     </View>
   );
@@ -116,6 +124,10 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.pill,
     borderWidth: 1,
   },
+  stripCompact: { flexWrap: 'nowrap', gap: SPACE[3] },
+  compact: { width: 60, alignItems: 'center', gap: 3 },
+  textCompact: { alignSelf: 'stretch', alignItems: 'center' },
+  nameCompact: { fontSize: 13, lineHeight: 15, textAlign: 'center' },
   faded: { opacity: 0.45 },
   ring: { borderRadius: (AVATAR + 6) / 2, borderWidth: 1.5, padding: 1.5 },
   pulse: { borderRadius: (AVATAR + 6) / 2, borderWidth: 1.5 },

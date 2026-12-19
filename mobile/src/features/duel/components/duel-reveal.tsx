@@ -15,10 +15,12 @@ interface DuelRevealProps {
   players: readonly DuelPlayer[];
   meUid: string;
   secondsLeft: number;
+  /** Local epoch ms at which the reveal ends, for the draining bar. */
+  deadline: number | null;
 }
 
 /** After a round: the title on the game's letter slots, who cracked it (fastest first) and who missed. */
-export function DuelReveal({ reveal, rounds, players, meUid, secondsLeft }: DuelRevealProps) {
+export function DuelReveal({ reveal, rounds, players, meUid, secondsLeft, deadline }: DuelRevealProps) {
   const { colors } = useAppTheme();
   const last = reveal.round >= rounds;
   const byId = new Map(players.map((p) => [p.uid, p]));
@@ -114,7 +116,7 @@ export function DuelReveal({ reveal, rounds, players, meUid, secondsLeft }: Duel
       </View>
 
       <Countdown
-        secondsLeft={secondsLeft}
+        deadline={deadline}
         totalMs={DUEL_REVEAL_MS}
         label={`${last ? 'Final results' : 'Standings'} in ${secondsLeft}`}
         style={styles.countdown}

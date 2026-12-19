@@ -121,7 +121,7 @@
 
           @case ('reveal') {
             @if (room.reveal; as reveal) {
-              <app-duel-reveal [reveal]="reveal" [rounds]="room.rounds" [players]="room.players" [meUid]="meUid()" [secondsLeft]="duel.secondsLeft()" />
+              <app-duel-reveal [reveal]="reveal" [rounds]="room.rounds" [players]="room.players" [meUid]="meUid()" [secondsLeft]="duel.secondsLeft()" [deadline]="duel.deadline()" />
             }
           }
 
@@ -140,7 +140,7 @@
                   [animate]="true"
                 />
                 <div class="countdown">
-                  <span class="countdown__track"><i [style.width.%]="phaseLeft()"></i></span>
+                  <app-phase-bar [deadline]="duel.deadline()" [total]="standingsMs" />
                   Round {{ room.round + 1 }} in {{ duel.secondsLeft() }}
                 </div>
               </section>

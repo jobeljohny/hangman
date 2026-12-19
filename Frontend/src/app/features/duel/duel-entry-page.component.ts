@@ -4,8 +4,6 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
   DEFAULT_DUEL_ROUNDS,
-  DUEL_ROUND_OPTIONS,
-  DuelRounds,
   MAX_DUEL_PLAYERS,
   ROOM_CODE_LENGTH,
   duelPath,
@@ -15,7 +13,7 @@ import { ApiService } from '../../core/services/api.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { DuelAuthGateComponent } from './components/duel-auth-gate.component';
 
-/** `/duel`: create a room (host picks the rounds) or join one with a code. */
+/** `/duel`: create a room or join one with a code. The host picks the rounds in the room. */
 @Component({
   selector: 'app-duel-entry-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,17 +30,7 @@ import { DuelAuthGateComponent } from './components/duel-auth-gate.component';
           <section class="panel" aria-labelledby="create-title">
             <p class="kicker">Host</p>
             <h2 id="create-title">Create a room</h2>
-            <p class="sub">Pick the length, then share the code with up to {{ maxGuests }} friends.</p>
-            <div class="rounds">
-              <span class="rounds__label" id="rounds-label">Rounds</span>
-              <div class="segmented" role="radiogroup" aria-labelledby="rounds-label">
-                @for (n of roundOptions; track n) {
-                  <button type="button" role="radio" [attr.aria-checked]="rounds() === n" [class.on]="rounds() === n" (click)="rounds.set(n)">
-                    {{ n }}
-                  </button>
-                }
-              </div>
-            </div>
+            <p class="sub">Open a room, then share the code with up to {{ maxGuests }} friends.</p>
             <button type="button" class="btn btn--primary btn--block cta" [disabled]="creating()" (click)="create()">
               <svg lucidePlus></svg> {{ creating() ? 'Creating…' : 'Create room' }}
             </button>
@@ -89,8 +77,13 @@ import { DuelAuthGateComponent } from './components/duel-auth-gate.component';
     .duel {
       max-width: 920px;
     }
+    // Phones: no page title or intro, the two options come first.
     .head {
       margin-bottom: var(--space-6);
+
+      @include bp.down(md) {
+        display: none;
+      }
 
       .page-title {
         margin-bottom: var(--space-2);
@@ -138,23 +131,6 @@ import { DuelAuthGateComponent } from './components/duel-auth-gate.component';
       margin-top: calc(var(--space-2) * -1);
       font-size: 0.92rem;
       color: var(--text-muted);
-    }
-    .rounds {
-      display: flex;
-      align-items: center;
-      gap: var(--space-4);
-      margin: var(--space-2) 0;
-
-      &__label {
-        font-size: 0.7rem;
-        font-weight: 600;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: var(--text-muted);
-      }
-      .segmented {
-        flex: 1;
-      }
     }
     .cta {
       min-height: 52px;
@@ -272,18 +248,16 @@ export class DuelEntryPageComponent {
   private readonly router = inject(Router);
   private readonly notify = inject(NotificationService);
 
-  protected readonly roundOptions = DUEL_ROUND_OPTIONS;
   protected readonly codeLength = ROOM_CODE_LENGTH;
   protected readonly maxPlayers = MAX_DUEL_PLAYERS;
   protected readonly maxGuests = MAX_DUEL_PLAYERS - 1;
-  protected readonly rounds = signal<DuelRounds>(DEFAULT_DUEL_ROUNDS);
   protected readonly code = signal('');
   protected readonly creating = signal(false);
 
   protected async create() {
     this.creating.set(true);
     try {
-      const { code } = await firstValueFrom(this.api.createDuel({ rounds: this.rounds() }));
+      const { code } = await firstValueFrom(this.api.createDuel({ rounds: DEFAULT_DUEL_ROUNDS }));
       await this.router.navigateByUrl(duelPath(code));
     } catch {
       this.notify.duelCreateFailed();

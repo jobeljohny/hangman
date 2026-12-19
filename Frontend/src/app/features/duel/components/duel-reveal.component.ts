@@ -3,12 +3,13 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { DUEL_REVEAL_MS, DuelPlayer, DuelReveal } from '@hangman/shared';
 import { WordDisplayComponent } from '../../game/components/word-display/word-display.component';
 import { DuelAvatarComponent } from './duel-avatar.component';
+import { PhaseBarComponent } from './phase-bar.component';
 
 /** After a round: the title on the game's letter slots, who cracked it (fastest first) and who missed. */
 @Component({
   selector: 'app-duel-reveal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DuelAvatarComponent, WordDisplayComponent, LucideClapperboard, LucideSkull, LucideZap],
+  imports: [DuelAvatarComponent, PhaseBarComponent, WordDisplayComponent, LucideClapperboard, LucideSkull, LucideZap],
   template: `
     <p class="eyebrow">Round {{ reveal().round }} of {{ rounds() }}</p>
     <p class="intro">The movie was</p>
@@ -49,7 +50,7 @@ import { DuelAvatarComponent } from './duel-avatar.component';
     </div>
 
     <div class="countdown">
-      <span class="countdown__track"><i [style.width.%]="left()"></i></span>
+      <app-phase-bar [deadline]="deadline()" [total]="revealMs" />
       {{ reveal().round >= rounds() ? 'Final results' : 'Standings' }} in {{ secondsLeft() }}
     </div>
   `,
@@ -252,6 +253,8 @@ export class DuelRevealComponent {
   readonly players = input.required<readonly DuelPlayer[]>();
   readonly meUid = input<string | null>(null);
   readonly secondsLeft = input.required<number>();
+  /** Local epoch ms at which the reveal ends, for the draining bar. */
+  readonly deadline = input<number | null>(null);
 
   /** The title as a word-display template: nothing hidden, `/` between words. */
   protected readonly template = computed(() => this.reveal().title.trim().split(/\s+/).join('/'));
@@ -265,6 +268,5 @@ export class DuelRevealComponent {
     const solvers = this.reveal().solvers;
     return this.players().filter((p) => p.status !== 'left' && !solvers.includes(p.uid));
   });
-  /** Share of the reveal left (0–100), for the bar draining towards the next screen. */
-  protected readonly left = computed(() => Math.min(100, (100 * this.secondsLeft() * 1000) / DUEL_REVEAL_MS));
+  protected readonly revealMs = DUEL_REVEAL_MS;
 }

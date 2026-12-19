@@ -241,7 +241,14 @@ function DuelRoomView({ code, uid }: { code: string; uid: string }) {
 
         {room.phase === 'reveal' && room.reveal && (
           <>
-            <DuelReveal reveal={room.reveal} rounds={room.rounds} players={room.players} meUid={uid} secondsLeft={secondsLeft} />
+            <DuelReveal
+              reveal={room.reveal}
+              rounds={room.rounds}
+              players={room.players}
+              meUid={uid}
+              secondsLeft={secondsLeft}
+              deadline={duel.deadline}
+            />
           </>
         )}
 
@@ -254,7 +261,7 @@ function DuelRoomView({ code, uid }: { code: string; uid: string }) {
               </AppText>
             </View>
             <DuelStandings standings={room.reveal.standings} players={playersById} meUid={uid} points={room.reveal.points} animate />
-            <Countdown secondsLeft={secondsLeft} totalMs={DUEL_STANDINGS_MS} label={`Round ${room.round + 1} in ${secondsLeft}`} />
+            <Countdown deadline={duel.deadline} totalMs={DUEL_STANDINGS_MS} label={`Round ${room.round + 1} in ${secondsLeft}`} />
           </>
         )}
 

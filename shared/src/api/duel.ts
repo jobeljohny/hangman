@@ -25,8 +25,8 @@ export const MAX_DUEL_PLAYERS = 5;
 
 /** Server-timed phases between rounds (clients only display `phaseEndsAt`). */
 export const DUEL_SPLASH_MS = 4_000;
-export const DUEL_REVEAL_MS = 5_000;
-export const DUEL_STANDINGS_MS = 5_000;
+export const DUEL_REVEAL_MS = 8_000;
+export const DUEL_STANDINGS_MS = 8_000;
 /** A room with no activity (lobby or final screen) for this long deletes itself. */
 export const DUEL_IDLE_EXPIRY_MS = 10 * 60_000;
 

@@ -39,6 +39,7 @@ import { DuelRevealComponent } from './components/duel-reveal.component';
 import { DuelSplashComponent } from './components/duel-splash.component';
 import { DuelStandingsComponent } from './components/duel-standings.component';
 import { OpponentStripComponent } from './components/opponent-strip.component';
+import { PhaseBarComponent } from './components/phase-bar.component';
 import { DuelSessionService } from './data-access/duel-session.service';
 
 const FLASH_MS = 600;
@@ -63,6 +64,7 @@ const IN_DUEL: readonly DuelPhase[] = ['splash', 'playing', 'reveal', 'standings
     DuelSplashComponent,
     DuelStandingsComponent,
     OpponentStripComponent,
+    PhaseBarComponent,
     WordDisplayComponent,
     HangmanFigureComponent,
     GuessFeedbackComponent,
@@ -110,8 +112,7 @@ export class DuelRoomPageComponent {
     () => this.room()?.phase === 'playing' && this.board()?.status === 'playing' && !this.timeUp(),
   );
   protected readonly roundNumbers = computed(() => Array.from({ length: this.room()?.rounds ?? 0 }, (_, i) => i + 1));
-  /** Standings: share of the phase left (0–100), for the bar that drains towards the next round. */
-  protected readonly phaseLeft = computed(() => Math.min(100, (100 * this.duel.secondsLeft() * 1000) / DUEL_STANDINGS_MS));
+  protected readonly standingsMs = DUEL_STANDINGS_MS;
   protected readonly endMessage = computed(() => {
     const end = this.duel.end();
     return end ? duelEndMessage(end.reason, end.error) : null;
