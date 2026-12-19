@@ -10,17 +10,14 @@ interface Row {
   /** Rows to slide in from (previous position − new position). */
   readonly from: number;
   readonly points: number | null;
-  /** Race bar: share of the leader's score now, and before this round's points (0–100). */
-  readonly bar: number;
-  readonly barFrom: number;
 }
 
 const ROW_PX = 64;
 const GAP_PX = 4;
 
 /**
- * Standings as a race: medals for the podium, a bar per player measured against the leader that grows by
- * this round's points, and ▲/▼ for places gained or lost. Rows start at their previous position and slide
+ * Standings: medals for the podium, this round's points under each score, and ▲/▼ for places gained or
+ * lost. Rows start at their previous position and slide
  * to the new one. Shared ranks (ties) show the same number.
  */
 @Component({
@@ -38,24 +35,19 @@ const GAP_PX = 4;
           [class.first]="row.s.rank === 1 && !row.s.left"
           [attr.data-place]="row.s.left ? null : row.s.rank"
           [style.--from]="row.from"
-          [style.--bar.%]="row.bar"
-          [style.--bar-from.%]="animate() ? row.barFrom : row.bar"
           [style.--i]="i"
           [class.animate]="animate() && row.from !== 0"
         >
           <span class="rank">{{ row.s.rank }}</span>
           <app-duel-avatar [uid]="row.s.uid" [name]="row.name" [size]="36" />
-          <span class="main">
-            <span class="name">
-              <span class="name__text">{{ row.name }}</span>
-              @if (row.s.uid === meUid()) {
-                <span class="you-tag">you</span>
-              }
-              @if (row.s.left) {
-                <small>left</small>
-              }
-            </span>
-            <span class="bar" aria-hidden="true"><i></i></span>
+          <span class="name">
+            <span class="name__text">{{ row.name }}</span>
+            @if (row.s.uid === meUid()) {
+              <span class="you-tag">you</span>
+            }
+            @if (row.s.left) {
+              <small>left</small>
+            }
           </span>
           @if (row.change > 0) {
             <span class="change up" [attr.aria-label]="'up ' + row.change"><svg lucideChevronUp></svg>{{ row.change }}</span>
@@ -162,12 +154,6 @@ const GAP_PX = 4;
     .first .rank {
       box-shadow: 0 0 14px color-mix(in srgb, var(--medal) 55%, transparent);
     }
-    .main {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      min-width: 0;
-    }
     .name {
       display: flex;
       align-items: center;
@@ -188,26 +174,6 @@ const GAP_PX = 4;
         font-size: 0.75rem;
         color: var(--text-muted);
       }
-    }
-    // Race bar: share of the leader's score; grows from last round's share.
-    .bar {
-      display: block;
-      height: 4px;
-      border-radius: var(--radius-pill);
-      background: var(--surface-raised);
-      overflow: hidden;
-
-      i {
-        display: block;
-        width: var(--bar);
-        height: 100%;
-        border-radius: inherit;
-        background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent), var(--accent));
-        animation: grow 900ms var(--ease-out) 350ms both;
-      }
-    }
-    .first .bar i {
-      background: linear-gradient(90deg, color-mix(in srgb, var(--medal) 55%, transparent), var(--medal));
     }
     .change {
       display: inline-flex;
@@ -260,11 +226,6 @@ const GAP_PX = 4;
         transform: translateY(calc(var(--from) * (var(--row) + var(--gap))));
       }
     }
-    @keyframes grow {
-      from {
-        width: var(--bar-from);
-      }
-    }
     @keyframes fade {
       from {
         opacity: 0;
@@ -289,7 +250,6 @@ const GAP_PX = 4;
     @media (prefers-reduced-motion: reduce) {
       .row,
       .row.animate,
-      .bar i,
       .points {
         animation: none;
       }
@@ -316,8 +276,6 @@ export class DuelStandingsComponent {
       .sort((a, b) => a.key - b.key || a.i - b.i)
       .map((x) => x.uid);
     const points = this.points();
-    const top = Math.max(1, ...list.map((s) => s.score));
-    const topBefore = Math.max(1, ...list.map((s) => s.score - (points?.[s.uid] ?? 0)));
     return list.map((s, i) => {
       const earned = points ? (points[s.uid] ?? 0) : null;
       return {
@@ -326,8 +284,6 @@ export class DuelStandingsComponent {
         change: rankChange(s),
         from: s.prevRank === null ? 0 : prevOrder.indexOf(s.uid) - i,
         points: earned,
-        bar: (100 * s.score) / top,
-        barFrom: (100 * (s.score - (earned ?? 0))) / topBefore,
       };
     });
   });

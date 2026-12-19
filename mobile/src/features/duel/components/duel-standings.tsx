@@ -19,9 +19,6 @@ interface Row {
   /** Rows to slide in from (previous position − new position). */
   from: number;
   points: number | null;
-  /** Race bar: share of the leader's score now, and before this round's points (0–1). */
-  bar: number;
-  barFrom: number;
 }
 
 interface DuelStandingsProps {
@@ -44,8 +41,6 @@ function toRows(
     .map((s, i) => ({ uid: s.uid, key: s.prevRank ?? s.rank, i }))
     .sort((a, b) => a.key - b.key || a.i - b.i)
     .map((x) => x.uid);
-  const top = Math.max(1, ...standings.map((s) => s.score));
-  const topBefore = Math.max(1, ...standings.map((s) => s.score - (points?.[s.uid] ?? 0)));
   return standings.map((s, i) => {
     const earned = points ? (points[s.uid] ?? 0) : null;
     return {
@@ -54,15 +49,13 @@ function toRows(
       change: rankChange(s),
       from: s.prevRank === null ? 0 : prevOrder.indexOf(s.uid) - i,
       points: earned,
-      bar: s.score / top,
-      barFrom: (s.score - (earned ?? 0)) / topBefore,
     };
   });
 }
 
 /**
- * Standings as a race (as on the web): medals for the podium, a bar per player measured against the
- * leader that grows by this round's points, ▲/▼ for places gained or lost. Rows start at their previous
+ * Standings (as on the web): medals for the podium, this round's points under each score, ▲/▼ for
+ * places gained or lost. Rows start at their previous
  * position and slide to the new one. Shared ranks (ties) show the same number.
  */
 export function DuelStandings({ standings, players, meUid, points, animate = false }: DuelStandingsProps) {
@@ -81,13 +74,10 @@ function StandingRow({ row, me, animate, first: firstRow }: { row: Row; me: bool
   const { colors } = useAppTheme();
   const { s } = row;
   const offset = useSharedValue(animate ? row.from * (ROW + GAP) : 0);
-  const bar = useSharedValue(animate ? row.barFrom : row.bar);
   useEffect(() => {
     offset.value = withDelay(250, withTiming(0, { duration: 700, easing: Easing.out(Easing.cubic) }));
-    bar.value = withDelay(350, withTiming(row.bar, { duration: 900, easing: Easing.out(Easing.cubic) }));
-  }, [offset, bar, row.bar]);
+  }, [offset]);
   const slide = useAnimatedStyle(() => ({ transform: [{ translateY: offset.value }] }));
-  const fill = useAnimatedStyle(() => ({ width: `${bar.value * 100}%` }));
 
   const medal = s.left ? undefined : MEDALS[s.rank];
   const parts = [
@@ -121,21 +111,16 @@ function StandingRow({ row, me, animate, first: firstRow }: { row: Row; me: bool
         )}
       </View>
       <DuelAvatar uid={s.uid} name={row.name} size={34} />
-      <View style={styles.main}>
-        <View style={styles.nameRow}>
-          <AppText numberOfLines={1} style={styles.name}>
-            {row.name}
+      <View style={styles.nameRow}>
+        <AppText numberOfLines={1} style={styles.name}>
+          {row.name}
+        </AppText>
+        {me && <YouTag />}
+        {s.left && (
+          <AppText variant="caption" color="textMuted">
+            left
           </AppText>
-          {me && <YouTag />}
-          {s.left && (
-            <AppText variant="caption" color="textMuted">
-              left
-            </AppText>
-          )}
-        </View>
-        <View style={[styles.track, { backgroundColor: colors.surfaceRaised }]}>
-          <Animated.View style={[styles.fill, { backgroundColor: medal && s.rank === 1 ? medal : colors.accent }, fill]} />
-        </View>
+        )}
       </View>
       <View style={styles.change}>
         {row.change > 0 && (
@@ -183,11 +168,8 @@ const styles = StyleSheet.create({
   rank: { fontFamily: FONT.display, fontSize: 22, lineHeight: 24 },
   medal: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   medalText: { fontFamily: FONT.display, fontSize: 16, lineHeight: 18, color: '#1a1a1a', paddingTop: 2 },
-  main: { flex: 1, minWidth: 0, gap: 6 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE[2] },
+  nameRow: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: SPACE[2] },
   name: { flexShrink: 1, fontFamily: FONT.display, fontSize: 19, lineHeight: 21, letterSpacing: 0.6 },
-  track: { height: 4, borderRadius: RADIUS.pill, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: RADIUS.pill },
   change: { width: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
   bold: { fontWeight: '700' },
   tally: { minWidth: 46, alignItems: 'flex-end' },
