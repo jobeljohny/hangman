@@ -52,6 +52,7 @@ import { DuelStandingsComponent } from './duel-standings.component';
       gap: var(--space-4);
       width: 100%;
       max-width: 560px;
+      margin-inline: auto;
       padding-top: var(--space-5);
     }
     .eyebrow {

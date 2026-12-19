@@ -259,6 +259,7 @@
   gap: var(--space-4);
   width: 100%;
   max-width: 560px;
+  margin-inline: auto; // inside the auth gate, a block: centre it there
   padding-top: var(--space-2);
 
   h2 {
