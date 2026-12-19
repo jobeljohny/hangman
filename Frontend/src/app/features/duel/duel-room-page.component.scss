@@ -1,0 +1,436 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: block;
+}
+
+.duel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: 960px;
+  margin: 0 auto;
+
+  @include bp.down(md) {
+    padding-top: var(--space-3);
+  }
+}
+
+.label {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 40vh;
+}
+
+.reconnecting {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.leave {
+  align-self: center;
+}
+
+.next {
+  margin: var(--space-3) 0 0;
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+// ---- closed / invalid ------------------------------------------------------------
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 440px;
+  margin-top: var(--space-6);
+  padding: var(--space-6);
+  text-align: center;
+
+  &__icon {
+    width: 40px;
+    height: 40px;
+    color: var(--accent);
+  }
+  h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 2rem;
+    letter-spacing: 0.04em;
+  }
+  p {
+    margin: 0;
+    color: var(--text-muted);
+  }
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+}
+
+// ---- playing ---------------------------------------------------------------------
+.play {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+
+  @include bp.down(md) {
+    gap: var(--space-3);
+  }
+}
+
+.hud {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+
+  &__stat {
+    display: flex;
+    flex-direction: column;
+
+    strong {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 400;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+
+      small {
+        font-size: 1rem;
+        color: var(--text-muted);
+      }
+    }
+    &--end {
+      align-items: flex-end;
+    }
+  }
+
+  &__clock {
+    font-family: var(--font-display);
+    font-size: 2.2rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+
+    &.low {
+      color: var(--danger);
+      animation: pulse 1s ease-in-out infinite;
+    }
+  }
+}
+
+.done {
+  align-self: center;
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 600;
+  animation: pop var(--duration) var(--ease-out);
+
+  &--solved {
+    background: var(--success-soft);
+    color: var(--success);
+  }
+  span {
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+
+  @include bp.up(md) {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: var(--space-7);
+    padding: var(--space-4);
+  }
+}
+
+.puzzle {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.word {
+  width: 100%;
+  padding: var(--space-4) 0;
+
+  @include bp.down(md) {
+    padding: var(--space-2) 0;
+  }
+}
+
+.clue {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+
+  &__genre {
+    font-family: var(--font-body);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+}
+
+.gallows {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 220px;
+
+  @include bp.up(md) {
+    padding-left: var(--space-6);
+    border-left: 1px solid var(--border);
+  }
+
+  @include bp.down(md) {
+    order: -1;
+    max-width: none;
+    gap: var(--space-2);
+
+    app-hangman-figure {
+      width: 110px;
+    }
+    .misses__empty {
+      display: none;
+    }
+  }
+}
+
+.misses {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 1.6rem;
+
+  &__empty {
+    font-size: 0.8rem;
+    color: var(--text-faint);
+  }
+}
+
+.miss {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  font-size: 0.85rem;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 700;
+  text-transform: uppercase;
+  animation: pop 0.3s var(--ease-out);
+}
+
+.digits-badge {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 600;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+// ---- reveal ----------------------------------------------------------------------
+.reveal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 480px;
+  margin-top: var(--space-5);
+  padding: var(--space-6) var(--space-5);
+  text-align: center;
+  animation: rise 500ms var(--ease-out);
+
+  &__intro {
+    margin: var(--space-2) 0 0;
+    color: var(--text-muted);
+  }
+  &__title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 8vw, 2.8rem);
+    line-height: 1.1;
+    letter-spacing: 0.03em;
+    text-transform: capitalize;
+    color: var(--accent);
+    animation: punch 600ms var(--ease-out) 150ms both;
+
+    small {
+      font-size: 0.55em;
+      color: var(--text-muted);
+    }
+  }
+}
+
+.solvers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--success-soft);
+    animation: rise 400ms var(--ease-out) both;
+
+    &.me {
+      outline: 1px solid var(--success);
+    }
+    strong {
+      color: var(--success);
+    }
+  }
+}
+
+.nobody {
+  margin: var(--space-4) 0 0;
+  color: var(--text-muted);
+}
+
+// ---- standings / final -----------------------------------------------------------
+.standings,
+.final {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 560px;
+  margin-top: var(--space-4);
+
+  h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 2.2rem;
+    letter-spacing: 0.04em;
+    text-align: center;
+
+    small {
+      display: block;
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+      letter-spacing: 0;
+      color: var(--text-muted);
+    }
+  }
+}
+
+.final {
+  &__trophy {
+    width: 56px;
+    height: 56px;
+    color: var(--accent);
+    animation: punch 600ms var(--ease-out);
+  }
+  h2 {
+    font-size: clamp(2.4rem, 9vw, 3.2rem);
+  }
+  &__note {
+    margin: 0;
+    text-align: center;
+    color: var(--text-muted);
+  }
+  &__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes punch {
+  from {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .done,
+  .miss,
+  .reveal,
+  .reveal__title,
+  .solvers li,
+  .final__trophy,
+  .hud__clock.low {
+    animation: none;
+  }
+}

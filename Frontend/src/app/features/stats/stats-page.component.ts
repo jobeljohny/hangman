@@ -10,6 +10,8 @@ import {
   LucideSwords,
   LucideTrophy,
   LucideUser,
+  LucideUsers,
+  LucideMedal,
 } from '@lucide/angular';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -105,6 +107,8 @@ export class StatsPageComponent {
       { label: 'Rounds won', value: s.roundsWon, icon: LucideAward },
       { label: 'Rounds played', value: d.totalRounds, icon: LucideSwords },
       { label: 'Avg wins / game', value: d.avgRounds, icon: LucideRepeat },
+      { label: 'Duels played', value: s.duelsPlayed ?? 0, icon: LucideUsers },
+      { label: 'Duels won', value: s.duelsWon ?? 0, icon: LucideMedal },
     ];
   });
 }

@@ -26,6 +26,18 @@ export const routes: Routes = [
     loadComponent: () => import('./features/game/game-page.component').then((m) => m.GamePageComponent),
   },
   {
+    path: 'duel',
+    title: 'Duel – Play Hangman With Friends | Hangman Online',
+    data: { seo: { noindex: true } },
+    loadComponent: () => import('./features/duel/duel-entry-page.component').then((m) => m.DuelEntryPageComponent),
+  },
+  {
+    path: 'duel/:code',
+    title: 'Duel | Hangman Online',
+    data: { seo: { noindex: true } },
+    loadComponent: () => import('./features/duel/duel-room-page.component').then((m) => m.DuelRoomPageComponent),
+  },
+  {
     path: 'leaderboard',
     title: 'Leaderboard – Top Hangman Players | Hangman Online',
     data: {

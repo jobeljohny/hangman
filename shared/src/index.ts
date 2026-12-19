@@ -23,6 +23,7 @@ export * from './content/tiers';
 export * from './content/tips';
 export * from './content/instructions';
 export * from './content/site';
+export * from './content/duel-messages';
 
 export * from './validation/username';
 
