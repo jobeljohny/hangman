@@ -346,8 +346,10 @@ tbody tr.me {
   }
 
   .rank {
-    width: 2.5rem;
+    width: 3rem;
+    min-width: 3rem;
     padding-inline: 0;
+    white-space: nowrap;
   }
 
   // Let the name column take the leftover width and truncate inside it.
