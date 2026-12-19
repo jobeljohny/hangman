@@ -25,6 +25,9 @@ const pageHeader = ({ colors }: AppTheme, title: string) => ({
   headerShadowVisible: false,
 });
 
+/** A screen opened straight from a link (a duel invite) still has the tabs underneath to go back to. */
+export const unstable_settings = { anchor: '(tabs)' };
+
 // Restore the Firebase session as early as possible.
 useAuth.getState().init();
 
@@ -57,6 +60,10 @@ export default function RootLayout() {
               <Stack.Screen name="game" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
               <Stack.Screen name="titles" options={pageHeader(theme, 'Titles')} />
               <Stack.Screen name="instructions" options={pageHeader(theme, 'How to play')} />
+              <Stack.Screen name="duel/index" options={pageHeader(theme, 'Duel')} />
+              {/* Opened by the entry screen or an invite link (hangmanonline.in/duel/CODE). No header: the room
+                  screen handles leaving itself (it asks first mid-duel). */}
+              <Stack.Screen name="duel/[code]" options={{ animation: 'slide_from_bottom' }} />
             </Stack.Protected>
             <Stack.Protected guard={needsUsername} redirectTo="/">
               <Stack.Screen name="username" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />

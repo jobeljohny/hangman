@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Play } from 'lucide-react-native';
+import { Play, Swords } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -30,16 +30,31 @@ export default function PlayScreen() {
         <Gallows />
         <DemoBoard />
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Play"
-          onPress={() => router.push('/game')}
-          style={({ pressed }) => [styles.play, { backgroundColor: colors.accent }, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}>
-          <Play size={20} color={colors.onAccent} fill={colors.onAccent} />
-          <AppText color="onAccent" style={styles.playLabel}>
-            PLAY
-          </AppText>
-        </Pressable>
+        <View style={styles.actions}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Play"
+            onPress={() => router.push('/game')}
+            style={({ pressed }) => [styles.action, styles.play, { backgroundColor: colors.accent }, pressed && styles.pressed]}>
+            <Play size={20} color={colors.onAccent} fill={colors.onAccent} />
+            <AppText color="onAccent" style={styles.actionLabel}>
+              PLAY
+            </AppText>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Duel"
+            onPress={() => router.push('/duel')}
+            style={({ pressed }) => [
+              styles.action,
+              styles.duel,
+              { backgroundColor: colors.surface, borderColor: colors.borderStrong },
+              pressed && styles.pressed,
+            ]}>
+            <Swords size={20} color={colors.text} />
+            <AppText style={styles.actionLabel}>DUEL</AppText>
+          </Pressable>
+        </View>
 
         <PlayerCard />
         <HomeLinks />
@@ -55,10 +70,9 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: SPACE[2] },
   eyebrow: { fontWeight: '600', letterSpacing: 3.5 },
   title: { fontFamily: FONT.display, fontSize: 84, lineHeight: 80, letterSpacing: 5, textAlign: 'center' },
-  play: {
-    alignSelf: 'stretch',
+  actions: { alignSelf: 'stretch', flexDirection: 'row', gap: SPACE[3], marginVertical: SPACE[2] },
+  action: {
     minHeight: 52,
-    marginVertical: SPACE[2],
     borderRadius: RADIUS.pill,
     flexDirection: 'row',
     alignItems: 'center',
@@ -66,5 +80,8 @@ const styles = StyleSheet.create({
     gap: SPACE[2],
     overflow: 'hidden',
   },
-  playLabel: { fontFamily: FONT.display, fontSize: 26, lineHeight: 30, letterSpacing: 3.5, paddingTop: 2 },
+  play: { flex: 2 },
+  duel: { flex: 1, borderWidth: 1 },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
+  actionLabel: { fontFamily: FONT.display, fontSize: 26, lineHeight: 30, letterSpacing: 3.5, paddingTop: 2 },
 });

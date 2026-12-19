@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.hangmanonline.app",
+      "sha256_cert_fingerprints": [
+        "D8:8F:E4:69:E8:99:9C:E6:9B:7A:8A:D0:54:7E:8C:D4:6E:1F:52:1B:9C:EB:46:E2:EB:6A:EC:0C:F2:13:28:24"
+      ]
+    }
+  }
+]
