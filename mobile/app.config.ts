@@ -114,7 +114,21 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // navigation and closed the app from any screen (How to play, the game's leave prompt). Android 17
     // was fine. Revisit when React Native/Expo handle API 33; test back on an Android 13 device first.
     predictiveBackGestureEnabled: false,
-    ...(IS_PROD && { blockedPermissions: BLOCKED_PERMISSIONS }),
+    ...(IS_PROD && {
+      blockedPermissions: BLOCKED_PERMISSIONS,
+      // Android App Links: duel invites (https://hangmanonline.in/duel/CODE) open the app when installed,
+      // verified by Frontend/public/.well-known/assetlinks.json (lists the signing certificates). Expo Router
+      // maps the path to src/app/duel/[code].tsx. Prod only: the dev variant uses its own scheme
+      // (hangmanonline-dev://duel/CODE) and shouldn't claim the production domain.
+      intentFilters: [
+        {
+          action: 'VIEW',
+          autoVerify: true,
+          data: [{ scheme: 'https', host: 'hangmanonline.in', pathPrefix: '/duel/' }],
+          category: ['BROWSABLE', 'DEFAULT'],
+        },
+      ],
+    }),
   },
   ios: {
     bundleIdentifier: IS_PROD ? 'in.hangmanonline.app' : 'in.hangmanonline.app.dev',

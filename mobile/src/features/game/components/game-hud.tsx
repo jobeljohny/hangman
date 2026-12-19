@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   cancelAnimation,
@@ -15,15 +15,19 @@ import { FONT, RADIUS, SPACE, useAppTheme } from '@/theme';
 
 interface GameHudProps {
   round: number;
+  /** Duels: total rounds, shown as "round/rounds". */
+  rounds?: number;
   score: number;
   secondsLeft: number;
   totalSeconds: number;
+  /** Shown before the round counter (duels: the leave button). */
+  leading?: ReactNode;
 }
 
 const LOW_SECONDS = 10;
 
 /** Round, countdown and score, with a time bar that fades from green to red (as on the web). */
-export function GameHud({ round, score, secondsLeft, totalSeconds }: GameHudProps) {
+export function GameHud({ round, rounds, score, secondsLeft, totalSeconds, leading }: GameHudProps) {
   const { colors } = useAppTheme();
   const fraction = totalSeconds > 0 ? secondsLeft / totalSeconds : 0;
   const low = secondsLeft <= LOW_SECONDS;
@@ -51,7 +55,10 @@ export function GameHud({ round, score, secondsLeft, totalSeconds }: GameHudProp
   return (
     <View>
       <View style={styles.stats}>
-        <Stat label="Round" value={round} />
+        <View style={styles.start}>
+          {leading}
+          <Stat label="Round" value={rounds ? `${round}/${rounds}` : round} />
+        </View>
         <Animated.Text
           accessibilityRole="timer"
           accessibilityLabel={`${secondsLeft} seconds left`}
@@ -68,7 +75,7 @@ export function GameHud({ round, score, secondsLeft, totalSeconds }: GameHudProp
   );
 }
 
-function Stat({ label, value, end }: { label: string; value: number; end?: boolean }) {
+function Stat({ label, value, end }: { label: string; value: number | string; end?: boolean }) {
   return (
     <View style={end && styles.end} accessible accessibilityLabel={`${label} ${value}`}>
       <AppText variant="caption" color="textMuted" style={styles.label}>
@@ -83,6 +90,7 @@ function Stat({ label, value, end }: { label: string; value: number; end?: boole
 
 const styles = StyleSheet.create({
   stats: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: SPACE[2] },
+  start: { flexDirection: 'row', alignItems: 'center', gap: SPACE[3] },
   end: { alignItems: 'flex-end' },
   label: { fontWeight: '600', letterSpacing: 1.5, fontSize: 11 },
   value: { fontSize: 26, lineHeight: 28, fontVariant: ['tabular-nums'] },

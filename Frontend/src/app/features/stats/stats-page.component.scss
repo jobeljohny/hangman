@@ -276,8 +276,9 @@
   grid-template-columns: repeat(2, 1fr);
   gap: var(--space-3);
 
+  // 6 tiles (4 solo + 2 duel): two full rows on desktop.
   @include bp.up(md) {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: var(--space-4);
   }
 }

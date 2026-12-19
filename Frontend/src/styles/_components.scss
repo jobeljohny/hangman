@@ -85,6 +85,17 @@
     }
   }
 
+  // Accent-tinted secondary: reads as the same weight as a primary next to it.
+  &--tinted {
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    background: var(--accent-soft);
+    color: var(--accent);
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--accent) 22%, transparent);
+    }
+  }
+
   &--ghost {
     background: transparent;
     color: var(--text-muted);
@@ -206,4 +217,119 @@
     height: 44px;
     color: var(--text-faint);
   }
+}
+
+// Pill-shaped radio group (e.g. duel rounds: 3 | 5).
+.segmented {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+
+  button {
+    min-height: 40px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast),
+      color var(--duration-fast);
+
+    &.on {
+      background: var(--accent);
+      color: var(--on-accent);
+    }
+  }
+}
+
+// ---- player tags (duel, leaderboard-style) ---------------------------------------
+// Title earned in solo play: tracked caps with the tier icon in accent.
+.tier-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--text-muted);
+
+  svg {
+    flex: none;
+    width: 13px;
+    height: 13px;
+    color: var(--accent);
+  }
+}
+
+.you-tag {
+  display: inline-block;
+  flex: none;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-body);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+// Round icon-only button (e.g. leave duel). `--leave` turns red on hover.
+.btn-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  transition:
+    color var(--duration-fast),
+    border-color var(--duration-fast),
+    background-color var(--duration-fast);
+
+  svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  &:hover,
+  &:focus-visible {
+    color: var(--text);
+    background: var(--surface-raised);
+  }
+
+  &--leave:hover,
+  &--leave:focus-visible {
+    color: var(--danger);
+    border-color: color-mix(in srgb, var(--danger) 50%, transparent);
+    background: var(--danger-soft);
+  }
+}
+
+// Countdown to the next duel screen: a thin bar draining above a muted caption.
+.countdown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  width: min(220px, 100%);
+  margin-top: var(--space-3);
+  font-size: 0.8rem;
+  color: var(--text-muted);
 }

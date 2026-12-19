@@ -1,11 +1,11 @@
-import { Award, Crown, Flame, Gamepad2, Repeat, Swords, Trophy, type LucideIcon } from 'lucide-react-native';
+import { Award, Crown, Flame, Gamepad2, Medal, Repeat, Swords, Trophy, Users, type LucideIcon } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import { summarizeStats, type UserStat } from '@hangman/shared';
 
 import { AppText } from '@/components/app-text';
 import { RADIUS, SPACE, useAppTheme } from '@/theme';
 
-/** Highscore + global rank, round record, best streak and four counters: the web stats page, phone layout. */
+/** Highscore + global rank, round record, best streak and six counters: the web stats page, phone layout. */
 export function StatsCards({ data }: { data: UserStat }) {
   const { colors } = useAppTheme();
   const s = data.statistics;
@@ -64,6 +64,8 @@ export function StatsCards({ data }: { data: UserStat }) {
         <Tile icon={Award} value={s.roundsWon} label="Rounds won" />
         <Tile icon={Swords} value={d.roundsPlayed} label="Rounds played" />
         <Tile icon={Repeat} value={d.avgWinsPerGame} label="Avg wins / game" />
+        <Tile icon={Users} value={s.duelsPlayed ?? 0} label="Duels played" />
+        <Tile icon={Medal} value={s.duelsWon ?? 0} label="Duels won" />
       </View>
     </View>
   );

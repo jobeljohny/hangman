@@ -37,11 +37,15 @@ describe('admin', () => {
 
   it('resets statistics', async () => {
     const admin = await makeAdmin('u-admin1', 'boss_one');
-    await env.DB.prepare('UPDATE statistics SET highscore = 99, games_played = 3, best_streak = 2').run();
+    await env.DB.prepare(
+      'UPDATE statistics SET highscore = 99, games_played = 3, best_streak = 2, duels_played = 4, duels_won = 1',
+    ).run();
     const res = await call('POST', '/api/admin/reset-stats', { token: admin });
     expect(res.status).toBe(200);
-    const row = await env.DB.prepare('SELECT MAX(highscore) AS h, MAX(games_played) AS g, MAX(best_streak) AS b FROM statistics').first<any>();
-    expect(row).toEqual({ h: 0, g: 0, b: 0 });
+    const row = await env.DB.prepare(
+      'SELECT MAX(highscore) AS h, MAX(games_played) AS g, MAX(best_streak) AS b, MAX(duels_played) AS dp, MAX(duels_won) AS dw FROM statistics',
+    ).first<any>();
+    expect(row).toEqual({ h: 0, g: 0, b: 0, dp: 0, dw: 0 });
   });
 
   it('backfills counter achievements for existing players, idempotently', async () => {

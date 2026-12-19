@@ -4,6 +4,8 @@ import { baseUrl } from '../config/api.config';
 import { SKIP_AUTH } from '../interceptors/http-context';
 import {
   API_ROUTES,
+  CreateDuelBody,
+  CreatedDuel,
   CreateProfileBody,
   GameRef,
   GameTicket,
@@ -43,6 +45,12 @@ export class ApiService {
   /** Signed-in only: a short-lived credential for the game WebSocket. */
   getGameTicket() {
     return this.http.post<GameTicket>(baseUrl + API_ROUTES.gamesTicket, {});
+  }
+
+  // ---- duels (signed-in) ----------------------------------------------------
+  /** Creates a room with the caller as host. Then connect to it over the duel WebSocket. */
+  createDuel(body: CreateDuelBody) {
+    return this.http.post<CreatedDuel>(baseUrl + API_ROUTES.duels, body);
   }
 
   // ---- stats ---------------------------------------------------------------

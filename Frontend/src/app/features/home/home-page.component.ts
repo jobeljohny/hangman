@@ -6,6 +6,7 @@ import {
   LucideIcon,
   LucideMessageSquareText,
   LucidePlay,
+  LucideSwords,
 } from '@lucide/angular';
 import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -33,7 +34,7 @@ const HOLD_TICKS = 4;
   templateUrl: './home-page.component.html',
   styleUrl: './home-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TipCardComponent, LucidePlay, LucideDynamicIcon],
+  imports: [RouterLink, TipCardComponent, LucidePlay, LucideSwords, LucideDynamicIcon],
 })
 export class HomePageComponent {
   protected readonly links: readonly HomeLink[] = [

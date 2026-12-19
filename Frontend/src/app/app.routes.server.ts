@@ -14,6 +14,8 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'delete-account', renderMode: RenderMode.Prerender },
   { path: 'game', renderMode: RenderMode.Client },
   { path: 'stats', renderMode: RenderMode.Client },
+  { path: 'duel', renderMode: RenderMode.Client },
+  { path: 'duel/:code', renderMode: RenderMode.Client },
   { path: 'admin', renderMode: RenderMode.Client },
   { path: '**', renderMode: RenderMode.Client },
 ];

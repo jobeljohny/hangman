@@ -1,4 +1,5 @@
 import { ToastAndroid } from 'react-native';
+import { duelErrorMessage } from '@hangman/shared';
 
 /** Firebase error codes worth explaining; anything else shows a generic message. Mirrors the web app. */
 const FIREBASE_ERRORS: Record<string, string> = {
@@ -18,6 +19,10 @@ export const notify = {
   profileSaved: (username: string) => show(`Welcome, ${username}!`),
   usernameTaken: () => show('That username was just taken. Please choose another one.'),
   serverError: () => show('Could not reach the game server. Please try again.'),
+  duelCreateFailed: () => show('Could not create a room. Please try again.'),
+  invalidRoomCode: () => show('Room codes are 6 letters and digits, like K7QX2M'),
+  /** A duel command or join the room refused (e.g. starting alone). */
+  duelError: (code: string) => show(duelErrorMessage(code)),
   authError: (err: unknown) => {
     const code = (err as { code?: string } | null)?.code ?? '';
     show(FIREBASE_ERRORS[code] ?? 'Something went wrong');

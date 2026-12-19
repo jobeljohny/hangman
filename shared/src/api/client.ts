@@ -1,3 +1,4 @@
+import type { CreateDuelBody, CreatedDuel } from './duel';
 import type { ApiErrorCode } from './errors';
 import type { GameTicket } from './realtime';
 import { API_ROUTES } from './routes';
@@ -107,6 +108,10 @@ export function createApiClient(options: ApiClientOptions) {
     /** Signed-in only: a short-lived credential for the game WebSocket (see `gameSocketUrl`). */
     getGameTicket: () => request<GameTicket>('POST', API_ROUTES.gamesTicket, {}),
 
+    // ---- duels (signed-in) ----
+    /** Creates a room with the caller as host. Then connect with `duelSocketUrl` (same ticket as the game). */
+    createDuel: (body: CreateDuelBody) => request<CreatedDuel>('POST', API_ROUTES.duels, body),
+
     // ---- stats ----
     getLeaderboard: () => request<LeaderboardEntry[]>('GET', API_ROUTES.leaderboard),
     getMyStats: () => request<UserStat>('GET', API_ROUTES.myStats),
@@ -136,4 +141,10 @@ export type ApiClient = ReturnType<typeof createApiClient>;
 export function gameSocketUrl(baseUrl: string, ticket: string): string {
   const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
   return `${base.replace(/^http/, 'ws')}${API_ROUTES.gamesWs}?ticket=${encodeURIComponent(ticket)}`;
+}
+
+/** WebSocket URL of a duel room (`GET /api/duels/CODE/ws?ticket=…`). */
+export function duelSocketUrl(baseUrl: string, code: string, ticket: string): string {
+  const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  return `${base.replace(/^http/, 'ws')}${API_ROUTES.duels}/${encodeURIComponent(code)}/ws?ticket=${encodeURIComponent(ticket)}`;
 }

@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { duelErrorMessage } from '@hangman/shared';
 import { ToastService } from './toast.service';
 
 const FIREBASE_ERRORS: Record<string, string> = {
@@ -56,6 +57,24 @@ export class NotificationService {
 
   signInToViewStats() {
     this.toast.info('Sign in to view your stats');
+  }
+
+  // ---- duels ----------------------------------------------------------------
+  duelLinkCopied() {
+    this.toast.success('Invite link copied');
+  }
+
+  duelCreateFailed() {
+    this.toast.error('Could not create a room. Please try again.');
+  }
+
+  invalidRoomCode() {
+    this.toast.warning('Room codes are 6 letters and digits, like K7QX2M');
+  }
+
+  /** A command the room refused (e.g. starting alone). */
+  duelError(code: string) {
+    this.toast.warning(duelErrorMessage(code));
   }
 
   gameError() {

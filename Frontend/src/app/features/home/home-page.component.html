@@ -24,7 +24,10 @@
     <h1>Hang<span>man</span></h1>
     <p class="lead">One film per round. Sixty seconds. Six lives.</p>
 
-    <a class="btn btn--primary play" routerLink="/game"><svg lucidePlay></svg> Play</a>
+    <div class="actions">
+      <a class="btn btn--primary play" routerLink="/game"><svg lucidePlay></svg> Play</a>
+      <a class="btn btn--tinted duel" routerLink="/duel"><svg lucideSwords></svg> Duel</a>
+    </div>
 
     <nav class="links" aria-label="More">
       @for (link of links; track link.label) {

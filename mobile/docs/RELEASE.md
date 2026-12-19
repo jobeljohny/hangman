@@ -55,6 +55,10 @@ builds are signed with the debug key: fine for testing on a device (`npm run and
 
    The app only uses the web client id, so `google-services.json` doesn't need re-downloading afterwards.
 
+   Add the same two **SHA-256** fingerprints to `Frontend/public/.well-known/assetlinks.json` (served by the site).
+   Android checks it to open duel invite links (`https://hangmanonline.in/duel/CODE`) straight in the app; until
+   a build's certificate is listed there, those links open in the browser instead.
+
 5. **Let the script upload** (optional, saves the manual upload each time):
    1. Google Cloud console, any project you own → APIs & Services → enable **Google Play Android Developer API**.
    2. IAM & Admin → Service accounts → create one (no roles needed) → Keys → Add key → JSON. Save it as

@@ -1,0 +1,168 @@
+<div class="page duel">
+  @if (!roomCode()) {
+    <div class="state">
+      <svg lucideSwords class="state__icon"></svg>
+      <h2>That's not a room code</h2>
+      <p>Room codes are 6 letters and digits, like K7QX2M.</p>
+      <a class="btn btn--primary" routerLink="/duel">Create or join a room</a>
+    </div>
+  } @else {
+    <app-duel-auth-gate heading="Sign in to join this duel">
+      @if (endMessage(); as message) {
+        <div class="state">
+          <svg lucideSwords class="state__icon"></svg>
+          <h2>Room closed</h2>
+          <p>{{ message }}</p>
+          <div class="state__actions">
+            @if (duel.end()?.reason === 'failed') {
+              <button type="button" class="btn btn--primary" (click)="retry()"><svg lucideRotateCcw></svg> Try again</button>
+            }
+            <a class="btn btn--secondary" routerLink="/duel">New duel</a>
+            <a class="btn btn--ghost" routerLink="/"><svg lucideHouse></svg> Home</a>
+          </div>
+        </div>
+      } @else if (room(); as room) {
+        @if (duel.connection() === 'reconnecting') {
+          <p class="reconnecting" role="status">Reconnecting…</p>
+        }
+
+        <!-- Between rounds: leave on the left, the rounds as pips on the right. (In a round the HUD has both.) -->
+        @if (room.phase === 'splash' || room.phase === 'reveal' || room.phase === 'standings') {
+          <div class="topbar">
+            <button type="button" class="btn-icon btn-icon--leave" aria-label="Leave duel" title="Leave duel" (click)="leave()">
+              <svg lucideDoorOpen></svg>
+            </button>
+            <ol class="pips" [attr.aria-label]="'Round ' + room.round + ' of ' + room.rounds">
+              @for (n of roundNumbers(); track n) {
+                <li [class.done]="n <= room.round && room.phase !== 'splash'"></li>
+              }
+            </ol>
+          </div>
+        }
+
+        @switch (room.phase) {
+          @case ('lobby') {
+            <app-duel-lobby
+              [room]="room"
+              [meUid]="meUid()"
+              [isHost]="duel.isHost()"
+              [canShare]="canShare"
+              (configure)="duel.configure($event)"
+              (start)="duel.start()"
+              (leave)="leave()"
+              (copyLink)="copyLink()"
+              (share)="share()"
+            />
+          }
+
+          @case ('splash') {
+            <app-duel-splash [players]="room.players" [rounds]="room.rounds" [secondsLeft]="duel.secondsLeft()" [meUid]="meUid()" />
+          }
+
+          @case ('playing') {
+            <section class="play">
+              <app-duel-hud
+                [round]="room.round"
+                [rounds]="room.rounds"
+                [score]="duel.me()?.score ?? 0"
+                [secondsLeft]="duel.secondsLeft()"
+                (leave)="leave()"
+              />
+
+              <app-opponent-strip [players]="opponents()" />
+
+              @if (board(); as b) {
+                <div class="stage">
+                  @if (b.hasDigit) {
+                    <span class="digits-badge" title="This title contains digits"><svg lucideBinary></svg> Digits</span>
+                  }
+                  <div class="puzzle">
+                    <app-word-display class="word" [template]="b.template" [flash]="flash()" />
+                    @for (round of [room.round]; track round) {
+                      <app-movie-clue [year]="b.year" [genres]="b.genres" />
+                    }
+                  </div>
+                  <div class="gallows">
+                    <app-hangman-figure [wrong]="b.maxLives - b.lives" [max]="b.maxLives" />
+                    <div class="misses" aria-label="Wrong guesses">
+                      @for (key of b.wrongKeys; track key) {
+                        <span class="miss">{{ key }}</span>
+                      } @empty {
+                        <span class="misses__empty">No misses yet</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Once this player is done (or the clock ran out) the status replaces the guess feedback. -->
+                @if (b.status === 'solved') {
+                  <p class="done done--solved" role="status">
+                    <svg lucideCircleCheck></svg> Solved! <strong>+{{ b.points }}</strong><span>· waiting for the others…</span>
+                  </p>
+                } @else if (b.status === 'failed') {
+                  <p class="done done--failed" role="status"><svg lucideCircleX></svg> Out of lives<span>· waiting for the others…</span></p>
+                } @else if (timeUp()) {
+                  <p class="done done--time" role="status"><svg lucideAlarmClockOff></svg> Time's up!<span>· revealing the movie…</span></p>
+                } @else {
+                  <app-guess-feedback [feedback]="feedback()" />
+                }
+
+                <app-keypad
+                  [showDigits]="b.hasDigit"
+                  [correctKeys]="correctKeys()"
+                  [wrongKeys]="b.wrongKeys"
+                  [pendingKeys]="duel.pendingKeys()"
+                  [disabled]="!playing()"
+                  (keyPress)="press($event)"
+                />
+              }
+            </section>
+          }
+
+          @case ('reveal') {
+            @if (room.reveal; as reveal) {
+              <app-duel-reveal [reveal]="reveal" [rounds]="room.rounds" [players]="room.players" [meUid]="meUid()" [secondsLeft]="duel.secondsLeft()" [deadline]="duel.deadline()" />
+            }
+          }
+
+          @case ('standings') {
+            @if (room.reveal; as reveal) {
+              <section class="standings">
+                <header class="board-head">
+                  <p class="eyebrow">After round {{ reveal.round }} of {{ room.rounds }}</p>
+                  <h2>Standings</h2>
+                </header>
+                <app-duel-standings
+                  [standings]="reveal.standings"
+                  [players]="duel.playersById()"
+                  [meUid]="meUid()"
+                  [points]="reveal.points"
+                  [animate]="true"
+                />
+                <div class="countdown">
+                  <app-phase-bar [deadline]="duel.deadline()" [total]="standingsMs" />
+                  Round {{ room.round + 1 }} in {{ duel.secondsLeft() }}
+                </div>
+              </section>
+            }
+          }
+
+          @case ('final') {
+            @if (room.result; as result) {
+              <app-duel-final
+                [result]="result"
+                [players]="duel.playersById()"
+                [meUid]="meUid()"
+                [isHost]="duel.isHost()"
+                (rematch)="duel.rematch()"
+                (leave)="leave()"
+              />
+            }
+          }
+        }
+      } @else {
+        <div class="loading"><app-spinner label="Joining the room" /></div>
+      }
+    </app-duel-auth-gate>
+  }
+</div>

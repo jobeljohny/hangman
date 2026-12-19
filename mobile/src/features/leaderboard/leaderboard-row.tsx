@@ -27,7 +27,7 @@ export function ListHeader() {
   const { colors } = useAppTheme();
   return (
     <View style={[styles.row, styles.head, { borderBottomColor: colors.border }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <AppText color="textMuted" style={[styles.th, styles.rank]}>
+      <AppText color="textMuted" numberOfLines={1} style={[styles.th, styles.rank]}>
         RANK
       </AppText>
       <AppText color="textMuted" style={[styles.th, styles.player]}>
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
   body: { paddingVertical: SPACE[3], borderTopWidth: StyleSheet.hairlineWidth, minHeight: 64 },
   noTopBorder: { borderTopWidth: 0 },
   th: { fontSize: 11, fontWeight: '600', letterSpacing: 1 },
-  rank: { width: 40, textAlign: 'center' },
+  rank: { width: 46, textAlign: 'center' },
   rankNum: { fontFamily: FONT.display, fontSize: 18, lineHeight: 22, fontVariant: ['tabular-nums'] },
   player: { flex: 1, minWidth: 0, gap: 2, paddingHorizontal: SPACE[2] },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE[2] },

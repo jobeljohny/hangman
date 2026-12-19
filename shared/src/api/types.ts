@@ -83,6 +83,10 @@ export interface UserStatistic extends LeaderboardEntry {
   firstName: string | null;
   lastName: string | null;
   currentStreak: number;
+  /** Duels started (independent of every other stat). Absent from older Workers. */
+  duelsPlayed?: number;
+  /** Duels finished in sole first place. Absent from older Workers. */
+  duelsWon?: number;
 }
 
 /** GET /api/me/stats. */

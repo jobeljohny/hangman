@@ -1,4 +1,12 @@
-import { usernameProblem, type ApiErrorCode, type GameView } from '@hangman/shared';
+import {
+  isDuelRounds,
+  isRoomCode,
+  randomRoomCode,
+  usernameProblem,
+  type ApiErrorCode,
+  type DuelRounds,
+  type GameView,
+} from '@hangman/shared';
 import { Hono, type Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { evaluateAchievements, persistAwardStmts, type StatsRow } from './achievements';
@@ -177,6 +185,7 @@ app.get('/api/me/stats', requireAuth, async (c) => {
             s.highscore, s.games_played AS gamesPlayed,
             s.rounds_won AS roundsWon, s.current_streak AS currentStreak, s.best_streak AS bestStreak,
             s.achievement_count AS achievements,
+            s.duels_played AS duelsPlayed, s.duels_won AS duelsWon,
             (SELECT COUNT(*) FROM statistics o WHERE o.highscore > s.highscore) + 1 AS rank
        FROM statistics s JOIN users u ON u.uid = s.uid
       WHERE s.uid = ?`,
@@ -336,6 +345,45 @@ app.get('/api/games/ws', async (c) => {
 });
 
 // ---------------------------------------------------------------------------
+// Duels: one DuelRoom Durable Object per room code (docs/duel/PLAN.md)
+// ---------------------------------------------------------------------------
+const duelStub = (env: Ctx['env'], code: string) => env.DUEL.get(env.DUEL.idFromName(code));
+const CREATE_ATTEMPTS = 5;
+
+/** A uniform index in [0, n) (n = 32 divides 256, so a byte modulo n has no bias). */
+const randomIndex = (n: number) => crypto.getRandomValues(new Uint8Array(1))[0]! % n;
+
+app.post('/api/duels', requireAuth, async (c) => {
+  const body = await readJson(c);
+  if (!isDuelRounds(body.rounds)) return fail(c, 400, 'INVALID_ROUNDS');
+  const uid = c.get('authUser')!.uid;
+  for (let i = 0; i < CREATE_ATTEMPTS; i++) {
+    const code = randomRoomCode(randomIndex);
+    const outcome = await c.get('timing').time('do', () => duelStub(c.env, code).create(code, uid, body.rounds as DuelRounds));
+    if (outcome === 'created') return c.json({ code }, 201);
+    if (outcome === 'no-profile') return fail(c, 404, 'PROFILE_REQUIRED');
+  }
+  return fail(c, 503, 'INTERNAL_ERROR'); // ~1 in a billion per attempt: practically unreachable
+});
+
+/** Join errors (unknown room, full, locked) come as an `error` frame after the upgrade, not as HTTP. */
+app.get('/api/duels/:code/ws', async (c) => {
+  if (c.req.header('Upgrade')?.toLowerCase() !== 'websocket') return fail(c, 426, 'INVALID_MESSAGE');
+  if (!originAllowed(c)) return fail(c, 403, 'FORBIDDEN');
+  const code = c.req.param('code');
+  if (!isRoomCode(code)) return fail(c, 404, 'ROOM_NOT_FOUND');
+  let uid: string;
+  try {
+    uid = await verifyTicket(c.req.query('ticket') ?? '', c.env.GAME_SECRET);
+  } catch {
+    return fail(c, 401, 'INVALID_TICKET');
+  }
+  const headers = new Headers(c.req.raw.headers);
+  headers.set('x-hangman-uid', uid); // set by us only: the DO is reachable solely through this binding
+  return duelStub(c.env, code).fetch(new Request(c.req.url, { headers }));
+});
+
+// ---------------------------------------------------------------------------
 // Admin
 // ---------------------------------------------------------------------------
 app.get('/api/admin/overview', requireAuth, requireAdmin, async (c) => {
@@ -356,7 +404,8 @@ app.post('/api/admin/reset-stats', requireAuth, requireAdmin, async (c) => {
   const [res] = await c.env.DB.batch([
     c.env.DB.prepare(
       `UPDATE statistics SET highscore = 0, games_played = 0, rounds_won = 0,
-         current_streak = 0, best_streak = 0, achievements = '0', achievement_count = 0, updated_at = ?`,
+         current_streak = 0, best_streak = 0, achievements = '0', achievement_count = 0,
+         duels_played = 0, duels_won = 0, updated_at = ?`,
     ).bind(Date.now()),
     c.env.DB.prepare('DELETE FROM user_achievements'),
   ]);
@@ -417,3 +466,4 @@ app.delete('/api/admin/users/:username', requireAuth, requireAdmin, async (c) =>
 
 export default app;
 export { PlayerGame } from './player-game';
+export { DuelRoom } from './duel-room';

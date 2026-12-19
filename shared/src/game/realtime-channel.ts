@@ -1,3 +1,4 @@
+import { DUEL_CLOSE } from '../api/duel';
 import {
   REALTIME_PROTOCOL_VERSION,
   WS_CLOSE,
@@ -9,9 +10,10 @@ import {
 } from '../api/realtime';
 
 /**
- * The game WebSocket for signed-in play (docs/realtime/PLAN.md §7): opening it with a ticket, the
- * `hello` handshake, keep-alive pings, automatic reconnects with backoff, and the server's close
- * codes. It knows nothing about the game: `GameSession` decides what a frame means.
+ * A WebSocket to one of the Worker's Durable Objects (docs/realtime/PLAN.md §7): opening it with a
+ * ticket, the `hello` handshake, keep-alive pings, automatic reconnects with backoff, and the server's
+ * close codes. It knows nothing about the game: the session using it decides what a frame means.
+ * Used for the solo game (default protocol) and for duel rooms (`DuelSession`, with its own protocol).
  */
 
 /**
@@ -40,6 +42,9 @@ export interface RealtimeDeps {
   createSocket: (url: string) => WebSocketLike;
 }
 
+/** The parts of `RealtimeDeps` the channel itself needs. */
+export type ChannelDeps = Pick<RealtimeDeps, 'getTicket' | 'url' | 'createSocket'>;
+
 /** Why the channel stopped for good. */
 export type ChannelEnd =
   /** Another connection or device took over the player's run (close 4001). */
@@ -49,15 +54,26 @@ export type ChannelEnd =
   /** The server doesn't speak this protocol version (close 4400): use HTTP. */
   | 'unsupported'
   /** Could not (re)connect: use HTTP. */
-  | 'failed';
+  | 'failed'
+  /** Duels: the player left the room (close 4010). */
+  | 'left'
+  /** Duels: the room doesn't exist (any more) or can't be joined (close 4404). */
+  | 'room-closed';
 
-export interface ChannelHandlers {
+/** What differs between the sockets: the first frame and the meaning of close codes. */
+export interface ChannelProtocol<Out> {
+  hello: Out;
+  /** A close code that means "stop", or null to reconnect. */
+  endFor(code: number): ChannelEnd | null;
+}
+
+export interface ChannelHandlers<In = ServerMessage> {
   /** A frame after the handshake (replies and server pushes). */
-  message(msg: ServerMessage): void;
+  message(msg: In): void;
   /** The connection dropped; frames sent now are lost until `resync`. */
   reconnecting(): void;
   /** Reconnected: the `hello` reply (`view` snapshot or `idle`). Re-send whatever is unanswered. */
-  resync(hello: ServerMessage): void;
+  resync(hello: In): void;
   /** Gave up, or the server said stop. Not called after `close()`. */
   ended(reason: ChannelEnd): void;
 }
@@ -87,7 +103,25 @@ const globalTimers = (): ChannelTimers => {
 
 type Phase = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'suspended' | 'closed';
 
-export class RealtimeChannel {
+/** The solo game socket (`/api/games/ws`). */
+export const GAME_CHANNEL_PROTOCOL: ChannelProtocol<ClientMessage> = {
+  hello: { t: 'hello', v: REALTIME_PROTOCOL_VERSION },
+  endFor: (code) => endFor(code),
+};
+
+/** A duel room socket (`/api/duels/CODE/ws`). */
+export function duelChannelProtocol<Out>(hello: Out): ChannelProtocol<Out> {
+  return {
+    hello,
+    endFor: (code) => {
+      if (code === DUEL_CLOSE.LEFT) return 'left';
+      if (code === DUEL_CLOSE.ROOM_CLOSED) return 'room-closed';
+      return endFor(code);
+    },
+  };
+}
+
+export class RealtimeChannel<In extends { t: string } = ServerMessage, Out = ClientMessage> {
   private phase: Phase = 'idle';
   private socket: WebSocketLike | null = null;
   private ping: unknown = null;
@@ -95,12 +129,16 @@ export class RealtimeChannel {
   private attemptId = 0;
   private readonly timers: ChannelTimers;
 
+  private readonly protocol: ChannelProtocol<Out>;
+
   constructor(
-    private readonly deps: RealtimeDeps,
-    private readonly handlers: ChannelHandlers,
+    private readonly deps: ChannelDeps,
+    private readonly handlers: ChannelHandlers<In>,
     timers?: ChannelTimers,
+    protocol?: ChannelProtocol<Out>,
   ) {
     this.timers = timers ?? globalTimers();
+    this.protocol = protocol ?? (GAME_CHANNEL_PROTOCOL as unknown as ChannelProtocol<Out>);
   }
 
   get isOpen(): boolean {
@@ -108,7 +146,7 @@ export class RealtimeChannel {
   }
 
   /** First connection. Resolves with the `hello` reply; rejects if it can't connect (use HTTP then). */
-  async open(): Promise<ServerMessage> {
+  async open(): Promise<In> {
     if (this.phase === 'closed') throw new Error('channel closed');
     this.phase = 'connecting';
     try {
@@ -123,7 +161,7 @@ export class RealtimeChannel {
   }
 
   /** Sends a frame. Returns false when not connected (the caller re-sends on `resync`). */
-  send(msg: ClientMessage): boolean {
+  send(msg: Out): boolean {
     if (this.phase !== 'open' || !this.socket || this.socket.readyState !== OPEN) return false;
     try {
       this.socket.send(JSON.stringify(msg));
@@ -176,13 +214,13 @@ export class RealtimeChannel {
   }
 
   /** Ticket → socket → open → hello → first reply. */
-  private attempt(): Promise<ServerMessage> {
+  private attempt(): Promise<In> {
     this.teardown();
     const id = ++this.attemptId;
-    return new Promise<ServerMessage>((resolve, reject) => {
+    return new Promise<In>((resolve, reject) => {
       let settled = false;
       const timer = this.timers.setTimeout(() => finish(new Error('connect timeout')), CONNECT_TIMEOUT_MS);
-      const finish = (err: Error | null, hello?: ServerMessage) => {
+      const finish = (err: Error | null, hello?: In) => {
         if (settled) return;
         settled = true;
         this.timers.clearTimeout(timer);
@@ -201,14 +239,14 @@ export class RealtimeChannel {
           ws.onopen = () => {
             if (this.attemptId !== id) return;
             try {
-              ws.send(JSON.stringify({ t: 'hello', v: REALTIME_PROTOCOL_VERSION } satisfies ClientMessage));
+              ws.send(JSON.stringify(this.protocol.hello));
             } catch (err) {
               finish(err instanceof Error ? err : new Error('send failed'));
             }
           };
           ws.onmessage = (ev: { data: unknown }) => {
             if (this.attemptId !== id) return;
-            const msg = parse(ev.data);
+            const msg = parse<In>(ev.data);
             if (!msg) return; // pong or garbage
             if (!settled) {
               this.startPing();
@@ -217,7 +255,7 @@ export class RealtimeChannel {
           };
           ws.onclose = (ev: { code: number }) => {
             if (this.attemptId !== id) return;
-            const end = endFor(ev.code);
+            const end = this.protocol.endFor(ev.code);
             if (!settled) return finish(end ? new ChannelEndError(end) : new Error(`closed ${ev.code}`));
             this.onDrop(end);
           };
@@ -299,10 +337,10 @@ function endFor(code: number): ChannelEnd | null {
   }
 }
 
-function parse(data: unknown): ServerMessage | null {
+function parse<In extends { t: string }>(data: unknown): In | null {
   if (typeof data !== 'string' || !data.startsWith('{')) return null;
   try {
-    const msg = JSON.parse(data) as ServerMessage;
+    const msg = JSON.parse(data) as In;
     return msg && typeof msg === 'object' && typeof msg.t === 'string' ? msg : null;
   } catch {
     return null;
