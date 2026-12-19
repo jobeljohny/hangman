@@ -7,3 +7,5 @@
 /game    /index.csr  200
 /stats   /index.csr  200
 /admin   /index.csr  200
+/duel    /index.csr  200
+/duel/*  /index.csr  200
