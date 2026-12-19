@@ -7,7 +7,7 @@
   <div class="stage">
     @if (game.hasDigit()) {
       <span class="digits-badge" title="This title contains digits">
-        <svg lucideBinary></svg>
+        <svg [lucideIcon]="icons.Binary"></svg>
         Digits
       </span>
     }
@@ -47,7 +47,7 @@
 
   @if (canToggleKeypad()) {
     <button type="button" class="btn btn--ghost btn--sm toggle" (click)="toggleKeypad()" [attr.aria-pressed]="keypadVisible()">
-      <svg lucideKeyboard></svg>
+      <svg [lucideIcon]="icons.Keyboard"></svg>
       {{ keypadVisible() ? 'Hide' : 'Show' }} on-screen keyboard
     </button>
   }

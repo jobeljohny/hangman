@@ -4,19 +4,19 @@
   } @else if (stats.error()) {
     <app-state-message [icon]="icons.error" message="We couldn't load your stats.">
       <button type="button" class="btn btn--secondary btn--sm" (click)="stats.reload()">
-        <svg lucideRefreshCw></svg> Try again
+        <svg [lucideIcon]="icons.RefreshCw"></svg> Try again
       </button>
     </app-state-message>
   } @else if (stats.value(); as data) {
     @if (derived(); as d) {
       <header class="profile">
-        <div class="avatar"><svg lucideUser></svg></div>
+        <div class="avatar"><svg [lucideIcon]="icons.User"></svg></div>
         <div class="who">
           <h1>{{ data.statistics.username }}</h1>
           <div class="tier-row">
             <span class="tier">{{ d.tier }}</span>
             <button type="button" class="tier-info" aria-label="View all titles and requirements" (click)="openTiers()">
-              <svg lucideInfo></svg>
+              <svg [lucideIcon]="icons.Info"></svg>
             </button>
           </div>
           @if (data.statistics.firstName || data.statistics.lastName) {
@@ -41,12 +41,12 @@
 
       <div class="hero-row">
         <section class="hero hero--score">
-          <svg lucideTrophy></svg>
+          <svg [lucideIcon]="icons.Trophy"></svg>
           <span class="big">{{ data.statistics.highscore }}</span>
           <span class="cap">Highscore</span>
         </section>
         <section class="hero hero--rank">
-          <svg lucideCrown></svg>
+          <svg [lucideIcon]="icons.Crown"></svg>
           <span class="big"><small>#</small>{{ data.rank }}</span>
           <span class="cap">Global rank</span>
         </section>
@@ -68,7 +68,7 @@
         <section class="panel panel--streak" [class.hot]="data.statistics.bestStreak > 0">
           <h2>Best streak</h2>
           <div class="flame-row">
-            <svg lucideFlame class="flame"></svg>
+            <svg [lucideIcon]="icons.Flame" class="flame"></svg>
             <span class="big">{{ data.statistics.bestStreak }}</span>
             <span class="of">{{ data.statistics.bestStreak === 1 ? 'round' : 'rounds' }} in a row</span>
           </div>

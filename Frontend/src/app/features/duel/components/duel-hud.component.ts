@@ -1,6 +1,10 @@
-import { LucideDoorOpen } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { DoorOpen } from 'lucide';
+import { iconSet } from '../../../core/lucide';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { ROUND_SECONDS } from '@hangman/shared';
+
+const ICONS = iconSet({ DoorOpen });
 
 const LOW_SECONDS = 10;
 
@@ -11,12 +15,12 @@ const LOW_SECONDS = 10;
 @Component({
   selector: 'app-duel-hud',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LucideDoorOpen],
+  imports: [LucideDynamicIcon],
   template: `
     <div class="stats">
       <div class="start">
         <button type="button" class="btn-icon btn-icon--leave" aria-label="Leave duel" title="Leave duel" (click)="leave.emit()">
-          <svg lucideDoorOpen></svg>
+          <svg [lucideIcon]="icons.DoorOpen"></svg>
         </button>
         <div class="stat">
           <span class="label">Round</span>
@@ -49,6 +53,7 @@ const LOW_SECONDS = 10;
   `,
 })
 export class DuelHudComponent {
+  protected readonly icons = ICONS;
   readonly round = input.required<number>();
   readonly rounds = input.required<number>();
   readonly score = input(0);

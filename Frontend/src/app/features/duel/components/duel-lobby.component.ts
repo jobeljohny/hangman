@@ -1,14 +1,18 @@
-import { LucideCopy, LucideCrown, LucideDoorOpen, LucideDynamicIcon, LucidePlay, LucideShare2, LucideWifiOff } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { Copy, Crown, DoorOpen, Play, Share2, WifiOff } from 'lucide';
+import { iconSet } from '../../../core/lucide';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { DUEL_ROUND_OPTIONS, DuelRoom, DuelRounds, MAX_DUEL_PLAYERS, MIN_DUEL_PLAYERS } from '@hangman/shared';
 import { tierFor } from '../../stats/tiers';
 import { DuelAvatarComponent } from './duel-avatar.component';
 
+const ICONS = iconSet({ Copy, Crown, DoorOpen, Play, Share2, WifiOff });
+
 /** Waiting room: the code to share and the rounds on one side, who's in on the other. */
 @Component({
   selector: 'app-duel-lobby',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DuelAvatarComponent, LucideCopy, LucideShare2, LucideCrown, LucidePlay, LucideDoorOpen, LucideWifiOff, LucideDynamicIcon],
+  imports: [DuelAvatarComponent, LucideDynamicIcon],
   template: `
     <section class="room" aria-label="Room">
       <p class="kicker">Room code</p>
@@ -18,9 +22,9 @@ import { DuelAvatarComponent } from './duel-avatar.component';
         }
       </button>
       <div class="invite">
-        <button type="button" class="btn btn--secondary btn--sm" (click)="copyLink.emit()"><svg lucideCopy></svg> Copy link</button>
+        <button type="button" class="btn btn--secondary btn--sm" (click)="copyLink.emit()"><svg [lucideIcon]="icons.Copy"></svg> Copy link</button>
         @if (canShare()) {
-          <button type="button" class="btn btn--secondary btn--sm" (click)="share.emit()"><svg lucideShare2></svg> Share</button>
+          <button type="button" class="btn btn--secondary btn--sm" (click)="share.emit()"><svg [lucideIcon]="icons.Share2"></svg> Share</button>
         }
       </div>
     </section>
@@ -43,7 +47,7 @@ import { DuelAvatarComponent } from './duel-avatar.component';
 
       @if (isHost()) {
         <button type="button" class="btn btn--primary btn--block start" [disabled]="!canStart()" (click)="start.emit()">
-          <svg lucidePlay></svg> Start duel
+          <svg [lucideIcon]="icons.Play"></svg> Start duel
         </button>
         <p class="hint">
           @if (canStart()) {
@@ -55,7 +59,7 @@ import { DuelAvatarComponent } from './duel-avatar.component';
       } @else {
         <p class="waiting" role="status">Waiting for the host to start<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></p>
       }
-      <button type="button" class="btn btn--ghost btn--sm leave" (click)="leave.emit()"><svg lucideDoorOpen></svg> Leave room</button>
+      <button type="button" class="btn btn--ghost btn--sm leave" (click)="leave.emit()"><svg [lucideIcon]="icons.DoorOpen"></svg> Leave room</button>
     </section>
 
     <section class="players" aria-labelledby="lobby-players">
@@ -76,7 +80,7 @@ import { DuelAvatarComponent } from './duel-avatar.component';
               <span class="name">
                 <span class="name__text">{{ p.username }}</span>
                 @if (p.uid === room().hostUid) {
-                  <svg lucideCrown class="crown" aria-label="Host"></svg>
+                  <svg [lucideIcon]="icons.Crown" class="crown" aria-label="Host"></svg>
                 }
                 @if (p.uid === meUid()) {
                   <span class="you-tag">you</span>
@@ -85,7 +89,7 @@ import { DuelAvatarComponent } from './duel-avatar.component';
               <span class="tier-tag"><svg [lucideIcon]="p.tier.icon"></svg>{{ p.tier.name }}</span>
             </span>
             @if (!p.connected) {
-              <span class="away-tag"><svg lucideWifiOff></svg> away</span>
+              <span class="away-tag"><svg [lucideIcon]="icons.WifiOff"></svg> away</span>
             } @else {
               <span class="rank" [class.rank--none]="p.rank === null">
                 <small>Rank</small>{{ p.rank === null ? '—' : '#' + p.rank }}
@@ -435,6 +439,7 @@ import { DuelAvatarComponent } from './duel-avatar.component';
   `,
 })
 export class DuelLobbyComponent {
+  protected readonly icons = ICONS;
   readonly room = input.required<DuelRoom>();
   readonly meUid = input<string | null>(null);
   readonly isHost = input(false);

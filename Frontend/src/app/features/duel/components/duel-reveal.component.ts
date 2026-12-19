@@ -1,22 +1,26 @@
-import { LucideClapperboard, LucideSkull, LucideZap } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { Clapperboard, Skull, Zap } from 'lucide';
+import { iconSet } from '../../../core/lucide';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { DUEL_REVEAL_MS, DuelPlayer, DuelReveal } from '@hangman/shared';
 import { WordDisplayComponent } from '../../game/components/word-display/word-display.component';
 import { DuelAvatarComponent } from './duel-avatar.component';
 import { PhaseBarComponent } from './phase-bar.component';
 
+const ICONS = iconSet({ Clapperboard, Skull, Zap });
+
 /** After a round: the title on the game's letter slots, who cracked it (fastest first) and who missed. */
 @Component({
   selector: 'app-duel-reveal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DuelAvatarComponent, PhaseBarComponent, WordDisplayComponent, LucideClapperboard, LucideSkull, LucideZap],
+  imports: [DuelAvatarComponent, PhaseBarComponent, WordDisplayComponent, LucideDynamicIcon],
   template: `
     <p class="eyebrow">Round {{ reveal().round }} of {{ rounds() }}</p>
     <p class="intro">The movie was</p>
     <h2 class="sr-only">{{ reveal().title }}@if (reveal().year) { ({{ reveal().year }})}</h2>
     <app-word-display class="title" aria-hidden="true" [template]="template()" />
     @if (reveal().year) {
-      <p class="year" aria-hidden="true"><svg lucideClapperboard></svg>{{ reveal().year }}</p>
+      <p class="year" aria-hidden="true"><svg [lucideIcon]="icons.Clapperboard"></svg>{{ reveal().year }}</p>
     }
 
     <div class="outcome">
@@ -28,7 +32,7 @@ import { PhaseBarComponent } from './phase-bar.component';
               <span class="solver__avatar">
                 <app-duel-avatar [uid]="s.uid" [name]="s.name" [size]="52" />
                 @if (i === 0 && solvers().length > 1) {
-                  <span class="solver__flag" title="Fastest"><svg lucideZap></svg></span>
+                  <span class="solver__flag" title="Fastest"><svg [lucideIcon]="icons.Zap"></svg></span>
                 }
               </span>
               <span class="solver__name">{{ s.name }}</span>
@@ -37,7 +41,7 @@ import { PhaseBarComponent } from './phase-bar.component';
           }
         </ol>
       } @else {
-        <p class="nobody"><svg lucideSkull></svg> Nobody cracked this one</p>
+        <p class="nobody"><svg [lucideIcon]="icons.Skull"></svg> Nobody cracked this one</p>
       }
       @if (missed().length) {
         <p class="missed">
@@ -248,6 +252,7 @@ import { PhaseBarComponent } from './phase-bar.component';
   `,
 })
 export class DuelRevealComponent {
+  protected readonly icons = ICONS;
   readonly reveal = input.required<DuelReveal>();
   readonly rounds = input.required<number>();
   readonly players = input.required<readonly DuelPlayer[]>();

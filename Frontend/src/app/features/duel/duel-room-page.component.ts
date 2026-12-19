@@ -1,15 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { Dialog } from '@angular/cdk/dialog';
-import {
-  LucideAlarmClockOff,
-  LucideBinary,
-  LucideCircleCheck,
-  LucideCircleX,
-  LucideDoorOpen,
-  LucideHouse,
-  LucideRotateCcw,
-  LucideSwords,
-} from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { AlarmClockOff, Binary, CircleCheck, CircleX, DoorOpen, House, RotateCcw, Swords } from 'lucide';
+import { iconSet } from '../../core/lucide';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
@@ -42,6 +35,8 @@ import { OpponentStripComponent } from './components/opponent-strip.component';
 import { PhaseBarComponent } from './components/phase-bar.component';
 import { DuelSessionService } from './data-access/duel-session.service';
 
+const ICONS = iconSet({ AlarmClockOff, Binary, CircleCheck, CircleX, DoorOpen, House, RotateCcw, Swords });
+
 const FLASH_MS = 600;
 const IN_DUEL: readonly DuelPhase[] = ['splash', 'playing', 'reveal', 'standings'];
 
@@ -70,17 +65,11 @@ const IN_DUEL: readonly DuelPhase[] = ['splash', 'playing', 'reveal', 'standings
     GuessFeedbackComponent,
     KeypadComponent,
     MovieClueComponent,
-    LucideAlarmClockOff,
-    LucideBinary,
-    LucideCircleCheck,
-    LucideCircleX,
-    LucideDoorOpen,
-    LucideHouse,
-    LucideRotateCcw,
-    LucideSwords,
+    LucideDynamicIcon,
   ],
 })
 export class DuelRoomPageComponent {
+  protected readonly icons = ICONS;
   /** Route param. */
   readonly code = input.required<string>();
 

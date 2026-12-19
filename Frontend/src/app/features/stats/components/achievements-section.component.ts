@@ -1,5 +1,7 @@
 import { Dialog } from '@angular/cdk/dialog';
-import { LucideDynamicIcon, LucideLock, LucideTrophy } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { Lock, Trophy } from 'lucide';
+import { iconSet } from '../../../core/lucide';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { UserStatistic } from '@hangman/shared';
@@ -7,16 +9,18 @@ import { ApiService } from '../../../core/services/api.service';
 import { ACHIEVEMENTS, AchievementDef, achievementProgress } from '../achievements.data';
 import { AchievementDialogComponent, AchievementDialogData } from './achievement-dialog.component';
 
+const ICONS = iconSet({ Lock, Trophy });
+
 type Filter = 'all' | 'unlocked' | 'locked';
 
 @Component({
   selector: 'app-achievements-section',
-  imports: [LucideDynamicIcon, LucideLock, LucideTrophy],
+  imports: [LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="achievements" aria-labelledby="ach-title">
       <header>
-        <h2 id="ach-title"><svg lucideTrophy></svg> Achievements</h2>
+        <h2 id="ach-title"><svg [lucideIcon]="icons.Trophy"></svg> Achievements</h2>
         <span class="count"><strong>{{ unlockedCount() }}</strong> / {{ total }}</span>
       </header>
       <div class="meter" role="progressbar" [attr.aria-valuenow]="unlockedCount()" aria-valuemin="0" [attr.aria-valuemax]="total" aria-label="Achievements unlocked">
@@ -42,7 +46,7 @@ type Filter = 'all' | 'unlocked' | 'locked';
               <span class="icon">
                 <svg [lucideIcon]="a.def.icon"></svg>
                 @if (a.unlockedAt === null) {
-                  <i class="lock"><svg lucideLock></svg></i>
+                  <i class="lock"><svg [lucideIcon]="icons.Lock"></svg></i>
                 }
               </span>
               <span class="name">{{ a.def.title }}</span>
@@ -242,6 +246,7 @@ type Filter = 'all' | 'unlocked' | 'locked';
   `,
 })
 export class AchievementsSectionComponent {
+  protected readonly icons = ICONS;
   private readonly api = inject(ApiService);
   private readonly dialog = inject(Dialog);
 

@@ -1,4 +1,6 @@
-import { LucideChevronLeft, LucideRefreshCw, LucideServerCrash } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { ChevronLeft, RefreshCw, ServerCrash } from 'lucide';
+import { iconSet } from '../../core/lucide';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -7,28 +9,23 @@ import { SpinnerComponent } from '../../shared/spinner/spinner.component';
 import { StateMessageComponent } from '../../shared/state-message/state-message.component';
 import { TiersListComponent } from './components/tiers-list.component';
 
+const ICONS = iconSet({ ChevronLeft, RefreshCw, ServerCrash });
+
 /** Full-page version of the titles dialog, used on small screens. */
 @Component({
   selector: 'app-tiers-page',
-  imports: [
-    LucideChevronLeft,
-    LucideRefreshCw,
-    RouterLink,
-    SpinnerComponent,
-    StateMessageComponent,
-    TiersListComponent,
-  ],
+  imports: [RouterLink, SpinnerComponent, StateMessageComponent, TiersListComponent, LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
-      <a class="back" routerLink="/stats" aria-label="Back to stats"><svg lucideChevronLeft></svg></a>
+      <a class="back" routerLink="/stats" aria-label="Back to stats"><svg [lucideIcon]="icons.ChevronLeft"></svg></a>
 
       @if (stats.isLoading()) {
         <div class="center"><app-spinner /></div>
       } @else if (stats.error()) {
         <app-state-message [icon]="icons.error" message="We couldn't load your titles.">
           <button type="button" class="btn btn--secondary btn--sm" (click)="stats.reload()">
-            <svg lucideRefreshCw></svg> Try again
+            <svg [lucideIcon]="icons.RefreshCw"></svg> Try again
           </button>
         </app-state-message>
       } @else if (stats.value(); as data) {
@@ -74,7 +71,7 @@ import { TiersListComponent } from './components/tiers-list.component';
   `,
 })
 export class TiersPageComponent {
+  protected readonly icons = { ...ICONS, error: ICONS.ServerCrash };
   private readonly api = inject(ApiService);
   protected readonly stats = rxResource({ stream: () => this.api.getMyStats() });
-  protected readonly icons = { error: LucideServerCrash };
 }

@@ -1,16 +1,20 @@
-import { LucideDynamicIcon, LucideLock, LucideX } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { Lock, X } from 'lucide';
+import { iconSet } from '../../../core/lucide';
 import { ChangeDetectionStrategy, Component, afterNextRender, computed, input, output } from '@angular/core';
 import { TIERS } from '../tiers';
 
+const ICONS = iconSet({ Lock, X });
+
 @Component({
   selector: 'app-tiers-list',
-  imports: [LucideDynamicIcon, LucideLock, LucideX],
+  imports: [LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="tiers">
       <header>
         @if (closable()) {
-          <button type="button" class="close" aria-label="Close" (click)="closed.emit()"><svg lucideX></svg></button>
+          <button type="button" class="close" aria-label="Close" (click)="closed.emit()"><svg [lucideIcon]="icons.X"></svg></button>
         }
         <h2>Titles</h2>
         <p class="sub">
@@ -28,7 +32,7 @@ import { TIERS } from '../tiers';
               @if (roundsWon() >= t.min) {
                 <svg [lucideIcon]="t.icon"></svg>
               } @else {
-                <svg lucideLock></svg>
+                <svg [lucideIcon]="icons.Lock"></svg>
               }
             </span>
             <span class="text">
@@ -199,6 +203,7 @@ import { TIERS } from '../tiers';
   `,
 })
 export class TiersListComponent {
+  protected readonly icons = ICONS;
   readonly roundsWon = input.required<number>();
   /** Shows a close button (dialog usage). */
   readonly closable = input(false);

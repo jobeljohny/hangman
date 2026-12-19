@@ -1,9 +1,13 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { LucideFrown, LucideTrophy } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { Frown, Trophy } from 'lucide';
+import { iconSet } from '../../../../core/lucide';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AuthService } from '../../../../core/services/auth.service';
 import { AuthDialogService } from '../../../auth/auth-dialog.service';
 import { ResultAction } from '@hangman/shared';
+
+const ICONS = iconSet({ Frown, Trophy });
 
 export interface ResultDialogData {
   won: boolean;
@@ -23,9 +27,10 @@ export interface ResultDialogData {
   templateUrl: './result-dialog.component.html',
   styleUrl: './result-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LucideFrown, LucideTrophy],
+  imports: [LucideDynamicIcon],
 })
 export class ResultDialogComponent {
+  protected readonly icons = ICONS;
   private readonly dialogRef = inject<DialogRef<ResultAction>>(DialogRef);
   private readonly authDialogs = inject(AuthDialogService);
   protected readonly data = inject<ResultDialogData>(DIALOG_DATA);

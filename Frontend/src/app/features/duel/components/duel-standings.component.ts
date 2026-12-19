@@ -1,7 +1,11 @@
-import { LucideChevronDown, LucideChevronUp } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { ChevronDown, ChevronUp } from 'lucide';
+import { iconSet } from '../../../core/lucide';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { DuelPlayer, DuelStanding, rankChange } from '@hangman/shared';
 import { DuelAvatarComponent } from './duel-avatar.component';
+
+const ICONS = iconSet({ ChevronDown, ChevronUp });
 
 interface Row {
   readonly s: DuelStanding;
@@ -23,7 +27,7 @@ const GAP_PX = 4;
 @Component({
   selector: 'app-duel-standings',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DuelAvatarComponent, LucideChevronUp, LucideChevronDown],
+  imports: [DuelAvatarComponent, LucideDynamicIcon],
   host: { '[style.--row.px]': 'rowPx', '[style.--gap.px]': 'gapPx' },
   template: `
     <ol>
@@ -50,9 +54,9 @@ const GAP_PX = 4;
             }
           </span>
           @if (row.change > 0) {
-            <span class="change up" [attr.aria-label]="'up ' + row.change"><svg lucideChevronUp></svg>{{ row.change }}</span>
+            <span class="change up" [attr.aria-label]="'up ' + row.change"><svg [lucideIcon]="icons.ChevronUp"></svg>{{ row.change }}</span>
           } @else if (row.change < 0) {
-            <span class="change down" [attr.aria-label]="'down ' + -row.change"><svg lucideChevronDown></svg>{{ -row.change }}</span>
+            <span class="change down" [attr.aria-label]="'down ' + -row.change"><svg [lucideIcon]="icons.ChevronDown"></svg>{{ -row.change }}</span>
           } @else {
             <span class="change"></span>
           }
@@ -257,6 +261,7 @@ const GAP_PX = 4;
   `,
 })
 export class DuelStandingsComponent {
+  protected readonly icons = ICONS;
   readonly standings = input.required<readonly DuelStanding[]>();
   readonly players = input.required<ReadonlyMap<string, DuelPlayer>>();
   readonly meUid = input<string | null>(null);

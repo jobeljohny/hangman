@@ -1,17 +1,21 @@
-import { LucideLightbulb } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { Lightbulb } from 'lucide';
+import { iconSet } from '../../../core/lucide';
 import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, effect, inject, signal, viewChild, ElementRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
 import { TIPS } from '@hangman/shared';
 
+const ICONS = iconSet({ Lightbulb });
+
 /** Rotates through gameplay tips. */
 @Component({
   selector: 'app-tip-card',
-  imports: [LucideLightbulb],
+  imports: [LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="rule" aria-hidden="true">
-      <svg lucideLightbulb></svg>
+      <svg [lucideIcon]="icons.Lightbulb"></svg>
     </div>
     <p #tipEl class="tip" aria-live="off">{{ tip() }}</p>
   `,
@@ -64,6 +68,7 @@ import { TIPS } from '@hangman/shared';
   `,
 })
 export class TipCardComponent {
+  protected readonly icons = ICONS;
   // Prerendered HTML always shows the first tip; the browser jumps to a random one after hydration.
   private readonly index = signal(0);
   protected readonly tip = computed(() => TIPS[this.index()]);

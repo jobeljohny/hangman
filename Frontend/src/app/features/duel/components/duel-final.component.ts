@@ -1,21 +1,25 @@
-import { LucideCrown, LucideDoorOpen, LucideRotateCcw, LucideTrophy } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { Crown, DoorOpen, RotateCcw, Trophy } from 'lucide';
+import { iconSet } from '../../../core/lucide';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { DuelPlayer, DuelResult } from '@hangman/shared';
 import { DuelAvatarComponent } from './duel-avatar.component';
 import { DuelStandingsComponent } from './duel-standings.component';
 
+const ICONS = iconSet({ Crown, DoorOpen, RotateCcw, Trophy });
+
 /** End of the duel: the winner crowned (or a shared win), final standings, rematch for the host. */
 @Component({
   selector: 'app-duel-final',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DuelAvatarComponent, DuelStandingsComponent, LucideCrown, LucideTrophy, LucideRotateCcw, LucideDoorOpen],
+  imports: [DuelAvatarComponent, DuelStandingsComponent, LucideDynamicIcon],
   template: `
     <div class="champ" aria-hidden="true">
       @if (winner(); as w) {
-        <svg lucideCrown class="champ__crown"></svg>
+        <svg [lucideIcon]="icons.Crown" class="champ__crown"></svg>
         <app-duel-avatar [uid]="w.uid" [name]="w.username" [size]="96" />
       } @else {
-        <svg lucideTrophy class="champ__trophy"></svg>
+        <svg [lucideIcon]="icons.Trophy" class="champ__trophy"></svg>
       }
     </div>
     <p class="eyebrow">Duel over</p>
@@ -37,11 +41,11 @@ import { DuelStandingsComponent } from './duel-standings.component';
 
     <div class="actions">
       @if (isHost()) {
-        <button type="button" class="btn btn--primary rematch" (click)="rematch.emit()"><svg lucideRotateCcw></svg> Rematch</button>
+        <button type="button" class="btn btn--primary rematch" (click)="rematch.emit()"><svg [lucideIcon]="icons.RotateCcw"></svg> Rematch</button>
       } @else {
         <p class="note">Waiting for the host to start a rematch…</p>
       }
-      <button type="button" class="btn btn--ghost" (click)="leave.emit()"><svg lucideDoorOpen></svg> Leave</button>
+      <button type="button" class="btn btn--ghost" (click)="leave.emit()"><svg [lucideIcon]="icons.DoorOpen"></svg> Leave</button>
     </div>
   `,
   styles: `
@@ -142,6 +146,7 @@ import { DuelStandingsComponent } from './duel-standings.component';
   `,
 })
 export class DuelFinalComponent {
+  protected readonly icons = ICONS;
   readonly result = input.required<DuelResult>();
   readonly players = input.required<ReadonlyMap<string, DuelPlayer>>();
   readonly meUid = input<string | null>(null);

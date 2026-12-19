@@ -1,11 +1,11 @@
-import { LucideIcon } from '@lucide/angular';
+import { AppIcon } from '../../core/lucide';
 import { ACHIEVEMENTS as SHARED_ACHIEVEMENTS, AchievementDef as SharedAchievementDef } from '@hangman/shared';
 import { CONTENT_ICONS } from '../../core/icons';
 
 export { achievementProgress } from '@hangman/shared';
 
 export interface AchievementDef extends Omit<SharedAchievementDef, 'icon'> {
-  readonly icon: LucideIcon;
+  readonly icon: AppIcon;
 }
 
 /**

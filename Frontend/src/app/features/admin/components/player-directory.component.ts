@@ -1,4 +1,6 @@
-import { LucideChevronDown, LucideSearch } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { ChevronDown, Search } from 'lucide';
+import { iconSet } from '../../../core/lucide';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -18,6 +20,8 @@ import { SpinnerComponent } from '../../../shared/spinner/spinner.component';
 import { AdminApiService } from '../admin-api.service';
 import { TimeAgoPipe, describeRun, pct } from '../admin-format';
 
+const ICONS = iconSet({ ChevronDown, Search });
+
 const SORTS: { id: AdminPlayerSort; label: string }[] = [
   { id: 'recent', label: 'Last played' },
   { id: 'highscore', label: 'Highscore' },
@@ -28,12 +32,12 @@ const SORTS: { id: AdminPlayerSort; label: string }[] = [
 /** Searchable, sortable list of every player, with per-player details and removal. */
 @Component({
   selector: 'app-player-directory',
-  imports: [LucideChevronDown, LucideSearch, SpinnerComponent, TimeAgoPipe],
+  imports: [SpinnerComponent, TimeAgoPipe, LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="controls">
       <label class="search">
-        <svg lucideSearch aria-hidden="true"></svg>
+        <svg [lucideIcon]="icons.Search" aria-hidden="true"></svg>
         <input
           class="field__input"
           type="search"
@@ -95,7 +99,7 @@ const SORTS: { id: AdminPlayerSort; label: string }[] = [
                 <td class="num hide-sm">{{ p.createdAt | timeAgo: now() }}</td>
                 <td class="chev">
                   <button type="button" class="icon-btn" [attr.aria-expanded]="open" [attr.aria-label]="'Details for ' + p.username" (click)="$event.stopPropagation(); toggle(p.username)">
-                    <svg lucideChevronDown></svg>
+                    <svg [lucideIcon]="icons.ChevronDown"></svg>
                   </button>
                 </td>
               </tr>
@@ -346,6 +350,7 @@ const SORTS: { id: AdminPlayerSort; label: string }[] = [
   `,
 })
 export class PlayerDirectoryComponent {
+  protected readonly icons = ICONS;
   private readonly api = inject(AdminApiService);
   private readonly notify = inject(NotificationService);
 

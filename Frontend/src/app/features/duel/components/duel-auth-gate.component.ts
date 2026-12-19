@@ -1,9 +1,13 @@
-import { LucideLogIn, LucideSwords } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { LogIn, Swords } from 'lucide';
+import { iconSet } from '../../../core/lucide';
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../core/services/auth.service';
 import { SpinnerComponent } from '../../../shared/spinner/spinner.component';
 import { AuthDialogService } from '../../auth/auth-dialog.service';
+
+const ICONS = iconSet({ LogIn, Swords });
 
 /**
  * Duels are for signed-in players with a username. Shown in place of the duel screens until then, so a
@@ -12,7 +16,7 @@ import { AuthDialogService } from '../../auth/auth-dialog.service';
 @Component({
   selector: 'app-duel-auth-gate',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SpinnerComponent, LucideLogIn, LucideSwords],
+  imports: [SpinnerComponent, LucideDynamicIcon],
   template: `
     @if (!ready()) {
       <div class="center"><app-spinner label="Loading" /></div>
@@ -21,14 +25,14 @@ import { AuthDialogService } from '../../auth/auth-dialog.service';
     } @else {
       <div class="center">
         <div class="gate">
-          <svg lucideSwords class="icon"></svg>
+          <svg [lucideIcon]="icons.Swords" class="icon"></svg>
           <h2>{{ heading() }}</h2>
           @if (auth.isSignedIn()) {
             <p>Choose a username to start duelling.</p>
             <button type="button" class="btn btn--primary" (click)="dialogs.openOnboarding()">Choose a username</button>
           } @else {
             <p>Duels are for signed-in players: your wins are saved to your stats.</p>
-            <button type="button" class="btn btn--primary" (click)="dialogs.openLogin()"><svg lucideLogIn></svg> Sign in</button>
+            <button type="button" class="btn btn--primary" (click)="dialogs.openLogin()"><svg [lucideIcon]="icons.LogIn"></svg> Sign in</button>
           }
         </div>
       </div>
@@ -72,6 +76,7 @@ import { AuthDialogService } from '../../auth/auth-dialog.service';
   `,
 })
 export class DuelAuthGateComponent {
+  protected readonly icons = ICONS;
   protected readonly auth = inject(AuthService);
   protected readonly dialogs = inject(AuthDialogService);
   protected readonly ready = toSignal<boolean, boolean>(this.auth.authReady$, { initialValue: false });

@@ -1,4 +1,5 @@
-import { LucideIcon, LucideDynamicIcon } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { AppIcon } from '../../core/lucide';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 /** Centered icon + message used for empty / error states. Projects optional actions. */
@@ -15,6 +16,6 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   `,
 })
 export class StateMessageComponent {
-  readonly icon = input.required<LucideIcon>();
+  readonly icon = input.required<AppIcon>();
   readonly message = input.required<string>();
 }

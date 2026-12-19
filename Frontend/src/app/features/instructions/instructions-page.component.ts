@@ -1,4 +1,6 @@
-import { LucideClapperboard, LucideDynamicIcon, LucideIcon, LucidePlay } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { Clapperboard, Play } from 'lucide';
+import { AppIcon, iconSet } from '../../core/lucide';
 import {
   DEMO_CLUE,
   DEMO_FRAMES,
@@ -19,8 +21,10 @@ import { CONTENT_ICONS } from '../../core/icons';
 import { HangmanFigureComponent } from '../game/components/hangman-figure/hangman-figure.component';
 import { WordDisplayComponent } from '../game/components/word-display/word-display.component';
 
+const ICONS = iconSet({ Clapperboard, Play });
+
 interface Step {
-  readonly icon: LucideIcon;
+  readonly icon: AppIcon;
   readonly title: string;
   readonly text: string;
   readonly quip: string;
@@ -29,12 +33,13 @@ interface Step {
 /** "How to play": a looping demo round, four short steps, perks and the FAQ (copy shared with the app). */
 @Component({
   selector: 'app-instructions-page',
-  imports: [LucideDynamicIcon, LucideClapperboard, LucidePlay, RouterLink, HangmanFigureComponent, WordDisplayComponent],
+  imports: [LucideDynamicIcon, RouterLink, HangmanFigureComponent, WordDisplayComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './instructions-page.component.html',
   styleUrl: './instructions-page.component.scss',
 })
 export class InstructionsPageComponent {
+  protected readonly icons = ICONS;
   protected readonly tagline = HOW_TO_TAGLINE;
   protected readonly clue = DEMO_CLUE;
   protected readonly maxLives = MAX_LIVES;

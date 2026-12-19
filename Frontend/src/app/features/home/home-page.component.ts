@@ -1,13 +1,6 @@
-import {
-  LucideCircleHelp,
-  LucideCodeXml,
-  LucideCrown,
-  LucideDynamicIcon,
-  LucideIcon,
-  LucideMessageSquareText,
-  LucidePlay,
-  LucideSwords,
-} from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { CircleHelp, CodeXml, Crown, MessageSquareText, Play, Swords } from 'lucide';
+import { AppIcon, iconSet } from '../../core/lucide';
 import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -16,10 +9,12 @@ import { SITE } from '../../core/config/site.config';
 import { HomeAboutComponent } from './components/home-about.component';
 import { TipCardComponent } from './components/tip-card.component';
 
+const ICONS = iconSet({ CircleHelp, CodeXml, Crown, MessageSquareText, Play, Swords });
+
 interface HomeLink {
   readonly label: string;
   readonly description: string;
-  readonly icon: LucideIcon;
+  readonly icon: AppIcon;
   readonly route?: string;
   readonly href?: string;
 }
@@ -35,22 +30,23 @@ const HOLD_TICKS = 4;
   templateUrl: './home-page.component.html',
   styleUrl: './home-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TipCardComponent, HomeAboutComponent, LucidePlay, LucideSwords, LucideDynamicIcon],
+  imports: [RouterLink, TipCardComponent, HomeAboutComponent, LucideDynamicIcon],
 })
 export class HomePageComponent {
+  protected readonly icons = ICONS;
   protected readonly links: readonly HomeLink[] = [
-    { label: 'How to play', description: 'Rules and scoring', icon: LucideCircleHelp, route: '/instructions' },
-    { label: 'Leaderboard', description: 'See the top players', icon: LucideCrown, route: '/leaderboard' },
+    { label: 'How to play', description: 'Rules and scoring', icon: ICONS.CircleHelp, route: '/instructions' },
+    { label: 'Leaderboard', description: 'See the top players', icon: ICONS.Crown, route: '/leaderboard' },
     {
       label: 'Feedback',
       description: 'Share ideas, report bugs',
-      icon: LucideMessageSquareText,
+      icon: ICONS.MessageSquareText,
       href: SITE.feedbackUrl,
     },
     {
       label: 'About',
       description: 'Source code on GitHub',
-      icon: LucideCodeXml,
+      icon: ICONS.CodeXml,
       href: 'https://github.com/jobeljohny/hangman',
     },
   ];

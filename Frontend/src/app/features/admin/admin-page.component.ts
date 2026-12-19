@@ -1,16 +1,6 @@
-import {
-  LucideActivity,
-  LucideAward,
-  LucideDynamicIcon,
-  LucideFilm,
-  LucideGamepad2,
-  LucideRadio,
-  LucideRefreshCw,
-  LucideServerCrash,
-  LucideTarget,
-  LucideUsers,
-  LucideWrench,
-} from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { Activity, Award, Film, Gamepad2, Radio, RefreshCw, ServerCrash, Target, Users, Wrench } from 'lucide';
+import { iconSet } from '../../core/lucide';
 import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -33,6 +23,8 @@ import { BarListComponent, type BarListItem } from './components/bar-list.compon
 import { DayBarsComponent } from './components/day-bars.component';
 import { PlayerDirectoryComponent } from './components/player-directory.component';
 
+const ICONS = iconSet({ Activity, Award, Film, Gamepad2, Radio, RefreshCw, ServerCrash, Target, Users, Wrench });
+
 type Pending = 'reset-stats' | null;
 
 /** Admin dashboard: player activity and engagement insights, a player directory, and maintenance tools. */
@@ -45,11 +37,7 @@ type Pending = 'reset-stats' | null;
     BarListComponent,
     DayBarsComponent,
     DecimalPipe,
-    LucideAward,
     LucideDynamicIcon,
-    LucideFilm,
-    LucideRefreshCw,
-    LucideWrench,
     PlayerDirectoryComponent,
     SpinnerComponent,
     StateMessageComponent,
@@ -57,12 +45,12 @@ type Pending = 'reset-stats' | null;
   ],
 })
 export class AdminPageComponent {
+  protected readonly icons = { ...ICONS, error: ICONS.ServerCrash };
   private readonly api = inject(AdminApiService);
   private readonly notify = inject(NotificationService);
   private readonly directory = viewChild(PlayerDirectoryComponent);
 
   protected readonly overview = rxResource({ stream: () => this.api.overview() });
-  protected readonly icons = { error: LucideServerCrash };
   protected readonly describeRun = describeRun;
   /** Ticks so every "x ago" stays current without refetching. */
   protected readonly now = signal(Date.now());
@@ -83,12 +71,12 @@ export class AdminPageComponent {
     const t = this.overview.value()?.totals;
     if (!t) return [];
     return [
-      { label: 'Players', value: t.users, note: `+${t.new7d} this week`, icon: LucideUsers },
-      { label: 'Online now', value: t.online, note: 'played in the last 15 min', icon: LucideRadio, live: t.online > 0 },
-      { label: 'Active today', value: t.active24h, note: `${t.active7d} this week · ${t.active30d} this month`, icon: LucideActivity },
-      { label: 'Games played', value: t.gamesPlayed, note: `${t.gamesPlayed ? (t.roundsWon / t.gamesPlayed).toFixed(1) : 0} wins per game`, icon: LucideGamepad2 },
-      { label: 'Round win rate', value: pct(t.roundsWon, t.roundsWon + t.gamesPlayed), suffix: '%', note: `${t.roundsWon} rounds won`, icon: LucideTarget },
-      { label: 'Achievements', value: t.achievementUnlocks, note: `held by ${pct(t.playersWithAchievements, t.users)}% of players`, icon: LucideAward },
+      { label: 'Players', value: t.users, note: `+${t.new7d} this week`, icon: ICONS.Users },
+      { label: 'Online now', value: t.online, note: 'played in the last 15 min', icon: ICONS.Radio, live: t.online > 0 },
+      { label: 'Active today', value: t.active24h, note: `${t.active7d} this week · ${t.active30d} this month`, icon: ICONS.Activity },
+      { label: 'Games played', value: t.gamesPlayed, note: `${t.gamesPlayed ? (t.roundsWon / t.gamesPlayed).toFixed(1) : 0} wins per game`, icon: ICONS.Gamepad2 },
+      { label: 'Round win rate', value: pct(t.roundsWon, t.roundsWon + t.gamesPlayed), suffix: '%', note: `${t.roundsWon} rounds won`, icon: ICONS.Target },
+      { label: 'Achievements', value: t.achievementUnlocks, note: `held by ${pct(t.playersWithAchievements, t.users)}% of players`, icon: ICONS.Award },
     ];
   });
 

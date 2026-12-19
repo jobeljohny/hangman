@@ -1,8 +1,12 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { LucideDynamicIcon, LucideLock, LucideX } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { Lock, X } from 'lucide';
+import { iconSet } from '../../../core/lucide';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AchievementDef } from '../achievements.data';
+
+const ICONS = iconSet({ Lock, X });
 
 export interface AchievementDialogData {
   def: AchievementDef;
@@ -13,15 +17,15 @@ export interface AchievementDialogData {
 
 @Component({
   selector: 'app-achievement-dialog',
-  imports: [DatePipe, LucideDynamicIcon, LucideLock, LucideX],
+  imports: [DatePipe, LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="card" [class.unlocked]="data.unlockedAt !== null">
-      <button type="button" class="close" aria-label="Close" (click)="ref.close()"><svg lucideX></svg></button>
+      <button type="button" class="close" aria-label="Close" (click)="ref.close()"><svg [lucideIcon]="icons.X"></svg></button>
       <span class="badge">
         <svg [lucideIcon]="data.def.icon"></svg>
         @if (data.unlockedAt === null) {
-          <i class="lock"><svg lucideLock></svg></i>
+          <i class="lock"><svg [lucideIcon]="icons.Lock"></svg></i>
         }
       </span>
       <span class="cat">{{ data.def.cat }}</span>
@@ -164,6 +168,7 @@ export interface AchievementDialogData {
   `,
 })
 export class AchievementDialogComponent {
+  protected readonly icons = ICONS;
   protected readonly ref = inject(DialogRef);
   protected readonly data = inject<AchievementDialogData>(DIALOG_DATA);
 }

@@ -1,4 +1,6 @@
-import { LucideArrowRight, LucideFilm, LucidePlus, LucideSwords, LucideTrophy, LucideUsers } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { ArrowRight, Film, Plus, Swords, Trophy, Users } from 'lucide';
+import { iconSet } from '../../core/lucide';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -13,15 +15,17 @@ import { ApiService } from '../../core/services/api.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { DuelAuthGateComponent } from './components/duel-auth-gate.component';
 
+const ICONS = iconSet({ ArrowRight, Film, Plus, Swords, Trophy, Users });
+
 /** `/duel`: create a room or join one with a code. The host picks the rounds in the room. */
 @Component({
   selector: 'app-duel-entry-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DuelAuthGateComponent, LucideSwords, LucidePlus, LucideArrowRight, LucideUsers, LucideFilm, LucideTrophy],
+  imports: [DuelAuthGateComponent, LucideDynamicIcon],
   template: `
     <div class="page duel">
       <header class="head">
-        <h1 class="page-title"><svg lucideSwords></svg> Duel</h1>
+        <h1 class="page-title"><svg [lucideIcon]="icons.Swords"></svg> Duel</h1>
         <p class="lead">Race your friends through the same movies, at the same time.</p>
       </header>
 
@@ -32,7 +36,7 @@ import { DuelAuthGateComponent } from './components/duel-auth-gate.component';
             <h2 id="create-title">Create a room</h2>
             <p class="sub">Open a room, then share the code with up to {{ maxGuests }} friends.</p>
             <button type="button" class="btn btn--primary btn--block cta" [disabled]="creating()" (click)="create()">
-              <svg lucidePlus></svg> {{ creating() ? 'Creating…' : 'Create room' }}
+              <svg [lucideIcon]="icons.Plus"></svg> {{ creating() ? 'Creating…' : 'Create room' }}
             </button>
           </section>
 
@@ -57,16 +61,16 @@ import { DuelAuthGateComponent } from './components/duel-auth-gate.component';
                 />
               </label>
               <button type="submit" class="btn btn--secondary btn--block cta" [disabled]="!code().trim()">
-                Join <svg lucideArrowRight></svg>
+                Join <svg [lucideIcon]="icons.ArrowRight"></svg>
               </button>
             </form>
           </section>
         </div>
 
         <ol class="how" aria-label="How a duel works">
-          <li><svg lucideUsers></svg><span><strong>2 to {{ maxPlayers }} players</strong>Everyone joins with the code</span></li>
-          <li><svg lucideFilm></svg><span><strong>Same movies</strong>Same 60 seconds, same six lives</span></li>
-          <li><svg lucideTrophy></svg><span><strong>Fastest wins</strong>Points for speed and lives left</span></li>
+          <li><svg [lucideIcon]="icons.Users"></svg><span><strong>2 to {{ maxPlayers }} players</strong>Everyone joins with the code</span></li>
+          <li><svg [lucideIcon]="icons.Film"></svg><span><strong>Same movies</strong>Same 60 seconds, same six lives</span></li>
+          <li><svg [lucideIcon]="icons.Trophy"></svg><span><strong>Fastest wins</strong>Points for speed and lives left</span></li>
         </ol>
       </app-duel-auth-gate>
     </div>
@@ -244,6 +248,7 @@ import { DuelAuthGateComponent } from './components/duel-auth-gate.component';
   `,
 })
 export class DuelEntryPageComponent {
+  protected readonly icons = ICONS;
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly notify = inject(NotificationService);

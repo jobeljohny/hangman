@@ -1,6 +1,6 @@
 <div class="dialog">
   <button type="button" class="close btn btn--ghost" aria-label="Close" (click)="close()">
-    <svg lucideX></svg>
+    <svg [lucideIcon]="icons.X"></svg>
   </button>
 
   <div class="banner" aria-hidden="true">
@@ -21,9 +21,9 @@
     <p class="hint">Sign in to save every round and take your place on the leaderboard.</p>
 
     <ul class="perks">
-      <li><svg lucideFlame></svg> Streaks</li>
-      <li><svg lucideTrophy></svg> Highscores</li>
-      <li><svg lucideCrown></svg> Rankings</li>
+      <li><svg [lucideIcon]="icons.Flame"></svg> Streaks</li>
+      <li><svg [lucideIcon]="icons.Trophy"></svg> Highscores</li>
+      <li><svg [lucideIcon]="icons.Crown"></svg> Rankings</li>
     </ul>
 
     @if (busy()) {

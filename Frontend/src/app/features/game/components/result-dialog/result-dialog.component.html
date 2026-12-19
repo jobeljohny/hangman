@@ -19,9 +19,9 @@
 <div class="result" [class.result--won]="data.won">
   <div class="badge">
     @if (data.won) {
-      <svg lucideTrophy></svg>
+      <svg [lucideIcon]="icons.Trophy"></svg>
     } @else {
-      <svg lucideFrown></svg>
+      <svg [lucideIcon]="icons.Frown"></svg>
     }
   </div>
 

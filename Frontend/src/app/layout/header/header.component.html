@@ -16,16 +16,16 @@
     <div class="actions">
       <button type="button" class="icon-btn" (click)="themeService.toggle()" [attr.aria-label]="themeService.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'">
         @if (themeService.theme() === 'dark') {
-          <svg lucideSun></svg>
+          <svg [lucideIcon]="icons.Sun"></svg>
         } @else {
-          <svg lucideMoon></svg>
+          <svg [lucideIcon]="icons.Moon"></svg>
         }
       </button>
 
       <div class="auth">
         @if (isSignedIn()) {
           @if (username()) {
-            <span class="user"><svg lucideUser></svg>{{ username() }}</span>
+            <span class="user"><svg [lucideIcon]="icons.User"></svg>{{ username() }}</span>
           } @else {
             <button type="button" class="btn btn--secondary btn--sm" (click)="chooseUsername()">Choose username</button>
           }
@@ -37,9 +37,9 @@
 
       <button type="button" class="icon-btn menu-btn" (click)="menuOpen.set(!menuOpen())" [attr.aria-expanded]="menuOpen()" aria-controls="mobile-menu" aria-label="Menu">
         @if (menuOpen()) {
-          <svg lucideX></svg>
+          <svg [lucideIcon]="icons.X"></svg>
         } @else {
-          <svg lucideMenu></svg>
+          <svg [lucideIcon]="icons.Menu"></svg>
         }
       </button>
     </div>
@@ -56,13 +56,13 @@
       <hr />
       @if (isSignedIn()) {
         @if (username()) {
-          <span class="nav-link user"><svg lucideUser></svg>{{ username() }}</span>
+          <span class="nav-link user"><svg [lucideIcon]="icons.User"></svg>{{ username() }}</span>
         } @else {
-          <button type="button" class="nav-link" (click)="chooseUsername()"><svg lucideUser></svg>Choose username</button>
+          <button type="button" class="nav-link" (click)="chooseUsername()"><svg [lucideIcon]="icons.User"></svg>Choose username</button>
         }
-        <button type="button" class="nav-link" (click)="signOut()"><svg lucideLogOut></svg>Log out</button>
+        <button type="button" class="nav-link" (click)="signOut()"><svg [lucideIcon]="icons.LogOut"></svg>Log out</button>
       } @else {
-        <button type="button" class="nav-link" (click)="signIn()"><svg lucideLogIn></svg>Sign in</button>
+        <button type="button" class="nav-link" (click)="signIn()"><svg [lucideIcon]="icons.LogIn"></svg>Sign in</button>
       }
     </nav>
   }

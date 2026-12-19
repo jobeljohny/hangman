@@ -1,6 +1,8 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { Dialog } from '@angular/cdk/dialog';
-import { LucideKeyboard, LucideBinary } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { Binary, Keyboard } from 'lucide';
+import { iconSet } from '../../core/lucide';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -19,6 +21,8 @@ import { GameSessionService } from './data-access/game-session.service';
 import { GameStateService } from './data-access/game-state.service';
 import { GameTimerService } from './data-access/game-timer.service';
 
+const ICONS = iconSet({ Binary, Keyboard });
+
 const KEYPAD_STORAGE_KEY = 'keyboardToggleState';
 const FLASH_MS = 600;
 
@@ -36,12 +40,12 @@ const FLASH_MS = 600;
     HangmanFigureComponent,
     GuessFeedbackComponent,
     KeypadComponent,
-    LucideKeyboard,
-    LucideBinary,
     MovieClueComponent,
+    LucideDynamicIcon,
   ],
 })
 export class GamePageComponent implements OnInit {
+  protected readonly icons = ICONS;
   private readonly router = inject(Router);
   private readonly dialog = inject(Dialog);
   private readonly notify = inject(NotificationService);

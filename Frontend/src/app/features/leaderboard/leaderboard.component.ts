@@ -1,11 +1,6 @@
-import {
-  LucideCrown,
-  LucideDynamicIcon,
-  LucideFlame,
-  LucideRefreshCw,
-  LucideServerCrash,
-  LucideTrophy,
-} from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { Crown, Flame, RefreshCw, ServerCrash, Trophy } from 'lucide';
+import { iconSet } from '../../core/lucide';
 import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -15,22 +10,17 @@ import { SpinnerComponent } from '../../shared/spinner/spinner.component';
 import { StateMessageComponent } from '../../shared/state-message/state-message.component';
 import { tierFor } from '../stats/tiers';
 
+const ICONS = iconSet({ Crown, Flame, RefreshCw, ServerCrash, Trophy });
+
 @Component({
   selector: 'app-leaderboard',
   templateUrl: './leaderboard.component.html',
   styleUrl: './leaderboard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    LucideCrown,
-    LucideFlame,
-    LucideRefreshCw,
-    LucideTrophy,
-    LucideDynamicIcon,
-    SpinnerComponent,
-    StateMessageComponent,
-  ],
+  imports: [LucideDynamicIcon, SpinnerComponent, StateMessageComponent],
 })
 export class LeaderboardComponent {
+  protected readonly icons = { ...ICONS, error: ICONS.ServerCrash };
   private readonly api = inject(ApiService);
   private readonly auth = inject(AuthService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -45,7 +35,6 @@ export class LeaderboardComponent {
     stream: () => this.api.getMyStats(),
   });
   protected readonly me = this.auth.username;
-  protected readonly icons = { error: LucideServerCrash };
 
   /** Board rows with their position and title. */
   protected readonly rows = computed(() =>

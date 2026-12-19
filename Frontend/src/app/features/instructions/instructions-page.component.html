@@ -9,7 +9,7 @@
     <app-hangman-figure class="demo-figure" [wrong]="frame().wrong" [max]="maxLives" />
     <div class="demo-board">
       <app-word-display [template]="frame().template" />
-      <p class="clue"><svg lucideClapperboard></svg>{{ clue }}</p>
+      <p class="clue"><svg [lucideIcon]="icons.Clapperboard"></svg>{{ clue }}</p>
       <p class="caption">
         <!-- Tracked by caption so each frame's elements are recreated and the pop-in replays. -->
         @for (f of [frame()]; track f.caption) {
@@ -45,7 +45,7 @@
     </ul>
   </section>
 
-  <a class="btn btn--primary cta" routerLink="/game"><svg lucidePlay></svg> Start playing</a>
+  <a class="btn btn--primary cta" routerLink="/game"><svg [lucideIcon]="icons.Play"></svg> Start playing</a>
 
   <section class="faq" aria-labelledby="faq-title">
     <h2 id="faq-title">Still curious?</h2>

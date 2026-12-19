@@ -1,4 +1,5 @@
-import { LucideDynamicIcon, LucideIcon } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { AppIcon } from '../../../core/lucide';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 @Component({
@@ -65,7 +66,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   `,
 })
 export class StatTileComponent {
-  readonly icon = input.required<LucideIcon>();
+  readonly icon = input.required<AppIcon>();
   readonly label = input.required<string>();
   readonly value = input.required<number>();
   readonly suffix = input('');

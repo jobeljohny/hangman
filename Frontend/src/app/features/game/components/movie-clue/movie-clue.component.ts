@@ -1,6 +1,10 @@
-import { LucideClapperboard } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { Clapperboard } from 'lucide';
+import { iconSet } from '../../../../core/lucide';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { clueText } from '@hangman/shared';
+
+const ICONS = iconSet({ Clapperboard });
 
 /**
  * The movie clue under the word, styled like a credits line: the year in the display font, the genres
@@ -9,11 +13,11 @@ import { clueText } from '@hangman/shared';
 @Component({
   selector: 'app-movie-clue',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LucideClapperboard],
+  imports: [LucideDynamicIcon],
   host: { '[attr.role]': "label() ? 'note' : null", '[attr.aria-label]': 'label()', '[class.empty]': '!label()' },
   template: `
     @if (label()) {
-      <svg class="icon" lucideClapperboard aria-hidden="true"></svg>
+      <svg class="icon" [lucideIcon]="icons.Clapperboard" aria-hidden="true"></svg>
       @if (year(); as year) {
         <span class="year">{{ year }}</span>
       }
@@ -31,6 +35,7 @@ import { clueText } from '@hangman/shared';
   styleUrl: './movie-clue.component.scss',
 })
 export class MovieClueComponent {
+  protected readonly icons = ICONS;
   readonly year = input<number | null | undefined>();
   readonly genres = input<readonly string[] | null | undefined>();
 

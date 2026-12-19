@@ -1,9 +1,9 @@
-import { LucideIcon } from '@lucide/angular';
+import { AppIcon } from '../../core/lucide';
 import { TIERS as SHARED_TIERS, Tier as SharedTier, tierIndexFor } from '@hangman/shared';
 import { CONTENT_ICONS } from '../../core/icons';
 
 export interface Tier extends Omit<SharedTier, 'icon'> {
-  readonly icon: LucideIcon;
+  readonly icon: AppIcon;
 }
 
 /** Player titles, earned by total rounds won (data in @hangman/shared, icons resolved for Angular). */

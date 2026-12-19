@@ -1,10 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { LucideTrophy } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { Trophy } from 'lucide';
+import { iconSet } from '../../core/lucide';
 import { ToastService } from '../../core/services/toast.service';
+
+const ICONS = iconSet({ Trophy });
 
 @Component({
   selector: 'app-toast-container',
-  imports: [LucideTrophy],
+  imports: [LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack" aria-live="polite">
@@ -18,7 +22,7 @@ import { ToastService } from '../../core/services/toast.service';
           (click)="toasts.dismiss(toast.id)"
         >
           @if (toast.type === 'achievement') {
-            <svg lucideTrophy class="trophy" aria-hidden="true"></svg>
+            <svg [lucideIcon]="icons.Trophy" class="trophy" aria-hidden="true"></svg>
             <span class="body">
               @if (toast.heading) {<span class="heading">{{ toast.heading }}</span>}
               <span class="message">{{ toast.message }}</span>
@@ -141,5 +145,6 @@ import { ToastService } from '../../core/services/toast.service';
   `,
 })
 export class ToastContainerComponent {
+  protected readonly icons = ICONS;
   protected readonly toasts = inject(ToastService);
 }

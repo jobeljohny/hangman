@@ -1,7 +1,7 @@
 <div class="page duel">
   @if (!roomCode()) {
     <div class="state">
-      <svg lucideSwords class="state__icon"></svg>
+      <svg [lucideIcon]="icons.Swords" class="state__icon"></svg>
       <h2>That's not a room code</h2>
       <p>Room codes are 6 letters and digits, like K7QX2M.</p>
       <a class="btn btn--primary" routerLink="/duel">Create or join a room</a>
@@ -10,15 +10,15 @@
     <app-duel-auth-gate heading="Sign in to join this duel">
       @if (endMessage(); as message) {
         <div class="state">
-          <svg lucideSwords class="state__icon"></svg>
+          <svg [lucideIcon]="icons.Swords" class="state__icon"></svg>
           <h2>Room closed</h2>
           <p>{{ message }}</p>
           <div class="state__actions">
             @if (duel.end()?.reason === 'failed') {
-              <button type="button" class="btn btn--primary" (click)="retry()"><svg lucideRotateCcw></svg> Try again</button>
+              <button type="button" class="btn btn--primary" (click)="retry()"><svg [lucideIcon]="icons.RotateCcw"></svg> Try again</button>
             }
             <a class="btn btn--secondary" routerLink="/duel">New duel</a>
-            <a class="btn btn--ghost" routerLink="/"><svg lucideHouse></svg> Home</a>
+            <a class="btn btn--ghost" routerLink="/"><svg [lucideIcon]="icons.House"></svg> Home</a>
           </div>
         </div>
       } @else if (room(); as room) {
@@ -30,7 +30,7 @@
         @if (room.phase === 'splash' || room.phase === 'reveal' || room.phase === 'standings') {
           <div class="topbar">
             <button type="button" class="btn-icon btn-icon--leave" aria-label="Leave duel" title="Leave duel" (click)="leave()">
-              <svg lucideDoorOpen></svg>
+              <svg [lucideIcon]="icons.DoorOpen"></svg>
             </button>
             <ol class="pips" [attr.aria-label]="'Round ' + room.round + ' of ' + room.rounds">
               @for (n of roundNumbers(); track n) {
@@ -74,7 +74,7 @@
               @if (board(); as b) {
                 <div class="stage">
                   @if (b.hasDigit) {
-                    <span class="digits-badge" title="This title contains digits"><svg lucideBinary></svg> Digits</span>
+                    <span class="digits-badge" title="This title contains digits"><svg [lucideIcon]="icons.Binary"></svg> Digits</span>
                   }
                   <div class="puzzle">
                     <app-word-display class="word" [template]="b.template" [flash]="flash()" />
@@ -97,12 +97,12 @@
                 <!-- Once this player is done (or the clock ran out) the status replaces the guess feedback. -->
                 @if (b.status === 'solved') {
                   <p class="done done--solved" role="status">
-                    <svg lucideCircleCheck></svg> Solved! <strong>+{{ b.points }}</strong><span>· waiting for the others…</span>
+                    <svg [lucideIcon]="icons.CircleCheck"></svg> Solved! <strong>+{{ b.points }}</strong><span>· waiting for the others…</span>
                   </p>
                 } @else if (b.status === 'failed') {
-                  <p class="done done--failed" role="status"><svg lucideCircleX></svg> Out of lives<span>· waiting for the others…</span></p>
+                  <p class="done done--failed" role="status"><svg [lucideIcon]="icons.CircleX"></svg> Out of lives<span>· waiting for the others…</span></p>
                 } @else if (timeUp()) {
-                  <p class="done done--time" role="status"><svg lucideAlarmClockOff></svg> Time's up!<span>· revealing the movie…</span></p>
+                  <p class="done done--time" role="status"><svg [lucideIcon]="icons.AlarmClockOff"></svg> Time's up!<span>· revealing the movie…</span></p>
                 } @else {
                   <app-guess-feedback [feedback]="feedback()" />
                 }

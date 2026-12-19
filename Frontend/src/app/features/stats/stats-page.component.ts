@@ -1,18 +1,20 @@
+import { LucideDynamicIcon } from '@lucide/angular';
 import {
-  LucideAward,
-  LucideCrown,
-  LucideFlame,
-  LucideGamepad2,
-  LucideInfo,
-  LucideRefreshCw,
-  LucideRepeat,
-  LucideServerCrash,
-  LucideSwords,
-  LucideTrophy,
-  LucideUser,
-  LucideUsers,
-  LucideMedal,
-} from '@lucide/angular';
+  Award,
+  Crown,
+  Flame,
+  Gamepad2,
+  Info,
+  Medal,
+  RefreshCw,
+  Repeat,
+  ServerCrash,
+  Swords,
+  Trophy,
+  User,
+  Users,
+} from 'lucide';
+import { iconSet } from '../../core/lucide';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -26,6 +28,22 @@ import { StatTileComponent } from './components/stat-tile.component';
 import { TiersDialogComponent } from './components/tiers-dialog.component';
 import { TIERS } from './tiers';
 
+const ICONS = iconSet({
+  Award,
+  Crown,
+  Flame,
+  Gamepad2,
+  Info,
+  Medal,
+  RefreshCw,
+  Repeat,
+  ServerCrash,
+  Swords,
+  Trophy,
+  User,
+  Users,
+});
+
 @Component({
   selector: 'app-stats-page',
   templateUrl: './stats-page.component.html',
@@ -33,24 +51,19 @@ import { TIERS } from './tiers';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     AchievementsSectionComponent,
-    LucideCrown,
-    LucideFlame,
-    LucideInfo,
-    LucideRefreshCw,
-    LucideTrophy,
-    LucideUser,
     SpinnerComponent,
     StateMessageComponent,
     StatTileComponent,
+    LucideDynamicIcon,
   ],
 })
 export class StatsPageComponent {
+  protected readonly icons = { ...ICONS, error: ICONS.ServerCrash };
   private readonly api = inject(ApiService);
   private readonly dialog = inject(Dialog);
   private readonly router = inject(Router);
   private readonly isMobile = inject(BreakpointObserver);
   protected readonly stats = rxResource({ stream: () => this.api.getMyStats() });
-  protected readonly icons = { error: LucideServerCrash };
 
   protected openTiers() {
     // Phones get a full page; larger screens keep the dialog.
@@ -103,12 +116,12 @@ export class StatsPageComponent {
     const d = this.derived();
     if (!s || !d) return [];
     return [
-      { label: 'Games played', value: s.gamesPlayed, icon: LucideGamepad2 },
-      { label: 'Rounds won', value: s.roundsWon, icon: LucideAward },
-      { label: 'Rounds played', value: d.totalRounds, icon: LucideSwords },
-      { label: 'Avg wins / game', value: d.avgRounds, icon: LucideRepeat },
-      { label: 'Duels played', value: s.duelsPlayed ?? 0, icon: LucideUsers },
-      { label: 'Duels won', value: s.duelsWon ?? 0, icon: LucideMedal },
+      { label: 'Games played', value: s.gamesPlayed, icon: ICONS.Gamepad2 },
+      { label: 'Rounds won', value: s.roundsWon, icon: ICONS.Award },
+      { label: 'Rounds played', value: d.totalRounds, icon: ICONS.Swords },
+      { label: 'Avg wins / game', value: d.avgRounds, icon: ICONS.Repeat },
+      { label: 'Duels played', value: s.duelsPlayed ?? 0, icon: ICONS.Users },
+      { label: 'Duels won', value: s.duelsWon ?? 0, icon: ICONS.Medal },
     ];
   });
 }

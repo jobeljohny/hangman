@@ -1,6 +1,6 @@
 <div class="page">
   <header class="head">
-    <h1 class="page-title"><svg lucideCrown></svg> Leaderboard</h1>
+    <h1 class="page-title"><svg [lucideIcon]="icons.Crown"></svg> Leaderboard</h1>
     @if (mine(); as m) {
       <p class="summary">
         You're <strong>#{{ m.pos }}</strong> with <strong>{{ m.highscore }}</strong> pts
@@ -14,7 +14,7 @@
   } @else if (entries.error()) {
     <app-state-message [icon]="icons.error" message="The leaderboard is unavailable right now.">
       <button type="button" class="btn btn--secondary btn--sm" (click)="entries.reload()">
-        <svg lucideRefreshCw></svg> Try again
+        <svg [lucideIcon]="icons.RefreshCw"></svg> Try again
       </button>
     </app-state-message>
   } @else if (rows().length) {
@@ -26,8 +26,8 @@
           <span class="tier"><svg [lucideIcon]="p.tier.icon"></svg>{{ p.tier.name }}</span>
           <span class="pod-score">{{ p.highscore }}</span>
           <span class="pod-stats">
-            <span class="pod-streak" title="Best streak"><svg lucideFlame></svg>{{ p.bestStreak }}<span class="lbl"> streak</span></span>
-            <span class="pod-streak" [title]="p.achievements === 1 ? 'achievement' : 'achievements'"><svg lucideTrophy></svg>{{ p.achievements }}<span class="lbl"> {{ p.achievements === 1 ? 'achievement' : 'achievements' }}</span></span>
+            <span class="pod-streak" title="Best streak"><svg [lucideIcon]="icons.Flame"></svg>{{ p.bestStreak }}<span class="lbl"> streak</span></span>
+            <span class="pod-streak" [title]="p.achievements === 1 ? 'achievement' : 'achievements'"><svg [lucideIcon]="icons.Trophy"></svg>{{ p.achievements }}<span class="lbl"> {{ p.achievements === 1 ? 'achievement' : 'achievements' }}</span></span>
           </span>
         </div>
       }
@@ -40,9 +40,9 @@
           <tr>
             <th scope="col" class="rank">Rank</th>
             <th scope="col">Player</th>
-            <th scope="col" class="num col-extra"><svg lucideFlame></svg>Streak</th>
+            <th scope="col" class="num col-extra"><svg [lucideIcon]="icons.Flame"></svg>Streak</th>
             <th scope="col" class="num col-extra">
-              <svg lucideTrophy></svg><span class="long">Achievements</span><abbr class="short" title="Achievements">Ach.</abbr>
+              <svg [lucideIcon]="icons.Trophy"></svg><span class="long">Achievements</span><abbr class="short" title="Achievements">Ach.</abbr>
             </th>
             <th scope="col" class="num">Score</th>
           </tr>
@@ -54,7 +54,7 @@
               <td>
                 <span class="player">{{ r.username }}@if (r.username === me()) {<span class="you">you</span>}</span>
                 <span class="tier"><svg [lucideIcon]="r.tier.icon"></svg>{{ r.tier.name }}</span>
-                <span class="mini"><svg lucideFlame></svg>{{ r.bestStreak }} <svg lucideTrophy></svg>{{ r.achievements }}</span>
+                <span class="mini"><svg [lucideIcon]="icons.Flame"></svg>{{ r.bestStreak }} <svg [lucideIcon]="icons.Trophy"></svg>{{ r.achievements }}</span>
               </td>
               <td class="num streak col-extra">{{ r.bestStreak }}</td>
               <td class="num streak col-extra">{{ r.achievements }}</td>
@@ -69,7 +69,7 @@
                 <td>
                   <span class="player">{{ m.username }}<span class="you">you</span></span>
                   <span class="tier"><svg [lucideIcon]="m.tier.icon"></svg>{{ m.tier.name }}</span>
-                  <span class="mini"><svg lucideFlame></svg>{{ m.bestStreak }} <svg lucideTrophy></svg>{{ m.achievements }}</span>
+                  <span class="mini"><svg [lucideIcon]="icons.Flame"></svg>{{ m.bestStreak }} <svg [lucideIcon]="icons.Trophy"></svg>{{ m.achievements }}</span>
                 </td>
                 <td class="num streak col-extra">{{ m.bestStreak }}</td>
                 <td class="num streak col-extra">{{ m.achievements }}</td>

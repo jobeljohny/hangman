@@ -7,7 +7,7 @@
       }
     </div>
     <button type="button" class="btn btn--secondary btn--sm" [disabled]="overview.isLoading()" (click)="reload()">
-      <svg lucideRefreshCw [class.spin]="overview.isLoading()"></svg> Refresh
+      <svg [lucideIcon]="icons.RefreshCw" [class.spin]="overview.isLoading()"></svg> Refresh
     </button>
   </header>
 
@@ -135,7 +135,7 @@
       <!-- Achievements -->
       @if (achievements(); as a) {
         <section class="card panel span-8">
-          <h2><svg lucideAward aria-hidden="true"></svg> Achievements</h2>
+          <h2><svg [lucideIcon]="icons.Award" aria-hidden="true"></svg> Achievements</h2>
           <p class="sub">
             Share of players with at least one game.
             {{ a.catalogSize - a.unclaimed }} of {{ a.catalogSize }} have been unlocked by someone;
@@ -188,7 +188,7 @@
 
       <!-- Catalogue -->
       <section class="card panel span-6">
-        <h2><svg lucideFilm aria-hidden="true"></svg> Movie catalogue</h2>
+        <h2><svg [lucideIcon]="icons.Film" aria-hidden="true"></svg> Movie catalogue</h2>
         <div class="stats-row">
           <div><strong>{{ o.catalogue.active | number }}</strong><span>active</span></div>
           <div><strong>{{ o.catalogue.total - o.catalogue.active | number }}</strong><span>inactive</span></div>
@@ -220,7 +220,7 @@
 
       <!-- Maintenance -->
       <section class="card panel span-12 maintenance">
-        <h2><svg lucideWrench aria-hidden="true"></svg> Maintenance</h2>
+        <h2><svg [lucideIcon]="icons.Wrench" aria-hidden="true"></svg> Maintenance</h2>
         <div class="tools">
           <div>
             <h3>Backfill achievements</h3>

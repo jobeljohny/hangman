@@ -1,7 +1,11 @@
-import { LucideCheck, LucideWifiOff, LucideX } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { Check, WifiOff, X } from 'lucide';
+import { iconSet } from '../../../core/lucide';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { DuelPlayer } from '@hangman/shared';
 import { DuelAvatarComponent } from './duel-avatar.component';
+
+const ICONS = iconSet({ Check, WifiOff, X });
 
 /**
  * Opponents during a round: a pill per player with their state only (never their letters). Playing
@@ -10,7 +14,7 @@ import { DuelAvatarComponent } from './duel-avatar.component';
 @Component({
   selector: 'app-opponent-strip',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DuelAvatarComponent, LucideCheck, LucideX, LucideWifiOff],
+  imports: [DuelAvatarComponent, LucideDynamicIcon],
   host: { '[class.crowded]': 'players().length >= 3' },
   template: `
     @for (p of players(); track p.uid) {
@@ -19,13 +23,13 @@ import { DuelAvatarComponent } from './duel-avatar.component';
           <app-duel-avatar [uid]="p.uid" [name]="p.username" [size]="28" />
           @switch (state(p)) {
             @case ('solved') {
-              <span class="badge"><svg lucideCheck></svg></span>
+              <span class="badge"><svg [lucideIcon]="icons.Check"></svg></span>
             }
             @case ('failed') {
-              <span class="badge"><svg lucideX></svg></span>
+              <span class="badge"><svg [lucideIcon]="icons.X"></svg></span>
             }
             @case ('away') {
-              <span class="badge"><svg lucideWifiOff></svg></span>
+              <span class="badge"><svg [lucideIcon]="icons.WifiOff"></svg></span>
             }
           }
         </span>
@@ -207,6 +211,7 @@ import { DuelAvatarComponent } from './duel-avatar.component';
   `,
 })
 export class OpponentStripComponent {
+  protected readonly icons = ICONS;
   readonly players = input.required<readonly DuelPlayer[]>();
 
   /** One visual state per pill; a departed player wins over everything, then being offline. */
