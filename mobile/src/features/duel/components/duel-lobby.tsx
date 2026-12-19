@@ -1,14 +1,14 @@
 import { Crown, DoorOpen, Play, Share2, WifiOff } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeInRight } from 'react-native-reanimated';
 import { DUEL_ROUND_OPTIONS, MAX_DUEL_PLAYERS, MIN_DUEL_PLAYERS, tierFor, type DuelRoom, type DuelRounds } from '@hangman/shared';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
-import { CONTENT_ICONS } from '@/components/content-icons';
 import { SegmentedControl } from '@/components/segmented-control';
 import { FONT, RADIUS, SPACE, useAppTheme } from '@/theme';
 import { DuelAvatar } from './duel-avatar';
+import { Fade, Kicker, TierTag, YouTag } from './duel-ui';
 
 interface DuelLobbyProps {
   room: DuelRoom;
@@ -22,61 +22,87 @@ interface DuelLobbyProps {
 
 const ROUND_OPTIONS = DUEL_ROUND_OPTIONS.map((n) => ({ value: String(n) as `${DuelRounds}`, label: `${n} rounds` }));
 
-/** Waiting room: the code to share, who's in, and (for the host) rounds + start. */
+/** Waiting room: the code on hangman slots, who's in, then (for the host) rounds + start. */
 export function DuelLobby({ room, meUid, isHost, onConfigure, onStart, onShare, onLeave }: DuelLobbyProps) {
   const { colors } = useAppTheme();
   const canStart = room.players.filter((p) => p.connected).length >= MIN_DUEL_PLAYERS;
-  const emptySlots = Math.max(0, MAX_DUEL_PLAYERS - room.players.length);
-  const card = { backgroundColor: colors.surface, borderColor: colors.border };
+  const openSeats = MAX_DUEL_PLAYERS - room.players.length;
 
   return (
     <View style={styles.root}>
-      <View style={[styles.card, styles.invite, card]}>
-        <AppText variant="caption" color="textMuted" style={styles.cap}>
-          ROOM CODE
-        </AppText>
-        <AppText selectable color="accent" accessibilityLabel={`Room code ${[...room.code].join(' ')}`} style={styles.code}>
-          {room.code}
-        </AppText>
+      <View style={styles.room}>
+        <Kicker>Room code</Kicker>
+        <View style={styles.code} accessible accessibilityLabel={`Room code ${[...room.code].join(' ')}`}>
+          {[...room.code].map((ch, i) => (
+            <Animated.View
+              key={i}
+              entering={FadeInDown.delay(i * 60).duration(350)}
+              style={[styles.slot, { borderBottomColor: colors.accent }]}>
+              <AppText color="accent" maxFontSizeMultiplier={1} style={styles.slotChar}>
+                {ch}
+              </AppText>
+            </Animated.View>
+          ))}
+        </View>
         <Button label="Invite friends" variant="secondary" icon={<Share2 size={18} color={colors.text} />} onPress={onShare} />
       </View>
 
-      <View style={styles.players}>
-        <View style={styles.heading}>
-          <AppText variant="heading">Players</AppText>
-          <AppText color="textMuted">
-            {room.players.length}/{MAX_DUEL_PLAYERS}
+      <View>
+        <View style={styles.playersHead}>
+          <AppText variant="title" accessibilityRole="header">
+            Players
           </AppText>
+          <View style={styles.seats} accessible accessibilityLabel={`${room.players.length} of ${MAX_DUEL_PLAYERS} seats taken`}>
+            {Array.from({ length: MAX_DUEL_PLAYERS }, (_, i) => (
+              <View
+                key={i}
+                style={[
+                  styles.seat,
+                  i < room.players.length ? { backgroundColor: colors.accent } : { borderColor: colors.borderStrong, borderWidth: 1 },
+                ]}
+              />
+            ))}
+            <AppText color="textMuted" style={styles.seatCount}>
+              {room.players.length}/{MAX_DUEL_PLAYERS}
+            </AppText>
+          </View>
         </View>
+
         {room.players.map((p) => {
-          const tier = tierFor(p.roundsWon);
-          const TierIcon = CONTENT_ICONS[tier.icon];
+          const me = p.uid === meUid;
           const host = p.uid === room.hostUid;
-          const rank = p.rank === null ? 'Unranked' : `#${p.rank}`;
+          const tier = tierFor(p.roundsWon);
+          const rank = p.rank === null ? 'unranked' : `rank ${p.rank}`;
           return (
             <Animated.View
               key={p.uid}
-              entering={FadeInDown.duration(280)}
+              entering={FadeInRight.duration(280)}
               accessible
-              accessibilityLabel={`${p.username}${p.uid === meUid ? ' (you)' : ''}${host ? ', host' : ''}, ${tier.name}, ${rank}${p.connected ? '' : ', away'}`}
-              style={[styles.player, card, p.uid === meUid && { borderColor: colors.accent }, !p.connected && styles.away]}>
-              <DuelAvatar uid={p.uid} name={p.username} size={40} />
+              accessibilityLabel={`${p.username}${me ? ' (you)' : ''}${host ? ', host' : ''}, ${tier.name}, ${rank}${p.connected ? '' : ', away'}`}
+              style={[styles.player, { borderTopColor: colors.border }, !p.connected && styles.away]}>
+              {me && <Fade color={colors.accent} opacity={0.14} />}
+              <DuelAvatar uid={p.uid} name={p.username} size={44} />
               <View style={styles.who}>
                 <View style={styles.nameRow}>
                   <AppText numberOfLines={1} style={styles.name}>
                     {p.username}
                   </AppText>
-                  {host && <Crown size={16} color={colors.accent} />}
+                  {host && <Crown size={15} color={colors.accent} />}
+                  {me && <YouTag />}
                 </View>
-                <View style={styles.meta}>
-                  <TierIcon size={13} color={colors.textMuted} />
-                  <AppText variant="caption" color="textMuted">
-                    {tier.name} · {rank}
+                <TierTag roundsWon={p.roundsWon} />
+              </View>
+              {p.connected ? (
+                <View style={styles.rank}>
+                  <AppText color="textFaint" style={styles.rankLabel}>
+                    RANK
+                  </AppText>
+                  <AppText color={p.rank === null ? 'textFaint' : 'text'} style={styles.rankValue}>
+                    {p.rank === null ? '—' : `#${p.rank}`}
                   </AppText>
                 </View>
-              </View>
-              {!p.connected && (
-                <View style={styles.meta}>
+              ) : (
+                <View style={styles.awayTag}>
                   <WifiOff size={13} color={colors.textMuted} />
                   <AppText variant="caption" color="textMuted">
                     away
@@ -86,19 +112,26 @@ export function DuelLobby({ room, meUid, isHost, onConfigure, onStart, onShare, 
             </Animated.View>
           );
         })}
-        {Array.from({ length: emptySlots }, (_, i) => (
-          <View key={i} style={[styles.player, styles.empty, { borderColor: colors.border }]}>
+        {/* One open seat is hint enough; the counter shows the rest. */}
+        {openSeats > 0 && (
+          <View style={[styles.player, { borderTopColor: colors.border }]} importantForAccessibility="no-hide-descendants">
+            <View style={[styles.ghost, { borderColor: colors.borderStrong }]} />
             <AppText variant="caption" color="textFaint">
-              Waiting for a player…
+              {openSeats === 1 ? 'One open seat' : `${openSeats} open seats`}
             </AppText>
           </View>
-        ))}
+        )}
       </View>
 
-      <View style={[styles.card, card]}>
-        <AppText variant="caption" color="textMuted" style={styles.cap}>
-          ROUNDS
-        </AppText>
+      <View style={[styles.setup, { borderTopColor: colors.border }]}>
+        <View style={styles.roundsRow}>
+          <Kicker color="textMuted">Rounds</Kicker>
+          {!isHost && (
+            <AppText color="accent" style={styles.roundsValue}>
+              {room.rounds}
+            </AppText>
+          )}
+        </View>
         {isHost ? (
           <>
             <SegmentedControl
@@ -124,19 +157,14 @@ export function DuelLobby({ room, meUid, isHost, onConfigure, onStart, onShare, 
                 START DUEL
               </AppText>
             </Pressable>
-            {!canStart && (
-              <AppText variant="caption" color="textMuted" style={styles.hint}>
-                Share the code: you need at least {MIN_DUEL_PLAYERS} players.
-              </AppText>
-            )}
-          </>
-        ) : (
-          <>
-            <AppText variant="title">{room.rounds} rounds</AppText>
-            <AppText variant="caption" color="textMuted">
-              Waiting for the host to start…
+            <AppText variant="caption" color="textMuted" style={styles.center}>
+              {canStart ? 'Everyone in? The room locks once you start.' : `Share the code: you need at least ${MIN_DUEL_PLAYERS} players.`}
             </AppText>
           </>
+        ) : (
+          <View style={[styles.waiting, { backgroundColor: colors.accentSoft }]} accessibilityLiveRegion="polite">
+            <AppText variant="label">Waiting for the host to start…</AppText>
+          </View>
         )}
       </View>
 
@@ -151,39 +179,41 @@ export function DuelLobby({ room, meUid, isHost, onConfigure, onStart, onShare, 
 }
 
 const styles = StyleSheet.create({
-  root: { gap: SPACE[4] },
-  card: { borderWidth: 1, borderRadius: RADIUS.lg, padding: SPACE[4], gap: SPACE[3] },
-  cap: { fontWeight: '600', letterSpacing: 1.5 },
-  invite: { alignItems: 'center' },
-  code: { fontFamily: FONT.display, fontSize: 52, lineHeight: 56, letterSpacing: 8, paddingLeft: 8 },
-  players: { gap: SPACE[2] },
-  heading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  root: { gap: SPACE[5] },
+  room: { alignItems: 'center', gap: SPACE[3] },
+  code: { flexDirection: 'row', gap: 7, marginBottom: SPACE[1] },
+  slot: { width: 40, height: 54, borderBottomWidth: 3, alignItems: 'center', justifyContent: 'flex-end' },
+  slotChar: { fontFamily: FONT.display, fontSize: 48, lineHeight: 50, includeFontPadding: false },
+  playersHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: SPACE[2] },
+  seats: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  seat: { width: 8, height: 8, borderRadius: 4 },
+  seatCount: { fontFamily: FONT.display, fontSize: 20, lineHeight: 24, marginLeft: SPACE[2] },
   player: {
-    minHeight: 60,
+    minHeight: 66,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACE[3],
     paddingVertical: SPACE[2],
-    paddingHorizontal: SPACE[3],
-    borderWidth: 1,
-    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACE[2],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
   },
   away: { opacity: 0.5 },
-  empty: { justifyContent: 'center', borderStyle: 'dashed' },
-  who: { flex: 1, minWidth: 0 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE[1] },
-  name: { flexShrink: 1, fontWeight: '600' },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: SPACE[1] },
-  start: {
-    minHeight: 52,
-    borderRadius: RADIUS.pill,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACE[2],
-  },
+  who: { flex: 1, minWidth: 0, gap: 2 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE[2] },
+  name: { flexShrink: 1, fontFamily: FONT.display, fontSize: 21, lineHeight: 24, letterSpacing: 0.8 },
+  rank: { alignItems: 'flex-end' },
+  rankLabel: { fontSize: 9, lineHeight: 11, fontWeight: '600', letterSpacing: 1.3 },
+  rankValue: { fontFamily: FONT.display, fontSize: 24, lineHeight: 26, fontVariant: ['tabular-nums'] },
+  awayTag: { flexDirection: 'row', alignItems: 'center', gap: SPACE[1] },
+  ghost: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderStyle: 'dashed' },
+  setup: { gap: SPACE[3], paddingTop: SPACE[5], borderTopWidth: StyleSheet.hairlineWidth },
+  roundsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  roundsValue: { fontFamily: FONT.display, fontSize: 30, lineHeight: 32 },
+  start: { minHeight: 54, borderRadius: RADIUS.pill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACE[2] },
   startLabel: { fontFamily: FONT.display, fontSize: 24, lineHeight: 28, letterSpacing: 3, paddingTop: 2 },
   disabled: { opacity: 0.5 },
-  hint: { textAlign: 'center' },
+  center: { textAlign: 'center' },
+  waiting: { minHeight: 48, borderRadius: RADIUS.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: SPACE[4] },
   leave: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: SPACE[2], padding: SPACE[3] },
 });

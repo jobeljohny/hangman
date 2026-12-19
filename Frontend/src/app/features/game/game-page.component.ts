@@ -1,6 +1,6 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { Dialog } from '@angular/cdk/dialog';
-import { LucideKeyboard, LucideBinary, LucideClapperboard } from '@lucide/angular';
+import { LucideKeyboard, LucideBinary } from '@lucide/angular';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -12,6 +12,7 @@ import { GameHudComponent } from './components/game-hud/game-hud.component';
 import { GuessFeedbackComponent } from './components/guess-feedback/guess-feedback.component';
 import { HangmanFigureComponent } from './components/hangman-figure/hangman-figure.component';
 import { KeypadComponent } from './components/keypad/keypad.component';
+import { MovieClueComponent } from './components/movie-clue/movie-clue.component';
 import { ResultDialogComponent, ResultDialogData } from './components/result-dialog/result-dialog.component';
 import { WordDisplayComponent, WordFlash } from './components/word-display/word-display.component';
 import { GameSessionService } from './data-access/game-session.service';
@@ -37,7 +38,7 @@ const FLASH_MS = 600;
     KeypadComponent,
     LucideKeyboard,
     LucideBinary,
-    LucideClapperboard,
+    MovieClueComponent,
   ],
 })
 export class GamePageComponent implements OnInit {

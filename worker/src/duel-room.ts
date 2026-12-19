@@ -31,7 +31,6 @@ import {
 } from '@hangman/shared';
 import { DurableObject } from 'cloudflare:workers';
 import {
-  GRACE_MS,
   KEY_REGEX,
   MAX_LIVES,
   ROUND_MS,
@@ -74,6 +73,11 @@ import type { Env, GameState } from './types';
 
 /** How long a player can be disconnected in the lobby before being dropped. */
 export const LOBBY_DISCONNECT_GRACE_MS = 60_000;
+/**
+ * How long a round stays open after its 60 s, for guesses still in flight. Much shorter than the solo
+ * game's grace: every player watches the clock sit at 0 until the round ends, so it must feel instant.
+ */
+export const DUEL_GRACE_MS = 600;
 const MAX_FRAMES_PER_SECOND = 30;
 const STATS_RETRY_MS = [5_000, 30_000, 300_000];
 
@@ -631,7 +635,7 @@ export class DuelRoom extends DurableObject<Env> {
   /** When the current phase must advance (the server deadline: with grace while playing). */
   private phaseDeadline(): number | null {
     const room = this.room!;
-    if (room.phase === 'playing') return room.roundStartedAt! + ROUND_MS + GRACE_MS;
+    if (room.phase === 'playing') return room.roundStartedAt! + ROUND_MS + DUEL_GRACE_MS;
     if (room.phase === 'splash' || room.phase === 'reveal' || room.phase === 'standings') return room.phaseEndsAt;
     return null;
   }

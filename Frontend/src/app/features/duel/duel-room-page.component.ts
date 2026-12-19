@@ -1,10 +1,20 @@
 import { DOCUMENT } from '@angular/common';
 import { Dialog } from '@angular/cdk/dialog';
-import { LucideBinary, LucideDoorOpen, LucideHouse, LucideRotateCcw, LucideSwords, LucideTrophy } from '@lucide/angular';
+import {
+  LucideAlarmClockOff,
+  LucideBinary,
+  LucideCircleCheck,
+  LucideCircleX,
+  LucideDoorOpen,
+  LucideHouse,
+  LucideRotateCcw,
+  LucideSwords,
+} from '@lucide/angular';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import {
+  DUEL_STANDINGS_MS,
   DuelEvent,
   DuelPhase,
   GUESSABLE_KEY,
@@ -19,9 +29,13 @@ import { SpinnerComponent } from '../../shared/spinner/spinner.component';
 import { GuessFeedbackComponent } from '../game/components/guess-feedback/guess-feedback.component';
 import { HangmanFigureComponent } from '../game/components/hangman-figure/hangman-figure.component';
 import { KeypadComponent } from '../game/components/keypad/keypad.component';
+import { MovieClueComponent } from '../game/components/movie-clue/movie-clue.component';
 import { WordDisplayComponent, WordFlash } from '../game/components/word-display/word-display.component';
 import { DuelAuthGateComponent } from './components/duel-auth-gate.component';
+import { DuelFinalComponent } from './components/duel-final.component';
+import { DuelHudComponent } from './components/duel-hud.component';
 import { DuelLobbyComponent } from './components/duel-lobby.component';
+import { DuelRevealComponent } from './components/duel-reveal.component';
 import { DuelSplashComponent } from './components/duel-splash.component';
 import { DuelStandingsComponent } from './components/duel-standings.component';
 import { OpponentStripComponent } from './components/opponent-strip.component';
@@ -42,7 +56,10 @@ const IN_DUEL: readonly DuelPhase[] = ['splash', 'playing', 'reveal', 'standings
     RouterLink,
     SpinnerComponent,
     DuelAuthGateComponent,
+    DuelFinalComponent,
+    DuelHudComponent,
     DuelLobbyComponent,
+    DuelRevealComponent,
     DuelSplashComponent,
     DuelStandingsComponent,
     OpponentStripComponent,
@@ -50,12 +67,15 @@ const IN_DUEL: readonly DuelPhase[] = ['splash', 'playing', 'reveal', 'standings
     HangmanFigureComponent,
     GuessFeedbackComponent,
     KeypadComponent,
+    MovieClueComponent,
+    LucideAlarmClockOff,
     LucideBinary,
+    LucideCircleCheck,
+    LucideCircleX,
     LucideDoorOpen,
     LucideHouse,
     LucideRotateCcw,
     LucideSwords,
-    LucideTrophy,
   ],
 })
 export class DuelRoomPageComponent {
@@ -84,19 +104,18 @@ export class DuelRoomPageComponent {
     const b = this.board();
     return b ? b.guessedKeys.filter((k) => !b.wrongKeys.includes(k)) : [];
   });
-  protected readonly playing = computed(() => this.room()?.phase === 'playing' && this.board()?.status === 'playing');
+  /** The clock hit 0: the server ends the round a moment later; no more guesses meanwhile. */
+  protected readonly timeUp = computed(() => this.room()?.phase === 'playing' && this.duel.secondsLeft() <= 0);
+  protected readonly playing = computed(
+    () => this.room()?.phase === 'playing' && this.board()?.status === 'playing' && !this.timeUp(),
+  );
+  protected readonly roundNumbers = computed(() => Array.from({ length: this.room()?.rounds ?? 0 }, (_, i) => i + 1));
+  /** Standings: share of the phase left (0–100), for the bar that drains towards the next round. */
+  protected readonly phaseLeft = computed(() => Math.min(100, (100 * this.duel.secondsLeft() * 1000) / DUEL_STANDINGS_MS));
   protected readonly endMessage = computed(() => {
     const end = this.duel.end();
     return end ? duelEndMessage(end.reason, end.error) : null;
   });
-  protected readonly lowTime = computed(() => this.room()?.phase === 'playing' && this.duel.secondsLeft() <= 10);
-
-  /** Final screen: the winner's name, or null on a shared win / no winner. */
-  protected readonly winner = computed(() => {
-    const result = this.room()?.result;
-    return result?.winnerUid ? (this.duel.playersById().get(result.winnerUid) ?? null) : null;
-  });
-  protected readonly myPlace = computed(() => this.room()?.result?.standings.find((s) => s.uid === this.meUid()) ?? null);
 
   constructor() {
     const destroyRef = inject(DestroyRef);

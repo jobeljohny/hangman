@@ -13,22 +13,33 @@ import Animated, {
 import type { DuelPlayer } from '@hangman/shared';
 
 import { AppText } from '@/components/app-text';
-import { SPACE, useAppTheme } from '@/theme';
+import { FONT, RADIUS, SPACE, useAppTheme } from '@/theme';
 import { DuelAvatar } from './duel-avatar';
 
-const AVATAR = 36;
+const AVATAR = 26;
 
-function label(p: DuelPlayer): string {
-  if (p.status === 'left') return 'left the duel';
-  if (!p.connected) return 'disconnected';
-  if (p.status === 'solved') return 'solved it';
-  if (p.status === 'failed') return 'failed';
-  return 'still playing';
+type State = 'left' | 'away' | 'solved' | 'failed' | 'playing';
+
+/** One visual state per pill: departed wins over everything, then being offline. */
+function stateOf(p: DuelPlayer): State {
+  if (p.status === 'left') return 'left';
+  if (!p.connected) return 'away';
+  if (p.status === 'solved' || p.status === 'failed') return p.status;
+  return 'playing';
 }
 
+const SHORT: Record<State, string> = { left: 'LEFT', away: 'OFFLINE', solved: 'SOLVED', failed: 'OUT', playing: 'GUESSING…' };
+const LABEL: Record<State, string> = {
+  left: 'left the duel',
+  away: 'disconnected',
+  solved: 'solved it',
+  failed: 'failed',
+  playing: 'still playing',
+};
+
 /**
- * Opponents during a round: avatar + state only (never their letters). Playing players blink softly,
- * finished ones get a tick or a cross, disconnected or departed players are dimmed.
+ * Opponents during a round: a pill per player with their state only (never their letters). Playing
+ * players pulse, finished ones get a tick or a cross and a coloured edge, departed or offline ones fade.
  */
 export function OpponentStrip({ players }: { players: readonly DuelPlayer[] }) {
   if (!players.length) return null;
@@ -44,58 +55,83 @@ export function OpponentStrip({ players }: { players: readonly DuelPlayer[] }) {
 function Opponent({ player: p }: { player: DuelPlayer }) {
   const { colors } = useAppTheme();
   const reduceMotion = useReducedMotion();
-  const away = !p.connected || p.status === 'left';
-  const blinking = p.status === 'playing' && !away && !reduceMotion;
+  const state = stateOf(p);
+  const tone =
+    state === 'solved' ? colors.success : state === 'failed' ? colors.danger : state === 'playing' ? colors.accent : colors.textFaint;
+  const blinking = state === 'playing' && !reduceMotion;
 
   const opacity = useSharedValue(1);
   useEffect(() => {
     if (blinking) {
-      opacity.value = withRepeat(withSequence(withTiming(0.45, { duration: 700 }), withTiming(1, { duration: 700 })), -1);
+      opacity.value = withRepeat(withSequence(withTiming(0.35, { duration: 700 }), withTiming(1, { duration: 700 })), -1);
     } else {
       cancelAnimation(opacity);
       opacity.value = 1;
     }
   }, [blinking, opacity]);
-  const blink = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  const pulse = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   return (
-    <View accessible accessibilityLabel={`${p.username}: ${label(p)}`} style={[styles.opponent, away && styles.away]}>
+    <View
+      accessible
+      accessibilityLabel={`${p.username}: ${LABEL[state]}`}
+      style={[
+        styles.pill,
+        { backgroundColor: colors.surface, borderColor: state === 'playing' ? colors.border : tone },
+        (state === 'away' || state === 'left') && styles.faded,
+      ]}>
       <View>
-        <Animated.View style={blink}>
+        <View style={[styles.ring, { borderColor: state === 'playing' ? 'transparent' : tone }]}>
+          {state === 'playing' && <Animated.View style={[StyleSheet.absoluteFill, styles.pulse, { borderColor: colors.accent }, pulse]} />}
           <DuelAvatar uid={p.uid} name={p.username} size={AVATAR} />
-        </Animated.View>
-        {p.status === 'solved' && (
-          <View style={[styles.badge, { backgroundColor: colors.success, borderColor: colors.bg }]}>
-            <Check size={11} color="#fff" strokeWidth={3.5} />
-          </View>
-        )}
-        {p.status === 'failed' && (
-          <View style={[styles.badge, { backgroundColor: colors.danger, borderColor: colors.bg }]}>
-            <X size={11} color="#fff" strokeWidth={3.5} />
+        </View>
+        {(state === 'solved' || state === 'failed') && (
+          <View style={[styles.badge, { backgroundColor: tone, borderColor: colors.surface }]}>
+            {state === 'solved' ? <Check size={9} color="#fff" strokeWidth={4} /> : <X size={9} color="#fff" strokeWidth={4} />}
           </View>
         )}
       </View>
-      <AppText variant="caption" color="textMuted" numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.name}>
-        {p.username}
-      </AppText>
+      <View style={styles.text}>
+        <AppText numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.name, state === 'left' && styles.struck]}>
+          {p.username}
+        </AppText>
+        <AppText maxFontSizeMultiplier={1.2} style={[styles.status, { color: state === 'playing' ? colors.textMuted : tone }]}>
+          {SHORT[state]}
+        </AppText>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  strip: { flexDirection: 'row', justifyContent: 'center', gap: SPACE[3] },
-  opponent: { alignItems: 'center', gap: 2, width: 60 },
-  away: { opacity: 0.4 },
+  strip: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: SPACE[2] },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE[2],
+    maxWidth: 160,
+    paddingVertical: 3,
+    paddingLeft: 3,
+    paddingRight: SPACE[3],
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+  },
+  faded: { opacity: 0.45 },
+  ring: { borderRadius: (AVATAR + 6) / 2, borderWidth: 1.5, padding: 1.5 },
+  pulse: { borderRadius: (AVATAR + 6) / 2, borderWidth: 1.5 },
   badge: {
     position: 'absolute',
     right: -4,
     bottom: -4,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  name: { fontSize: 11, lineHeight: 14, maxWidth: 60 },
+  text: { flexShrink: 1, minWidth: 0 },
+  name: { fontFamily: FONT.display, fontSize: 16, lineHeight: 18, letterSpacing: 0.6 },
+  struck: { textDecorationLine: 'line-through' },
+  status: { fontSize: 8, lineHeight: 10, fontWeight: '700', letterSpacing: 1.1 },
 });

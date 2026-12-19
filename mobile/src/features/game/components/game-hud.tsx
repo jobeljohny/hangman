@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   cancelAnimation,
@@ -20,12 +20,14 @@ interface GameHudProps {
   score: number;
   secondsLeft: number;
   totalSeconds: number;
+  /** Shown before the round counter (duels: the leave button). */
+  leading?: ReactNode;
 }
 
 const LOW_SECONDS = 10;
 
 /** Round, countdown and score, with a time bar that fades from green to red (as on the web). */
-export function GameHud({ round, rounds, score, secondsLeft, totalSeconds }: GameHudProps) {
+export function GameHud({ round, rounds, score, secondsLeft, totalSeconds, leading }: GameHudProps) {
   const { colors } = useAppTheme();
   const fraction = totalSeconds > 0 ? secondsLeft / totalSeconds : 0;
   const low = secondsLeft <= LOW_SECONDS;
@@ -53,7 +55,10 @@ export function GameHud({ round, rounds, score, secondsLeft, totalSeconds }: Gam
   return (
     <View>
       <View style={styles.stats}>
-        <Stat label="Round" value={rounds ? `${round}/${rounds}` : round} />
+        <View style={styles.start}>
+          {leading}
+          <Stat label="Round" value={rounds ? `${round}/${rounds}` : round} />
+        </View>
         <Animated.Text
           accessibilityRole="timer"
           accessibilityLabel={`${secondsLeft} seconds left`}
@@ -85,6 +90,7 @@ function Stat({ label, value, end }: { label: string; value: number | string; en
 
 const styles = StyleSheet.create({
   stats: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: SPACE[2] },
+  start: { flexDirection: 'row', alignItems: 'center', gap: SPACE[3] },
   end: { alignItems: 'flex-end' },
   label: { fontWeight: '600', letterSpacing: 1.5, fontSize: 11 },
   value: { fontSize: 26, lineHeight: 28, fontVariant: ['tabular-nums'] },

@@ -1,10 +1,11 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
-import { DoorOpen, House, RotateCcw, Swords } from 'lucide-react-native';
+import { House, RotateCcw, Swords } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
+  DUEL_STANDINGS_MS,
   SITE_INFO,
   duelEndMessage,
   duelShareUrl,
@@ -26,6 +27,7 @@ import { DuelReveal } from '@/features/duel/components/duel-reveal';
 import { DuelRound } from '@/features/duel/components/duel-round';
 import { DuelSplash } from '@/features/duel/components/duel-splash';
 import { DuelStandings } from '@/features/duel/components/duel-standings';
+import { Countdown, DuelTopBar, Kicker } from '@/features/duel/components/duel-ui';
 import { useDuelSession } from '@/features/duel/use-duel-session';
 import type { WordFlash } from '@/features/game/components/word-display';
 import { cue, preloadGameSounds } from '@/features/game/feedback';
@@ -200,6 +202,7 @@ function DuelRoomView({ code, uid }: { code: string; uid: string }) {
           feedback={feedback}
           flash={flash}
           onPress={press}
+          onLeave={leave}
         />
       </View>
     );
@@ -209,86 +212,74 @@ function DuelRoomView({ code, uid }: { code: string; uid: string }) {
     return (
       <View style={styles.fill}>
         {reconnecting}
+        <DuelTopBar rounds={room.rounds} done={0} onLeave={leave} />
         <DuelSplash players={room.players} rounds={room.rounds} secondsLeft={secondsLeft} meUid={uid} />
-        <LeaveLink onPress={leave} />
       </View>
     );
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.scroll}>
-      {reconnecting}
-      {room.phase === 'lobby' && (
-        <DuelLobby
-          room={room}
-          meUid={uid}
-          isHost={isHost}
-          onConfigure={(rounds) => session.configure(rounds)}
-          onStart={() => session.start()}
-          onShare={share}
-          onLeave={leave}
-        />
+    <View style={styles.root}>
+      {(room.phase === 'reveal' || room.phase === 'standings') && (
+        <View style={styles.bar}>
+          <DuelTopBar rounds={room.rounds} done={room.round} onLeave={leave} />
+        </View>
       )}
+      <ScrollView contentContainerStyle={styles.scroll}>
+        {reconnecting}
+        {room.phase === 'lobby' && (
+          <DuelLobby
+            room={room}
+            meUid={uid}
+            isHost={isHost}
+            onConfigure={(rounds) => session.configure(rounds)}
+            onStart={() => session.start()}
+            onShare={share}
+            onLeave={leave}
+          />
+        )}
 
-      {room.phase === 'reveal' && room.reveal && (
-        <>
-          <DuelReveal reveal={room.reveal} rounds={room.rounds} players={playersById} meUid={uid} secondsLeft={secondsLeft} />
-          <LeaveLink onPress={leave} />
-        </>
-      )}
+        {room.phase === 'reveal' && room.reveal && (
+          <>
+            <DuelReveal reveal={room.reveal} rounds={room.rounds} players={room.players} meUid={uid} secondsLeft={secondsLeft} />
+          </>
+        )}
 
-      {room.phase === 'standings' && room.reveal && (
-        <>
-          <View style={styles.standingsHead}>
-            <AppText variant="title" accessibilityRole="header">
-              Standings
-            </AppText>
-            <AppText variant="caption" color="textMuted">
-              after round {room.reveal.round} of {room.rounds}
-            </AppText>
-          </View>
-          <DuelStandings standings={room.reveal.standings} players={playersById} meUid={uid} points={room.reveal.points} animate />
-          <AppText variant="caption" color="textFaint" style={styles.next}>
-            Round {room.round + 1} in {secondsLeft}…
-          </AppText>
-          <LeaveLink onPress={leave} />
-        </>
-      )}
+        {room.phase === 'standings' && room.reveal && (
+          <>
+            <View style={styles.standingsHead}>
+              <Kicker>{`After round ${room.reveal.round} of ${room.rounds}`}</Kicker>
+              <AppText variant="display" accessibilityRole="header">
+                Standings
+              </AppText>
+            </View>
+            <DuelStandings standings={room.reveal.standings} players={playersById} meUid={uid} points={room.reveal.points} animate />
+            <Countdown secondsLeft={secondsLeft} totalMs={DUEL_STANDINGS_MS} label={`Round ${room.round + 1} in ${secondsLeft}`} />
+          </>
+        )}
 
-      {room.phase === 'final' && room.result && (
-        <DuelFinal
-          result={room.result}
-          players={playersById}
-          meUid={uid}
-          isHost={isHost}
-          onRematch={() => session.rematch()}
-          onLeave={leave}
-        />
-      )}
-    </ScrollView>
-  );
-}
-
-function LeaveLink({ onPress }: { onPress: () => void }) {
-  const { colors } = useAppTheme();
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.leave, pressed && { opacity: 0.6 }]}>
-      <DoorOpen size={16} color={colors.textMuted} />
-      <AppText variant="label" color="textMuted">
-        Leave duel
-      </AppText>
-    </Pressable>
+        {room.phase === 'final' && room.result && (
+          <DuelFinal
+            result={room.result}
+            players={playersById}
+            meUid={uid}
+            isHost={isHost}
+            onRematch={() => session.rematch()}
+            onLeave={leave}
+          />
+        )}
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
   fill: { flex: 1, paddingHorizontal: SPACE[4], paddingTop: SPACE[3], paddingBottom: SPACE[3], gap: SPACE[2] },
+  bar: { paddingHorizontal: SPACE[4], paddingTop: SPACE[3] },
   scroll: { flexGrow: 1, justifyContent: 'center', padding: SPACE[4], gap: SPACE[4] },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACE[3], padding: SPACE[4] },
   stateActions: { alignSelf: 'stretch', gap: SPACE[3] },
   reconnecting: { textAlign: 'center' },
-  standingsHead: { alignItems: 'center' },
-  next: { textAlign: 'center' },
-  leave: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: SPACE[2], padding: SPACE[3] },
+  standingsHead: { alignItems: 'center', gap: SPACE[1] },
 });

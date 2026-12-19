@@ -19,8 +19,11 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       line-height: 1;
       padding-top: 2px; // optically centre the display font
       color: #fff;
-      background: hsl(var(--hue) 55% 42%);
-      box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      background: linear-gradient(150deg, hsl(var(--hue) 62% 56%), hsl(var(--hue) 58% 36%));
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.25),
+        inset 0 -3px 0 rgba(0, 0, 0, 0.18);
     }
   `,
 })

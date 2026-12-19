@@ -2,8 +2,8 @@ import { createExecutionContext, env, runDurableObjectAlarm, runInDurableObject,
 import { DUEL_CLOSE, DUEL_PROTOCOL_VERSION, WS_CLOSE, isRoomCode, type DuelRoom as DuelRoomView } from '@hangman/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/index';
-import { LOBBY_DISCONNECT_GRACE_MS, type DuelRoom, type RoomState } from '../src/duel-room';
-import { GRACE_MS, ROUND_MS } from '../src/game-logic';
+import { DUEL_GRACE_MS, LOBBY_DISCONNECT_GRACE_MS, type DuelRoom, type RoomState } from '../src/duel-room';
+import { ROUND_MS } from '../src/game-logic';
 import { call, createProfile, missingKeys, setupAuth, wrongKeysFor } from './helpers';
 
 beforeAll(setupAuth);
@@ -311,7 +311,7 @@ describe('DuelRoom lobby', () => {
 /** Moves the current timed phase past its deadline and runs the alarm. */
 async function fastForward(code: string) {
   await patch(code, (r) => {
-    const past = Date.now() - ROUND_MS - GRACE_MS - 1;
+    const past = Date.now() - ROUND_MS - DUEL_GRACE_MS - 1;
     if (r.phase === 'playing') r.roundStartedAt = past;
     r.phaseEndsAt = past;
   });

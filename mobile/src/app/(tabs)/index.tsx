@@ -48,11 +48,14 @@ export default function PlayScreen() {
             style={({ pressed }) => [
               styles.action,
               styles.duel,
-              { backgroundColor: colors.surface, borderColor: colors.borderStrong },
+              // Accent-tinted rather than white on dark: reads as the same weight as Play.
+              { backgroundColor: colors.accentSoft, borderColor: colors.accent },
               pressed && styles.pressed,
             ]}>
-            <Swords size={20} color={colors.text} />
-            <AppText style={styles.actionLabel}>DUEL</AppText>
+            <Swords size={20} color={colors.accent} strokeWidth={1.75} />
+            <AppText color="accent" style={styles.actionLabel}>
+              DUEL
+            </AppText>
           </Pressable>
         </View>
 

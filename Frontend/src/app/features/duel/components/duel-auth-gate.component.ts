@@ -15,25 +15,32 @@ import { AuthDialogService } from '../../auth/auth-dialog.service';
   imports: [SpinnerComponent, LucideLogIn, LucideSwords],
   template: `
     @if (!ready()) {
-      <app-spinner label="Loading" />
+      <div class="center"><app-spinner label="Loading" /></div>
     } @else if (auth.isLoggedIn()) {
       <ng-content />
     } @else {
-      <div class="gate card">
-        <svg lucideSwords class="icon"></svg>
-        <h2>{{ heading() }}</h2>
-        @if (auth.isSignedIn()) {
-          <p>Choose a username to start duelling.</p>
-          <button type="button" class="btn btn--primary" (click)="dialogs.openOnboarding()">Choose a username</button>
-        } @else {
-          <p>Duels are for signed-in players: your wins are saved to your stats.</p>
-          <button type="button" class="btn btn--primary" (click)="dialogs.openLogin()"><svg lucideLogIn></svg> Sign in</button>
-        }
+      <div class="center">
+        <div class="gate">
+          <svg lucideSwords class="icon"></svg>
+          <h2>{{ heading() }}</h2>
+          @if (auth.isSignedIn()) {
+            <p>Choose a username to start duelling.</p>
+            <button type="button" class="btn btn--primary" (click)="dialogs.openOnboarding()">Choose a username</button>
+          } @else {
+            <p>Duels are for signed-in players: your wins are saved to your stats.</p>
+            <button type="button" class="btn btn--primary" (click)="dialogs.openLogin()"><svg lucideLogIn></svg> Sign in</button>
+          }
+        </div>
       </div>
     }
   `,
   styles: `
+    // Full width, never sized by its content: otherwise the screens inside reflow as players join.
     :host {
+      display: block;
+      width: 100%;
+    }
+    .center {
       display: grid;
       place-items: center;
       min-height: 40vh;
@@ -44,7 +51,7 @@ import { AuthDialogService } from '../../auth/auth-dialog.service';
       align-items: center;
       gap: var(--space-3);
       max-width: 420px;
-      padding: var(--space-6);
+      padding: var(--space-6) var(--space-4);
       text-align: center;
     }
     .icon {

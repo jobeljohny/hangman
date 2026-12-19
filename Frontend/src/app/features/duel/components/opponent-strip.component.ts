@@ -1,102 +1,156 @@
-import { LucideCheck, LucideX } from '@lucide/angular';
+import { LucideCheck, LucideWifiOff, LucideX } from '@lucide/angular';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { DuelPlayer } from '@hangman/shared';
 import { DuelAvatarComponent } from './duel-avatar.component';
 
 /**
- * Opponents during a round: avatar + state only (never their letters). Playing players blink softly,
- * finished ones get a tick or a cross, disconnected or departed players are dimmed.
+ * Opponents during a round: a pill per player with their state only (never their letters). Playing
+ * players get a spinning accent ring, finished ones a tick or a cross, departed or offline ones fade.
  */
 @Component({
   selector: 'app-opponent-strip',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DuelAvatarComponent, LucideCheck, LucideX],
+  imports: [DuelAvatarComponent, LucideCheck, LucideX, LucideWifiOff],
   template: `
     @for (p of players(); track p.uid) {
-      <div
-        class="opponent"
-        [class]="'opponent opponent--' + p.status"
-        [class.away]="!p.connected"
-        [attr.aria-label]="p.username + ': ' + label(p)"
-      >
-        <span class="badge-wrap">
-          <app-duel-avatar [uid]="p.uid" [name]="p.username" [size]="36" />
-          @if (p.status === 'solved') {
-            <span class="badge badge--solved"><svg lucideCheck></svg></span>
-          } @else if (p.status === 'failed') {
-            <span class="badge badge--failed"><svg lucideX></svg></span>
+      <div class="pill" [class]="'pill pill--' + state(p)" role="img" [attr.aria-label]="p.username + ': ' + label(p)">
+        <span class="avatar">
+          <app-duel-avatar [uid]="p.uid" [name]="p.username" [size]="28" />
+          @switch (state(p)) {
+            @case ('solved') {
+              <span class="badge"><svg lucideCheck></svg></span>
+            }
+            @case ('failed') {
+              <span class="badge"><svg lucideX></svg></span>
+            }
+            @case ('away') {
+              <span class="badge"><svg lucideWifiOff></svg></span>
+            }
           }
         </span>
-        <span class="name">{{ p.username }}</span>
+        <span class="text">
+          <span class="name">{{ p.username }}</span>
+          <span class="status">{{ short(p) }}</span>
+        </span>
       </div>
     }
   `,
   styles: `
+    @use 'breakpoints' as bp;
+
     :host {
       display: flex;
       justify-content: center;
       flex-wrap: wrap;
-      gap: var(--space-4);
+      gap: var(--space-2);
     }
-    .opponent {
-      display: flex;
-      flex-direction: column;
+    // Glassy pill with a gradient edge, like the home screen's links; the edge takes the player's state colour.
+    .pill {
+      --tone: var(--accent);
+      display: inline-flex;
       align-items: center;
-      gap: var(--space-1);
-      width: 64px;
-      transition: opacity var(--duration);
+      gap: var(--space-2);
+      max-width: 180px;
+      padding: 4px var(--space-3) 4px 4px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-pill);
+      background:
+        linear-gradient(180deg, var(--surface-raised), var(--surface)) padding-box,
+        linear-gradient(135deg, color-mix(in srgb, var(--tone) 55%, transparent), var(--border) 60%) border-box;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      transition:
+        opacity var(--duration),
+        background var(--duration);
+
+      &--solved {
+        --tone: var(--success);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.05),
+          0 6px 18px -10px var(--success);
+      }
+      &--failed {
+        --tone: var(--danger);
+      }
+      &--away,
+      &--left {
+        --tone: var(--text-faint);
+        opacity: 0.45;
+      }
+      &--left .name {
+        text-decoration: line-through;
+      }
     }
-    .badge-wrap {
+    .avatar {
       position: relative;
       display: inline-flex;
+      flex: none;
+      border-radius: 50%;
     }
-    .opponent--playing app-duel-avatar {
-      animation: blink 1.4s ease-in-out infinite;
-    }
-    .opponent--left,
-    .away {
-      opacity: 0.35;
-    }
-    .opponent--left .name {
-      text-decoration: line-through;
+    // Still guessing: a comet ring circles the avatar.
+    .pill--playing .avatar::after {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, transparent 0 65%, var(--accent));
+      -webkit-mask: radial-gradient(circle, transparent 15px, #000 15.5px);
+      mask: radial-gradient(circle, transparent 15px, #000 15.5px);
+      animation: spin 1.3s linear infinite;
     }
     .badge {
       position: absolute;
-      right: -4px;
-      bottom: -4px;
+      right: -5px;
+      bottom: -5px;
       display: grid;
       place-items: center;
-      width: 18px;
-      height: 18px;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
-      border: 2px solid var(--bg);
+      border: 2px solid var(--surface);
+      background: var(--tone);
       color: #fff;
       animation: pop var(--duration) var(--ease-out);
 
       svg {
-        width: 11px;
-        height: 11px;
-        stroke-width: 3.5;
-      }
-      &--solved {
-        background: var(--success);
-      }
-      &--failed {
-        background: var(--danger);
+        width: 9px;
+        height: 9px;
+        stroke-width: 4;
       }
     }
+    .text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      line-height: 1.1;
+    }
     .name {
-      max-width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-size: 0.75rem;
+      font-family: var(--font-display);
+      font-size: 1.02rem;
+      letter-spacing: 0.04em;
+      padding-top: 2px;
+    }
+    .status {
+      font-size: 0.6rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--tone);
+    }
+    .pill--playing .status {
       color: var(--text-muted);
     }
-    @keyframes blink {
-      50% {
-        opacity: 0.45;
-        transform: scale(0.94);
+    @include bp.down(sm) {
+      .pill {
+        max-width: 132px;
+        padding-right: var(--space-2);
+      }
+    }
+    @keyframes spin {
+      to {
+        transform: rotate(1turn);
       }
     }
     @keyframes pop {
@@ -105,7 +159,11 @@ import { DuelAvatarComponent } from './duel-avatar.component';
       }
     }
     @media (prefers-reduced-motion: reduce) {
-      .opponent--playing app-duel-avatar,
+      .pill--playing .avatar::after {
+        animation: none;
+        background: var(--accent);
+        opacity: 0.6;
+      }
       .badge {
         animation: none;
       }
@@ -114,6 +172,29 @@ import { DuelAvatarComponent } from './duel-avatar.component';
 })
 export class OpponentStripComponent {
   readonly players = input.required<readonly DuelPlayer[]>();
+
+  /** One visual state per pill; a departed player wins over everything, then being offline. */
+  protected state(p: DuelPlayer): 'left' | 'away' | 'solved' | 'failed' | 'playing' {
+    if (p.status === 'left') return 'left';
+    if (!p.connected) return 'away';
+    if (p.status === 'solved' || p.status === 'failed') return p.status;
+    return 'playing';
+  }
+
+  protected short(p: DuelPlayer): string {
+    switch (this.state(p)) {
+      case 'left':
+        return 'Left';
+      case 'away':
+        return 'Offline';
+      case 'solved':
+        return 'Solved';
+      case 'failed':
+        return 'Out';
+      default:
+        return 'Guessing…';
+    }
+  }
 
   protected label(p: DuelPlayer): string {
     if (p.status === 'left') return 'left the duel';
