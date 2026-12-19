@@ -226,48 +226,6 @@ kbd {
   }
 }
 
-.faq-item {
-  border-top: 1px solid var(--border);
-
-  &:last-child {
-    border-bottom: 1px solid var(--border);
-  }
-
-  summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding: var(--space-4) 0;
-    cursor: pointer;
-    font-weight: 600;
-    list-style: none;
-
-    &::-webkit-details-marker {
-      display: none;
-    }
-
-    &::after {
-      content: '+';
-      flex: none;
-      color: var(--accent);
-      font-family: var(--font-display);
-      font-size: 1.5rem;
-      line-height: 1;
-      transition: transform var(--duration-fast) var(--ease-out);
-    }
-  }
-
-  &[open] summary::after {
-    transform: rotate(45deg);
-  }
-
-  p {
-    margin: 0 0 var(--space-4);
-    color: var(--text-muted);
-  }
-}
-
 // ---- phones -----------------------------------------------------------------
 @include bp.down(md) {
   .tagline {

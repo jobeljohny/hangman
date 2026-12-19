@@ -94,6 +94,8 @@ export interface FaqItem {
   /** App wording, when it differs. */
   readonly app?: string;
   readonly only?: Platform;
+  /** Also shown in the web homepage's short FAQ. */
+  readonly home?: true;
 }
 
 export const FAQ: readonly FaqItem[] = [
@@ -101,15 +103,18 @@ export const FAQ: readonly FaqItem[] = [
     q: 'Is Hangman Online free?',
     a: 'Yes. Free, nothing to download, no account needed. Open it and start guessing.',
     app: 'Yes. Free, no ads, and no account needed to start guessing.',
+    home: true,
   },
   {
     q: 'What am I guessing?',
     a: 'Movie titles, picked at random from thousands of films, from all-time classics to recent releases.',
+    home: true,
   },
   {
     q: 'Do I need an account?',
     a: "Nope. Guests can play straight away. Sign in with Google to save your runs, join the leaderboard and track your stats. Won a round as a guest? Sign in shortly after and it's credited to you.",
     app: "Nope, but guest games aren't saved. Sign in with Google to save your runs, join the leaderboard and track your stats. Same account on the app and the website.",
+    home: true,
   },
   {
     q: 'How is the score calculated?',
@@ -119,6 +124,12 @@ export const FAQ: readonly FaqItem[] = [
     q: 'Can I play on my phone?',
     a: 'Yes. Phones get an on-screen keyboard automatically. On a computer, just type, or switch the on-screen keys on.',
     only: 'web',
+  },
+  {
+    q: 'Can I play with friends?',
+    a: 'Yes. Open a Duel, share the room code and race up to four friends to solve the same movie titles.',
+    only: 'web',
+    home: true,
   },
 ];
 

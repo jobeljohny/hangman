@@ -1,0 +1,32 @@
+<section class="intro" aria-labelledby="about-title">
+  <div class="rule" aria-hidden="true"></div>
+  <h2 id="about-title">Play Hangman online, <span>guess the movie</span></h2>
+  <p>
+    Hangman Online is a free movie guessing game. Each round hides a film title behind blank slots: pick letters to
+    reveal it before the 60-second clock runs out or the gallows is complete. No download, no sign-up needed to play.
+  </p>
+</section>
+
+<ul class="features">
+  @for (f of features; track f.title) {
+    <li class="feature">
+      <svg [lucideIcon]="f.icon"></svg>
+      <h3>{{ f.title }}</h3>
+      <p>{{ f.text }}</p>
+      @if (f.link) {
+        <a [routerLink]="f.link.route">{{ f.link.label }} →</a>
+      }
+    </li>
+  }
+</ul>
+
+<section class="faq" aria-labelledby="home-faq-title">
+  <h2 id="home-faq-title">Quick questions</h2>
+  @for (item of faq; track item.q) {
+    <details class="faq-item">
+      <summary>{{ item.q }}</summary>
+      <p>{{ item.a }}</p>
+    </details>
+  }
+  <p class="more">Rules, scoring and more answers on the <a routerLink="/instructions">how to play</a> page.</p>
+</section>

@@ -13,6 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { interval } from 'rxjs';
 import { SITE } from '../../core/config/site.config';
+import { HomeAboutComponent } from './components/home-about.component';
 import { TipCardComponent } from './components/tip-card.component';
 
 interface HomeLink {
@@ -34,7 +35,7 @@ const HOLD_TICKS = 4;
   templateUrl: './home-page.component.html',
   styleUrl: './home-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TipCardComponent, LucidePlay, LucideSwords, LucideDynamicIcon],
+  imports: [RouterLink, TipCardComponent, HomeAboutComponent, LucidePlay, LucideSwords, LucideDynamicIcon],
 })
 export class HomePageComponent {
   protected readonly links: readonly HomeLink[] = [

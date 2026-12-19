@@ -1,47 +1,60 @@
-import { Dialog, DialogRef } from '@angular/cdk/dialog';
-import { Injectable, inject } from '@angular/core';
-import { LoginDialogComponent } from './login-dialog/login-dialog.component';
-import { UsernameDialogComponent } from './username-dialog/username-dialog.component';
+import type { DialogRef } from '@angular/cdk/dialog';
+import { Injectable, Injector, inject } from '@angular/core';
 
 const DIALOG_OPTIONS = {
   panelClass: 'app-dialog-panel',
   backdropClass: 'app-dialog-backdrop',
 } as const;
 
-/** Opens the auth dialogs. Kept separate from AuthService to avoid service <-> component import cycles. */
+type Kind = 'login' | 'onboarding';
+
+/**
+ * Opens the auth dialogs. Kept separate from AuthService to avoid service <-> component import cycles.
+ * The dialogs (and the CDK dialog + forms code they need) are lazy-loaded on first open.
+ */
 @Injectable({ providedIn: 'root' })
 export class AuthDialogService {
-  private readonly dialog = inject(Dialog);
+  private readonly injector = inject(Injector);
 
-  private loginRef?: DialogRef<boolean, LoginDialogComponent>;
-  private onboardingRef?: DialogRef<boolean, UsernameDialogComponent>;
+  private readonly refs: Partial<Record<Kind, DialogRef<boolean>>> = {};
+  /** Dialogs asked for whose code is still loading; closing before it arrives cancels the open. */
+  private readonly pending = new Set<Kind>();
 
   openLogin() {
-    if (this.loginRef) return this.loginRef;
-    const ref = this.dialog.open<boolean, unknown, LoginDialogComponent>(LoginDialogComponent, DIALOG_OPTIONS);
-    this.loginRef = ref;
-    ref.closed.subscribe(() => (this.loginRef = undefined));
-    return ref;
+    this.open('login');
   }
 
   closeLogin() {
-    this.loginRef?.close();
+    this.close('login');
   }
 
   /** Cannot be dismissed: the user must save a username or sign out. */
   openOnboarding() {
-    if (this.onboardingRef) return this.onboardingRef;
     this.closeLogin();
-    const ref = this.dialog.open<boolean, unknown, UsernameDialogComponent>(UsernameDialogComponent, {
-      ...DIALOG_OPTIONS,
-      disableClose: true,
-    });
-    this.onboardingRef = ref;
-    ref.closed.subscribe(() => (this.onboardingRef = undefined));
-    return ref;
+    this.open('onboarding');
   }
 
   closeOnboarding() {
-    this.onboardingRef?.close();
+    this.close('onboarding');
+  }
+
+  private open(kind: Kind) {
+    if (this.refs[kind] || this.pending.has(kind)) return;
+    this.pending.add(kind);
+    import('./auth-dialogs.lazy').then(({ Dialog, LoginDialogComponent, UsernameDialogComponent }) => {
+      if (!this.pending.delete(kind)) return; // closed while loading
+      const dialog = this.injector.get(Dialog);
+      const ref =
+        kind === 'login'
+          ? dialog.open<boolean>(LoginDialogComponent, DIALOG_OPTIONS)
+          : dialog.open<boolean>(UsernameDialogComponent, { ...DIALOG_OPTIONS, disableClose: true });
+      this.refs[kind] = ref;
+      ref.closed.subscribe(() => delete this.refs[kind]);
+    });
+  }
+
+  private close(kind: Kind) {
+    this.pending.delete(kind);
+    this.refs[kind]?.close();
   }
 }

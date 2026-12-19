@@ -1,0 +1,122 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: block;
+  margin-top: var(--space-7);
+}
+
+// ---- intro: centred, with the same accent rule as the tip card -------------
+.intro {
+  max-width: 640px;
+  margin: 0 auto;
+  text-align: center;
+
+  h2 {
+    margin: var(--space-4) 0 var(--space-3);
+    font-size: clamp(1.8rem, 5vw, 2.4rem);
+
+    span {
+      color: var(--accent);
+    }
+  }
+
+  p {
+    color: var(--text-muted);
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+}
+
+.rule {
+  width: min(100%, 320px);
+  height: 1px;
+  margin: 0 auto;
+  background: linear-gradient(to right, transparent, var(--accent), transparent);
+  opacity: 0.6;
+}
+
+// ---- features: surface cards like the instructions steps -------------------
+.features {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+
+  @include bp.up(md) {
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-4);
+  }
+}
+
+.feature {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(120% 120% at 0% 0%, var(--accent-soft), transparent 55%),
+    var(--surface);
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast);
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: var(--border-strong);
+  }
+
+  // Icon badge, as on the homepage links.
+  > svg {
+    box-sizing: content-box;
+    width: 18px;
+    height: 18px;
+    padding: 9px;
+    margin-bottom: var(--space-1);
+    border-radius: 10px;
+    background: linear-gradient(145deg, var(--accent-soft), transparent);
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent-soft);
+  }
+
+  h3 {
+    font-size: 1.6rem;
+  }
+
+  p {
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+
+  a {
+    margin-top: auto;
+    padding-top: var(--space-2);
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+// ---- FAQ: shared .faq-item rows -------------------------------------------
+.faq {
+  max-width: 720px;
+  margin: var(--space-7) auto 0;
+
+  h2 {
+    margin-bottom: var(--space-3);
+    font-size: 1.8rem;
+  }
+
+  .more {
+    margin-top: var(--space-4);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+}
