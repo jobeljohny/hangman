@@ -5,6 +5,8 @@
       "namespace": "android_app",
       "package_name": "in.hangmanonline.app",
       "sha256_cert_fingerprints": [
+        "A7:CA:CC:EE:CD:61:B3:07:FF:79:A0:6C:30:4C:31:46:94:C5:A7:BC:4B:96:C1:86:B3:39:9A:2C:52:AB:8F:E7",
+        "06:C3:EA:AF:40:85:78:15:E8:6F:B4:F8:39:CF:66:5D:90:90:45:9C:F0:D7:FD:77:91:EF:01:93:65:60:77:24",
         "D8:8F:E4:69:E8:99:9C:E6:9B:7A:8A:D0:54:7E:8C:D4:6E:1F:52:1B:9C:EB:46:E2:EB:6A:EC:0C:F2:13:28:24"
       ]
     }
