@@ -17,12 +17,7 @@ export const routes: Routes = [
   {
     path: 'game',
     title: 'Play Hangman Online – Guess the Movie',
-    data: {
-      seo: {
-        description:
-          'Start a game of movie Hangman: a random film title, 60 seconds and six lives. No sign-up needed to play.',
-      },
-    },
+    data: { seo: { noindex: true } },
     loadComponent: () => import('./features/game/game-page.component').then((m) => m.GamePageComponent),
   },
   {

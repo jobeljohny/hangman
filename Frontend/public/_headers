@@ -23,3 +23,19 @@
   Cache-Control: public, max-age=604800
 /favicon.ico
   Cache-Control: public, max-age=604800
+
+# App screens with no unique content to rank: keep them out of the index.
+# (/game is client-rendered, so the header is the reliable signal; the in-page
+# robots meta is only set after JS runs.)
+/game
+  X-Robots-Tag: noindex, nofollow
+/duel
+  X-Robots-Tag: noindex, nofollow
+/duel/*
+  X-Robots-Tag: noindex, nofollow
+/stats
+  X-Robots-Tag: noindex, nofollow
+/stats/*
+  X-Robots-Tag: noindex, nofollow
+/admin
+  X-Robots-Tag: noindex, nofollow
