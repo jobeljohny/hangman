@@ -167,6 +167,24 @@ describe('PlayerGame (Durable Object)', () => {
     expect((await userSession('u-do-prefetch')).movie_id).toBe(prefetched!.id);
   });
 
+  it('ignores a prefetched movie that a catalogue import has since deleted', async () => {
+    const token = await createProfile('u-do-stale-next', 'stalenext');
+    await call('POST', '/api/games/start', { token });
+    let prefetched: { id: number } | null = null;
+    for (let i = 0; i < 20 && !prefetched; i++) {
+      prefetched = await inPlayer('u-do-stale-next', async (g) => g.nextMovie);
+      if (!prefetched) await new Promise((r) => setTimeout(r, 10));
+    }
+    expect(prefetched).not.toBeNull();
+    // What `import` does to a retired movie no session points at.
+    await env.DB.prepare('DELETE FROM movies WHERE id = ?').bind(prefetched!.id).run();
+
+    const restart = await call('POST', '/api/games/start', { token });
+    expect(restart.status).toBe(200);
+    expect(restart.body).toMatchObject({ round: 1, status: 'active' });
+    expect((await userSession('u-do-stale-next')).movie_id).not.toBe(prefetched!.id);
+  });
+
   it('account deletion wipes the object', async () => {
     const token = await createProfile('u-do-delete', 'deleteme');
     await call('POST', '/api/games/start', { token });

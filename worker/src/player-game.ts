@@ -323,7 +323,7 @@ export class PlayerGame extends DurableObject<Env> {
 
         const db = this.env.DB;
         const now = Date.now();
-        const prefetched = this.nextMovie && !this.recent.includes(this.nextMovie.id) ? this.nextMovie : null;
+        const prefetched = await this.usablePrefetch(this.recent);
         const movie = prefetched ?? (await pickRandomMovie(db, this.recent));
         const state = newRun(movie, now);
         const recent = pushRecent(this.recent, movie.id);
@@ -417,7 +417,7 @@ export class PlayerGame extends DurableObject<Env> {
         if (prev.status !== 'round_won') return { result: fail(409, 'ROUND_NOT_WON') };
 
         const excluded = new Set([...prev.usedMovieIds, ...this.recent]);
-        const prefetched = this.nextMovie && !excluded.has(this.nextMovie.id) ? this.nextMovie : null;
+        const prefetched = await this.usablePrefetch(excluded);
         const movie = prefetched ?? (await pickRandomMovie(this.env.DB, excluded));
         const next = advanceRound(prev, movie, Date.now());
         const recent = pushRecent(this.recent, movie.id);
@@ -502,6 +502,27 @@ export class PlayerGame extends DurableObject<Env> {
   private async forget() {
     this.meta = null;
     await this.ctx.storage.delete('meta');
+  }
+
+  /**
+   * The prefetched movie, if it is still in the catalogue. A catalogue import can retire and delete
+   * movies after they were prefetched (the stored copy outlives it), and a deleted id would break the
+   * game_sessions foreign key on every later start. One primary-key read; a stale copy is dropped
+   * and the caller picks a fresh movie. Returns the current row, so title/year/genres are fresh too.
+   */
+  private async usablePrefetch(excluded: Iterable<number>): Promise<Movie | null> {
+    const stored = this.nextMovie;
+    if (!stored) return null;
+    if (!new Set(excluded).has(stored.id)) {
+      const row = await this.env.DB.prepare('SELECT id, title, year, genres FROM movies WHERE id = ? AND is_active = 1')
+        .bind(stored.id)
+        .first<Movie>();
+      if (row) return row;
+    }
+    // Stale (or already used): forget it so it cannot be offered again.
+    this.nextMovie = null;
+    await this.ctx.storage.delete('next');
+    return null;
   }
 
   /** Picks the next round's movie in the background, so `next` never waits on D1. */
