@@ -164,7 +164,7 @@ export function applyGuess(state: GameState, key: string, now: number): { state:
     return { state: next, outcome: 'wrong' };
   }
   if (!buildTemplate(next.title, next.guessedKeys).includes('_')) {
-    // Score the round that was just completed (fixes the legacy off-by-one).
+    // Score the round that was just completed.
     const timeLeft = timeLeftSeconds(state.roundStartedAt, now);
     next.score = state.score + scoreRound(state.round, timeLeft, state.lives);
     next.status = 'round_won';

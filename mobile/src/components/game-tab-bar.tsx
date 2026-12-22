@@ -19,7 +19,7 @@ const TABS: Record<string, { label: string; Icon: LucideIcon }> = {
 
 /**
  * Bottom navigation in the game's own language: Bebas labels on the page background and a hairline
- * divider on top. The active tab shows as an orange, slightly raised icon. No pills, no cards, no glow.
+ * divider on top. The active tab shows as an orange, slightly raised icon.
  */
 export function GameTabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const { colors } = useAppTheme();

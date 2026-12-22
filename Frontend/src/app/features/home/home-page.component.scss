@@ -183,10 +183,9 @@ h1 {
 
 .duel {
   flex: 1;
-  border-color: transparent; // tint only, no orange outline (matches the app)
+  border-color: transparent;
 }
 
-// Shaped like the in-game keypad keys (small radius), not pills: two pills side by side looked off.
 .play,
 .duel {
   min-height: 52px;

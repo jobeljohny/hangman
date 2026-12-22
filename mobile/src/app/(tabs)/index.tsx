@@ -48,7 +48,6 @@ export default function PlayScreen() {
             style={({ pressed }) => [
               styles.action,
               styles.duel,
-              // Accent-tinted rather than white on dark: reads as the same weight as Play.
               { backgroundColor: colors.accentSoft },
               pressed && styles.pressed,
             ]}>
@@ -74,7 +73,6 @@ const styles = StyleSheet.create({
   eyebrow: { fontWeight: '600', letterSpacing: 3.5 },
   title: { fontFamily: FONT.display, fontSize: 84, lineHeight: 80, letterSpacing: 5, textAlign: 'center' },
   actions: { alignSelf: 'stretch', flexDirection: 'row', gap: SPACE[2], marginVertical: SPACE[2] },
-  // Shaped like the in-game keypad keys (small radius), not pills: two pills side by side looked off.
   action: {
     minHeight: 56,
     borderRadius: RADIUS.sm,

@@ -67,7 +67,7 @@ describe('logged-in gameplay', () => {
     const session = await userSession('u-start');
     expect(session).toMatchObject({ session_id: res.body.sessionId, round: 1, lives: 6, status: 'active' });
     expect(await userStats('u-start')).toMatchObject({ games_played: 1, current_streak: 0 });
-    // The rolling movie history lives in the player's Durable Object now.
+    // The rolling movie history lives in the player's Durable Object.
     expect(await inPlayer('u-start', async (g) => g.recent)).toEqual([session.movie_id]);
   });
 
