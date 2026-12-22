@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { ChartNoAxesColumnIncreasing, Play, SlidersHorizontal, Trophy, type LucideIcon } from 'lucide-react-native';
+import { ChartNoAxesColumnIncreasing, House, SlidersHorizontal, Trophy, type LucideIcon } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -11,7 +11,7 @@ import { DURATION, FONT, SPACE, useAppTheme } from '@/theme';
 
 /** Icon + display label per tab route (file name in app/(tabs)). */
 const TABS: Record<string, { label: string; Icon: LucideIcon }> = {
-  index: { label: 'Play', Icon: Play },
+  index: { label: 'Home', Icon: House },
   leaderboard: { label: 'Leaderboard', Icon: Trophy },
   stats: { label: 'Stats', Icon: ChartNoAxesColumnIncreasing },
   settings: { label: 'Settings', Icon: SlidersHorizontal },

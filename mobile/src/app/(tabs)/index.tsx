@@ -11,7 +11,7 @@ import { HomeLinks } from '@/features/home/home-links';
 import { TipCard } from '@/features/home/tip-card';
 import { FONT, RADIUS, SPACE, useAppTheme } from '@/theme';
 
-/** Play tab: the web title screen (phone layout). */
+/** Home tab: the web title screen (phone layout). */
 export default function PlayScreen() {
   const { colors } = useAppTheme();
 
