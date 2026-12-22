@@ -1,35 +1,26 @@
-import { NativeTabs } from 'expo-router/native-tabs';
+import { Tabs } from 'expo-router/js-tabs';
 
+import { GameTabBar } from '@/components/game-tab-bar';
 import { useAppTheme } from '@/theme';
 
-/** Native Material 3 bottom navigation. Icons are Material Symbols (`md`), the Android convention. */
+/**
+ * Bottom navigation. A JS tab bar (not NativeTabs) so it can use the game's display font and
+ * letter-slot underline; see components/game-tab-bar.tsx.
+ */
 export default function TabsLayout() {
   const { colors } = useAppTheme();
   return (
-    <NativeTabs
-      backgroundColor={colors.surface}
-      indicatorColor="transparent"
-      iconColor={{ default: colors.textMuted, selected: colors.accent }}
-      labelStyle={{ default: { color: colors.textMuted }, selected: { color: colors.text } }}
-      rippleColor="transparent"
-      // Always show labels: with four destinations, icons alone are ambiguous (Material 3 guidance).
-      labelVisibilityMode="labeled">
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Play</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon md="play_circle" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="leaderboard">
-        <NativeTabs.Trigger.Label>Leaderboard</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon md="leaderboard" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="stats">
-        <NativeTabs.Trigger.Label>Stats</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon md="bar_chart" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="settings">
-        <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon md="settings" />
-      </NativeTabs.Trigger>
-    </NativeTabs>
+    <Tabs
+      tabBar={(props) => <GameTabBar {...props} />}
+      screenOptions={{
+        headerShown: false,
+        animation: 'fade',
+        sceneStyle: { backgroundColor: colors.bg },
+      }}>
+      <Tabs.Screen name="index" options={{ title: 'Play' }} />
+      <Tabs.Screen name="leaderboard" options={{ title: 'Leaderboard' }} />
+      <Tabs.Screen name="stats" options={{ title: 'Stats' }} />
+      <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
+    </Tabs>
   );
 }
