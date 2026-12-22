@@ -165,6 +165,33 @@ h1 {
   align-items: center;
   gap: var(--space-4);
   text-align: left;
+
+  @include bp.up(md) {
+    gap: var(--space-5);
+    margin-top: var(--space-3);
+
+    .avatar {
+      width: 76px;
+      height: 76px;
+    }
+
+    .who {
+      gap: 4px;
+    }
+  }
+
+  // Phones: avatar over the name, centred, so a long name or email has the full width.
+  @include bp.down(md) {
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: var(--space-2) 0;
+    text-align: center;
+
+    .who {
+      align-items: center;
+      gap: 2px;
+    }
+  }
 }
 
 .avatar {
@@ -224,6 +251,19 @@ h1 {
 
   @include bp.up(md) {
     justify-content: flex-start;
+    gap: var(--space-2) var(--space-6);
+    margin-top: var(--space-5);
+  }
+
+  // Phones: one row of roomy tap targets under the name.
+  @include bp.down(md) {
+    gap: var(--space-1) var(--space-4);
+    margin-top: var(--space-2);
+
+    a,
+    button {
+      min-height: 40px;
+    }
   }
 
   a,

@@ -111,6 +111,13 @@
   small {
     color: var(--text-faint);
     font-size: 0.8rem;
+
+    // Phones: the names say enough; descriptions would wrap next to the controls.
+    @include bp.down(md) {
+      &:not(.value) {
+        display: none;
+      }
+    }
   }
 
   &.dim,
@@ -245,5 +252,24 @@ input[type='range'] {
   svg {
     width: 15px;
     height: 15px;
+  }
+
+  // Phones: one link per line, lined up with the option rows above.
+  @include bp.down(md) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    font-size: 0.95rem;
+
+    a,
+    button {
+      gap: var(--space-3);
+      min-height: 44px;
+    }
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
   }
 }

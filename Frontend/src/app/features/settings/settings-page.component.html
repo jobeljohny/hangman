@@ -34,7 +34,7 @@
       }
       <label class="row" [class.dim]="!settings.sound()">
         <svg [lucideIcon]="icons.SlidersHorizontal"></svg>
-        <span class="text"><strong>Volume</strong><small>{{ volumeLabel() }}</small></span>
+        <span class="text"><strong>Volume</strong><small class="value">{{ volumeLabel() }}</small></span>
         <input
           type="range"
           min="0"
