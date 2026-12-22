@@ -62,7 +62,7 @@ export default function DuelRoomScreen() {
           <Button label="Create or join a room" onPress={() => router.replace('/duel')} />
         </StateMessage>
       ) : (
-        <DuelAuthGate>{uid && <DuelRoomView key={`${code}:${uid}`} code={code} uid={uid} />}</DuelAuthGate>
+        <DuelAuthGate eyebrow="You've been invited">{uid && <DuelRoomView key={`${code}:${uid}`} code={code} uid={uid} />}</DuelAuthGate>
       )}
     </SafeAreaView>
   );

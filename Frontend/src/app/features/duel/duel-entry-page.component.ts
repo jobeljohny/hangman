@@ -12,6 +12,7 @@ import {
   normalizeRoomCode,
 } from '@hangman/shared';
 import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { DuelAuthGateComponent } from './components/duel-auth-gate.component';
 
@@ -24,10 +25,13 @@ const ICONS = iconSet({ ArrowRight, Film, Plus, Swords, Trophy, Users });
   imports: [DuelAuthGateComponent, LucideDynamicIcon],
   template: `
     <div class="page duel">
-      <header class="head">
-        <h1 class="page-title"><svg [lucideIcon]="icons.Swords"></svg> Duel</h1>
-        <p class="lead">Race your friends through the same movies, at the same time.</p>
-      </header>
+      <!-- Signed-out visitors get the gate's own hero instead of this header. -->
+      @if (auth.isLoggedIn()) {
+        <header class="head">
+          <h1 class="page-title"><svg [lucideIcon]="icons.Swords"></svg> Duel</h1>
+          <p class="lead">Race your friends through the same movies, at the same time.</p>
+        </header>
+      }
 
       <app-duel-auth-gate>
         <div class="panels">
@@ -249,6 +253,7 @@ const ICONS = iconSet({ ArrowRight, Film, Plus, Swords, Trophy, Users });
 })
 export class DuelEntryPageComponent {
   protected readonly icons = ICONS;
+  protected readonly auth = inject(AuthService);
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly notify = inject(NotificationService);

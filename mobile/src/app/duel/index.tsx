@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import { Film, LogIn, Plus, Trophy, Users } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -16,14 +16,18 @@ import { Button } from '@/components/button';
 import { DuelAuthGate } from '@/features/duel/components/duel-auth-gate';
 import { Kicker } from '@/features/duel/components/duel-ui';
 import { api } from '@/services/api';
+import { useAuth } from '@/stores/auth';
 import { notify } from '@/services/notify';
 import { FONT, SPACE, useAppTheme } from '@/theme';
 
 /** `/duel`: create a room or join one by code (or a pasted invite link). The host picks the rounds in the room. */
 export default function DuelEntryScreen() {
   const { colors } = useAppTheme();
+  // Guests see the gate's big DUEL title: keep the back button, drop the repeated header title.
+  const guest = useAuth((s) => s.status === 'guest');
   return (
     <SafeAreaView edges={['bottom']} style={[styles.root, { backgroundColor: colors.bg }]}>
+      <Stack.Screen options={{ title: guest ? '' : 'Duel' }} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <DuelAuthGate>
           <CreateSection />
@@ -175,7 +179,7 @@ function HowItWorks() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { padding: SPACE[4], gap: SPACE[5], paddingBottom: SPACE[7] },
+  content: { flexGrow: 1, padding: SPACE[4], gap: SPACE[5], paddingBottom: SPACE[7] },
   section: { gap: SPACE[3] },
   head: { gap: 2 },
   or: { flexDirection: 'row', alignItems: 'center', gap: SPACE[3] },
