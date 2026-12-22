@@ -71,23 +71,6 @@
   }
 }
 
-.pill {
-  align-self: center;
-  margin: 0;
-  padding: 4px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-pill);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-
-  @include bp.up(md) {
-    align-self: flex-start;
-  }
-}
-
 h1 {
   margin: 0;
   font-size: clamp(3.8rem, 13vw, 7rem);
