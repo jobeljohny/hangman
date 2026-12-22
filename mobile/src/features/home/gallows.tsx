@@ -1,6 +1,14 @@
 import { useEffect } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { StyleSheet, View } from 'react-native';
+import Animated, {
+  Easing,
+  cancelAnimation,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { useAppTheme } from '@/theme';
@@ -13,27 +21,16 @@ const PIVOT = { x: 150, y: 48 };
 /** Decorative gallows with a gently swinging figure (same artwork as the web title screen). */
 export function Gallows() {
   const { colors } = useAppTheme();
+  const reduceMotion = useReducedMotion();
   const angle = useSharedValue(-4);
 
   useEffect(() => {
-    let active = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-      if (!active || reduce) return;
-      angle.value = withRepeat(withTiming(4, { duration: 4200, easing: Easing.inOut(Easing.sin) }), -1, true);
-    });
-    return () => {
-      active = false;
-    };
-  }, [angle]);
+    if (reduceMotion) return;
+    angle.value = withRepeat(withTiming(4, { duration: 4200, easing: Easing.inOut(Easing.sin) }), -1, true);
+    return () => cancelAnimation(angle);
+  }, [reduceMotion, angle]);
 
-  // Rotate around the rope's top: translate to the pivot, rotate, translate back (all in layout px).
-  const swing = useAnimatedStyle(() => {
-    const px = (PIVOT.x / 200) * W - W / 2;
-    const py = (PIVOT.y / 230) * H - H / 2;
-    return {
-      transform: [{ translateX: px }, { translateY: py }, { rotate: `${angle.value}deg` }, { translateX: -px }, { translateY: -py }],
-    };
-  });
+  const swing = useAnimatedStyle(() => ({ transform: [{ rotate: `${angle.value}deg` }] }));
 
   const stroke = { strokeWidth: 6, strokeLinecap: 'round' as const, fill: 'none' };
   return (
@@ -41,7 +38,7 @@ export function Gallows() {
       <Svg width={W} height={H} viewBox="0 0 200 230" style={StyleSheet.absoluteFill}>
         <Path d="M20 215h110M50 215V20h100v28" stroke={colors.textFaint} {...stroke} />
       </Svg>
-      <Animated.View style={[StyleSheet.absoluteFill, swing]}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.pivot, swing]}>
         <Svg width={W} height={H} viewBox="0 0 200 230">
           <Circle cx={150} cy={72} r={24} stroke={colors.accent} {...stroke} />
           <Path d="M150 96v62M150 112l-30 24M150 112l30 24M150 158l-26 40M150 158l26 40" stroke={colors.accent} {...stroke} />
@@ -54,4 +51,6 @@ export function Gallows() {
 
 const styles = StyleSheet.create({
   wrap: { width: W, height: H, alignSelf: 'center' },
+  // Swing around the rope's top (layout px).
+  pivot: { transformOrigin: [(PIVOT.x / 200) * W, (PIVOT.y / 230) * H, 0] },
 });
