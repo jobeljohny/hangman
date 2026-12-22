@@ -24,6 +24,7 @@ export * from './content/tips';
 export * from './content/instructions';
 export * from './content/site';
 export * from './content/duel-messages';
+export * from './content/duel-fighters-art';
 
 export * from './validation/username';
 

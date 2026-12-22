@@ -7,7 +7,7 @@
       <a class="btn btn--primary" routerLink="/duel">Create or join a room</a>
     </div>
   } @else {
-    <app-duel-auth-gate heading="Sign in to join this duel">
+    <app-duel-auth-gate eyebrow="You've been invited">
       @if (endMessage(); as message) {
         <div class="state">
           <svg [lucideIcon]="icons.Swords" class="state__icon"></svg>

@@ -93,6 +93,10 @@
     color: var(--text);
     background: var(--surface-raised);
   }
+
+  &.active {
+    color: var(--accent);
+  }
 }
 
 .menu-btn {

@@ -1,5 +1,5 @@
 import { LucideDynamicIcon } from '@lucide/angular';
-import { ChartNoAxesColumn, Crown, House, LogIn, LogOut, Menu, Moon, ShieldUser, Sun, User, X } from 'lucide';
+import { ChartNoAxesColumn, Crown, House, LogIn, LogOut, Menu, Moon, Settings, ShieldUser, Sun, User, X } from 'lucide';
 import { AppIcon, iconSet } from '../../core/lucide';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
@@ -8,7 +8,7 @@ import { ThemeService } from '../../core/services/theme.service';
 import { AuthDialogService } from '../../features/auth/auth-dialog.service';
 import { LogoComponent } from '../../shared/logo/logo.component';
 
-const ICONS = iconSet({ ChartNoAxesColumn, Crown, House, LogIn, LogOut, Menu, Moon, ShieldUser, Sun, User, X });
+const ICONS = iconSet({ ChartNoAxesColumn, Crown, House, LogIn, LogOut, Menu, Moon, Settings, ShieldUser, Sun, User, X });
 
 interface NavItem {
   readonly label: string;

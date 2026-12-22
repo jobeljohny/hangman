@@ -41,7 +41,7 @@ const SECTIONS: readonly LegalSection[] = [
     id: 'guests',
     title: 'Playing as a guest',
     paragraphs: [
-      'Guests have no account and we hold no personal data about them, so there is nothing to delete on our servers. The theme and keyboard preferences saved on your device can be removed by clearing site data in your browser or device settings.',
+      'Guests have no account and we hold no personal data about them, so there is nothing to delete on our servers. The settings (theme, sound, vibration) and keyboard preference saved on your device can be removed by clearing site data in your browser or device settings.',
     ],
   },
   {

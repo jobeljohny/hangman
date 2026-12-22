@@ -69,7 +69,7 @@ const SECTIONS: readonly LegalSection[] = [
       'We do not use advertising or cross-site tracking cookies. The Service stores a small amount of data on your device that is needed for it to work or to remember your choices:',
     ],
     items: [
-      'Your theme (light/dark) and on-screen keyboard preference, saved in your browser’s local storage.',
+      'Your settings (theme, sound, volume, vibration, motion and on-screen keyboard), saved in your browser’s local storage.',
       'Firebase Authentication keeps your sign-in session in your browser (local storage / IndexedDB) so you stay signed in.',
     ],
     after: ['You can clear this data at any time in your browser or device settings; doing so may sign you out.'],

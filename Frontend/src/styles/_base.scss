@@ -123,6 +123,17 @@ button {
   }
 }
 
+// Settings → Reduce motion: the same, for players whose OS doesn't ask for it.
+html[data-motion='reduce'] {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 main {
   /* 1px accounts for the header's border-bottom, which otherwise overflows the viewport */
   min-height: calc(100vh - var(--header-height) - 1px);

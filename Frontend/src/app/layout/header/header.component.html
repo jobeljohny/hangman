@@ -21,6 +21,9 @@
           <svg [lucideIcon]="icons.Moon"></svg>
         }
       </button>
+      <a class="icon-btn" routerLink="/settings" routerLinkActive="active" aria-label="Settings" title="Settings" (click)="menuOpen.set(false)">
+        <svg [lucideIcon]="icons.Settings"></svg>
+      </a>
 
       <div class="auth">
         @if (isSignedIn()) {

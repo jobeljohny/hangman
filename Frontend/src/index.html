@@ -19,8 +19,10 @@
     (function () {
       try {
         var t = localStorage.getItem('theme');
+        if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
         if (t !== 'light' && t !== 'dark') t = 'dark';
         document.documentElement.setAttribute('data-theme', t);
+        if (localStorage.getItem('reduceMotion') === 'true') document.documentElement.setAttribute('data-motion', 'reduce');
       } catch (e) {}
     })();
   </script>
