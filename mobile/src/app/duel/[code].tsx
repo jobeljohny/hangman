@@ -30,7 +30,7 @@ import { DuelStandings } from '@/features/duel/components/duel-standings';
 import { Countdown, DuelTopBar, Kicker } from '@/features/duel/components/duel-ui';
 import { useDuelSession } from '@/features/duel/use-duel-session';
 import type { WordFlash } from '@/features/game/components/word-display';
-import { cue, preloadGameSounds } from '@/features/game/feedback';
+import { cue, preloadGameSounds, stopCue } from '@/features/game/feedback';
 import { notify } from '@/services/notify';
 import { queryClient, queryKeys } from '@/services/query-client';
 import { useAuth } from '@/stores/auth';
@@ -75,6 +75,8 @@ function DuelRoomView({ code, uid }: { code: string; uid: string }) {
   const [flash, setFlash] = useState<WordFlash | null>(null);
 
   useEffect(preloadGameSounds, []);
+  // Leaving mid-break must not leave the track playing.
+  useEffect(() => () => stopCue('roundBetween'), []);
 
   const duel = useDuelSession(code, uid, onEvent);
   const { session, room, board, me, isHost, end, secondsLeft } = duel;
@@ -91,6 +93,10 @@ function DuelRoomView({ code, uid }: { code: string; uid: string }) {
       }
       case 'phase': {
         setFeedback(null);
+        if (event.phase === 'splash') cue('vs');
+        // One long track covers the reveal and the standings after it; anything else cuts it.
+        if (event.phase === 'reveal') cue('roundBetween');
+        else if (event.phase !== 'standings') stopCue('roundBetween');
         if (event.phase === 'final') {
           const result = session.getSnapshot().room?.result;
           cue(result && (result.winnerUid === uid || result.shared) ? 'win' : 'lose');
