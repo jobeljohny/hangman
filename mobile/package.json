@@ -53,7 +53,7 @@
   },
   "scripts": {
     "start": "expo start --dev-client",
-    "android": "expo run:android",
+    "android": "node scripts/android.mjs",
     "android:prod": "APP_VARIANT=prod expo prebuild --platform android --clean && APP_VARIANT=prod expo run:android --variant release",
     "prebuild": "expo prebuild --platform android --clean",
     "typecheck": "tsc --noEmit",
