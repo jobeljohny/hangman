@@ -54,6 +54,10 @@ describe('admin insights', () => {
     expect(o.recentPlayers[1].run).toBeNull();
     expect(o.topByGames[0].username).toBe('ins_old');
     expect(o.signupsByDay.reduce((n: number, d: any) => n + d.count, 0)).toBe(2);
+    // Day keys must be whole local-day numbers or the chart can't match them (D1 binds numbers as REAL).
+    const today = Math.floor((o.generatedAt + 330 * 60_000) / DAY);
+    expect(o.signupsByDay.at(-1)).toEqual({ day: today, count: 2 });
+    expect(o.unlocksByDay.at(-1).day).toBe(today);
     expect(o.catalogue.active).toBeGreaterThan(0);
     expect(o.catalogue.missingYear).toBe(1);
     // The first game start unlocks at least one achievement.

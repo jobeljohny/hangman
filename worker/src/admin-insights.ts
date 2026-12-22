@@ -123,13 +123,13 @@ export async function buildOverview(db: D1Database, tzOffsetMinutes: number, now
       players('best_streak DESC, highscore DESC', 'WHERE best_streak > 0', 5),
       db
         .prepare(
-          `SELECT (created_at - ?1) / ${DAY_MS} AS day, COUNT(*) AS count
+          `SELECT (created_at - CAST(?1 AS INTEGER)) / ${DAY_MS} AS day, COUNT(*) AS count
              FROM users WHERE created_at >= ?2 GROUP BY day ORDER BY day`,
         )
         .bind(tzMs, chartSince),
       db
         .prepare(
-          `SELECT (unlocked_at - ?1) / ${DAY_MS} AS day, COUNT(*) AS count
+          `SELECT (unlocked_at - CAST(?1 AS INTEGER)) / ${DAY_MS} AS day, COUNT(*) AS count
              FROM user_achievements WHERE unlocked_at >= ?2 GROUP BY day ORDER BY day`,
         )
         .bind(tzMs, chartSince),
