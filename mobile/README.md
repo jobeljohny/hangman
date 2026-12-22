@@ -77,7 +77,7 @@ src/hooks/          screen hooks (e.g. debounced username availability)
 src/features/leaderboard/, src/features/stats/  leaderboard podium/rows, stats cards, achievements grid + sheet
 src/features/game/  game UI (HUD, word, gallows, keypad, result sheet), useGameSession (wraps the shared
                     GameSession), sound + haptics
-assets/sounds/      game sound effects, synthesized by scripts/generate-sounds.mjs (re-run to tweak)
+assets/sounds/      game sound effects (hand-made 16-bit WAVs, same files as Frontend/public/sounds/)
 assets/images/, assets/store/  all icons are rendered from the logo geometry by scripts/generate-icons.mjs
 src/features/home/  title screen (demo board, player summary, tips)
 plugins/            local config plugins (Android accent colour for native dialogs, release signing)
