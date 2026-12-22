@@ -11,7 +11,7 @@ import { HomeLinks } from '@/features/home/home-links';
 import { TipCard } from '@/features/home/tip-card';
 import { FONT, RADIUS, SPACE, useAppTheme } from '@/theme';
 
-/** Play tab: the web title screen (phone layout). */
+/** Home tab: the web title screen (phone layout). */
 export default function PlayScreen() {
   const { colors } = useAppTheme();
 
@@ -48,8 +48,7 @@ export default function PlayScreen() {
             style={({ pressed }) => [
               styles.action,
               styles.duel,
-              // Accent-tinted rather than white on dark: reads as the same weight as Play.
-              { backgroundColor: colors.accentSoft, borderColor: colors.accent },
+              { backgroundColor: colors.accentSoft },
               pressed && styles.pressed,
             ]}>
             <Swords size={20} color={colors.accent} strokeWidth={1.75} />
@@ -73,10 +72,10 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: SPACE[2] },
   eyebrow: { fontWeight: '600', letterSpacing: 3.5 },
   title: { fontFamily: FONT.display, fontSize: 84, lineHeight: 80, letterSpacing: 5, textAlign: 'center' },
-  actions: { alignSelf: 'stretch', flexDirection: 'row', gap: SPACE[3], marginVertical: SPACE[2] },
+  actions: { alignSelf: 'stretch', flexDirection: 'row', gap: SPACE[2], marginVertical: SPACE[2] },
   action: {
-    minHeight: 52,
-    borderRadius: RADIUS.pill,
+    minHeight: 56,
+    borderRadius: RADIUS.sm,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -84,7 +83,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   play: { flex: 2 },
-  duel: { flex: 1, borderWidth: 1 },
-  pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
+  duel: { flex: 1 },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
   actionLabel: { fontFamily: FONT.display, fontSize: 26, lineHeight: 30, letterSpacing: 3.5, paddingTop: 2 },
 });

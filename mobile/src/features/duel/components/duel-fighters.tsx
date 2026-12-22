@@ -31,13 +31,11 @@ const YOU_PIVOT = fromCentre(ART.shoulder.x, ART.shoulder.y);
 const RIVAL_PIVOT = fromCentre(ART.width - ART.shoulder.x, ART.shoulder.y);
 const SPARK_PIVOT = fromCentre(ART.sparkCenter.x, ART.sparkCenter.y);
 
-const around = (p: { x: number; y: number }, t: { rotate: string } | { scale: number }) => [
-  { translateX: p.x },
-  { translateY: p.y },
-  t,
-  { translateX: -p.x },
-  { translateY: -p.y },
-];
+/** Called from the animated styles below, so it must be a worklet to run on the UI thread. */
+function around(p: { x: number; y: number }, t: { rotate: string } | { scale: number }) {
+  'worklet';
+  return [{ translateX: p.x }, { translateY: p.y }, t, { translateX: -p.x }, { translateY: -p.y }];
+}
 
 /**
  * Two stick figures crossing swords (decorative): the web's `app-duel-fighters`, drawn from the same

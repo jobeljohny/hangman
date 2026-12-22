@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 /** Body parts in the order they are drawn. */
 const PART_COUNT = 6;
 
-/** The gallows. Each wrong guess draws the next body part. Replaces the old PNG sprites. */
+/** The gallows. Each wrong guess draws the next body part. */
 @Component({
   selector: 'app-hangman-figure',
   changeDetection: ChangeDetectionStrategy.OnPush,

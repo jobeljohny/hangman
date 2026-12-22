@@ -183,11 +183,13 @@ h1 {
 
 .duel {
   flex: 1;
+  border-color: transparent;
 }
 
 .play,
 .duel {
-  min-height: 48px;
+  min-height: 52px;
+  border-radius: var(--radius-sm);
   font-family: var(--font-display);
   font-weight: 400; // Bebas has one weight: 600 would be faux-bold
   font-size: 1.5rem;
@@ -196,6 +198,10 @@ h1 {
   svg {
     width: 20px;
     height: 20px;
+  }
+
+  &:active {
+    transform: scale(0.97);
   }
 
   @include bp.up(md) {

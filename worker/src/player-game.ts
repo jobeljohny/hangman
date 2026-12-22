@@ -120,7 +120,7 @@ export class PlayerGame extends DurableObject<Env> {
   }
 
   // =====================================================================================
-  // RPC (HTTP fallback routes). Same contract as the legacy D1 routes.
+  // RPC (HTTP fallback routes).
   // =====================================================================================
 
   /** New run. Another device's open socket is closed: this run supersedes whatever it was showing. */
