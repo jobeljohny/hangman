@@ -23,6 +23,7 @@ import { GuessFeedbackComponent } from '../game/components/guess-feedback/guess-
 import { HangmanFigureComponent } from '../game/components/hangman-figure/hangman-figure.component';
 import { KeypadComponent } from '../game/components/keypad/keypad.component';
 import { MovieClueComponent } from '../game/components/movie-clue/movie-clue.component';
+import { DUEL_CUES, GameCuesService } from '../game/data-access/game-cues.service';
 import { WordDisplayComponent, WordFlash } from '../game/components/word-display/word-display.component';
 import { DuelAuthGateComponent } from './components/duel-auth-gate.component';
 import { DuelFinalComponent } from './components/duel-final.component';
@@ -79,6 +80,7 @@ export class DuelRoomPageComponent {
   private readonly notify = inject(NotificationService);
   private readonly auth = inject(AuthService);
   protected readonly duel = inject(DuelSessionService);
+  private readonly cues = inject(GameCuesService);
 
   protected readonly roomCode = computed(() => normalizeRoomCode(this.code()));
   protected readonly room = this.duel.room;
@@ -110,6 +112,9 @@ export class DuelRoomPageComponent {
   constructor() {
     const destroyRef = inject(DestroyRef);
     destroyRef.onDestroy(() => clearTimeout(this.flashTimer));
+    this.cues.preload(DUEL_CUES);
+    // Leaving mid-break must not leave the track playing.
+    destroyRef.onDestroy(() => this.cues.stop('roundBetween'));
 
     // Join once the player is signed in with a username (the gate shows the sign-in prompt until then).
     effect(() => {
@@ -131,7 +136,9 @@ export class DuelRoomPageComponent {
     if (GUESSABLE_KEY.test(key)) this.duel.guess(key);
   }
 
+  /** On-screen key (physical keys make no tap sound, as in the solo game). */
   protected press(key: string) {
+    this.cues.cue('tap');
     this.duel.guess(key);
   }
 
@@ -176,7 +183,7 @@ export class DuelRoomPageComponent {
         return this.showFeedback(event.feedback);
       case 'phase':
         this.feedback.set(null);
-        return;
+        return this.phaseCues(event.phase);
       case 'error':
         return this.notify.duelError(event.code);
       case 'ended':
@@ -185,8 +192,23 @@ export class DuelRoomPageComponent {
     }
   }
 
+  /** Same as the app: VS sting, one long track over reveal + standings, then the final result. */
+  private phaseCues(phase: DuelPhase) {
+    if (phase === 'splash') this.cues.cue('vs');
+    if (phase === 'reveal') this.cues.cue('roundBetween');
+    else if (phase !== 'standings') this.cues.stop('roundBetween');
+    if (phase === 'final') {
+      // The session updates the room before it emits the phase change, so the result is already here.
+      const result = this.room()?.result;
+      const uid = this.meUid();
+      this.cues.cue(result && (result.winnerUid === uid || result.shared) ? 'win' : 'lose');
+    }
+  }
+
   private showFeedback(feedback: GuessFeedback) {
     this.feedback.set(feedback);
+    if (feedback.kind === 'correct') this.cues.cue('correct');
+    else if (feedback.kind === 'wrong') this.cues.cue('wrong');
     this.flash.set(null);
     queueMicrotask(() => {
       this.flash.set(feedback.kind === 'correct' || feedback.kind === 'repeat-correct' ? 'correct' : 'wrong');

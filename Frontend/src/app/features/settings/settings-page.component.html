@@ -1,0 +1,89 @@
+<app-settings-hero />
+
+<div class="options">
+  <!-- Choices are words; the current one is "revealed" like a guessed letter: orange, on a slot underline. -->
+  <section class="group" aria-labelledby="look-title">
+    <h2 id="look-title" class="kicker">Look</h2>
+    <div class="rows">
+      <div class="row">
+        <svg [lucideIcon]="icons.Palette"></svg>
+        <span class="text"><strong id="theme-label">Theme</strong><small>{{ themeDescription() }}</small></span>
+        <span class="slots" role="radiogroup" aria-labelledby="theme-label">
+          @for (t of themes; track t.value) {
+            <button
+              type="button"
+              class="slot"
+              role="radio"
+              [class.on]="theme.preference() === t.value"
+              [attr.aria-checked]="theme.preference() === t.value"
+              (click)="theme.setPreference(t.value)"
+            >
+              {{ t.label }}
+            </button>
+          }
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <section class="group" aria-labelledby="sound-title">
+    <h2 id="sound-title" class="kicker">Sound</h2>
+    <div class="rows">
+      @for (t of soundToggles; track t.flag) {
+        <ng-container *ngTemplateOutlet="toggleRow; context: { $implicit: t }" />
+      }
+      <label class="row" [class.dim]="!settings.sound()">
+        <svg [lucideIcon]="icons.SlidersHorizontal"></svg>
+        <span class="text"><strong>Volume</strong><small>{{ volumeLabel() }}</small></span>
+        <input
+          type="range"
+          min="0"
+          max="100"
+          step="5"
+          aria-label="Volume"
+          [value]="settings.volume()"
+          [disabled]="!settings.sound()"
+          [style.--fill.%]="settings.volume()"
+          (input)="setVolume($event)"
+          (change)="previewVolume()"
+        />
+      </label>
+    </div>
+  </section>
+
+  <section class="group" aria-labelledby="gameplay-title">
+    <h2 id="gameplay-title" class="kicker">Gameplay</h2>
+    <div class="rows">
+      @for (t of gameplayToggles; track t.flag) {
+        <ng-container *ngTemplateOutlet="toggleRow; context: { $implicit: t }" />
+      }
+    </div>
+  </section>
+
+  <ng-template #toggleRow let-t>
+    <button
+      type="button"
+      class="row"
+      role="switch"
+      [class.dim]="t.needsSound && !settings.sound()"
+      [attr.aria-checked]="isOn(t.flag)"
+      [disabled]="t.needsSound && !settings.sound()"
+      (click)="toggle(t)"
+    >
+      <svg [lucideIcon]="t.icon"></svg>
+      <span class="text"><strong>{{ t.label }}</strong><small>{{ t.description }}</small></span>
+      <span class="slot state" [class.on]="isOn(t.flag)" aria-hidden="true">{{ isOn(t.flag) ? 'On' : 'Off' }}</span>
+    </button>
+  </ng-template>
+
+  <nav class="more" aria-label="More">
+    @for (link of more; track link.label) {
+      @if (link.route) {
+        <a [routerLink]="link.route"><svg [lucideIcon]="link.icon"></svg>{{ link.label }}</a>
+      } @else {
+        <a [href]="link.href" target="_blank" rel="noopener noreferrer"><svg [lucideIcon]="link.icon"></svg>{{ link.label }}</a>
+      }
+    }
+    <button type="button" (click)="reset()"><svg [lucideIcon]="icons.RotateCcw"></svg>Reset settings</button>
+  </nav>
+</div>

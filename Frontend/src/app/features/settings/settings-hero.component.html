@@ -1,0 +1,42 @@
+<!-- Title screen, like home and duel: line-art scene left, title + account right. -->
+<section class="title-screen" aria-labelledby="settings-title">
+  <div class="scene">
+    <app-settings-scene class="art" />
+    <p class="caption"><span>Your</span> game, <span>your</span> rules</p>
+  </div>
+
+  <div class="menu">
+    <p class="pill">Saved on this device</p>
+    <h1 id="settings-title">Sett<span>ings</span></h1>
+
+    @if (!authReady() || busy()) {
+      <div class="center"><app-spinner [size]="32" /></div>
+    } @else if (!auth.isSignedIn()) {
+      <p class="lead">Playing as a guest. Sign in to keep your runs, stats and leaderboard spot.</p>
+      <button type="button" class="btn btn--primary cta" (click)="signIn()">
+        <svg [lucideIcon]="icons.LogIn"></svg> Sign in
+      </button>
+      <p class="note">Google sign-in. Takes a few seconds.</p>
+    } @else if (!auth.username()) {
+      <p class="lead">One last step: pick the name your rivals will see.</p>
+      <button type="button" class="btn btn--primary cta" (click)="dialogs.openOnboarding()">
+        <svg [lucideIcon]="icons.UserRound"></svg> Pick a username
+      </button>
+      <p class="note">{{ auth.user()?.email }} · <button type="button" class="text-btn" (click)="signOut()">Sign out</button></p>
+    } @else {
+      <div class="player">
+        <span class="avatar"><svg [lucideIcon]="icons.UserRound"></svg></span>
+        <span class="who">
+          <small>Signed in as</small>
+          <strong>{{ auth.username() }}</strong>
+          <span class="email">{{ auth.user()?.email }}</span>
+        </span>
+      </div>
+      <nav class="account-links" aria-label="Account">
+        <a routerLink="/stats"><svg [lucideIcon]="icons.ChartNoAxesColumn"></svg>Your stats</a>
+        <button type="button" (click)="signOut()"><svg [lucideIcon]="icons.LogOut"></svg>Sign out</button>
+        <a class="danger" routerLink="/delete-account"><svg [lucideIcon]="icons.Trash2"></svg>Delete account</a>
+      </nav>
+    }
+  </div>
+</section>

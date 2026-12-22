@@ -1,0 +1,256 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: block;
+}
+
+.center {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-5) 0;
+}
+
+// ---- title screen (same grid as home and the duel gate) ---------------------------
+.title-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  text-align: center;
+
+  @include bp.up(md) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: var(--space-7);
+    min-height: min(500px, calc(100svh - var(--header-height) - 160px));
+    text-align: left;
+  }
+}
+
+.scene {
+  display: none; // phones: the options come first
+
+  @include bp.up(md) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+  }
+}
+
+.art {
+  width: min(100%, 250px);
+  filter: drop-shadow(0 18px 24px var(--bg-glow));
+}
+
+.caption {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+
+  span {
+    color: var(--accent);
+  }
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 460px;
+
+  @include bp.up(md) {
+    align-items: stretch;
+    gap: var(--space-4);
+  }
+}
+
+.pill {
+  align-self: center;
+  margin: 0;
+  padding: 4px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+
+  @include bp.up(md) {
+    align-self: flex-start;
+  }
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(3.8rem, 13vw, 7rem);
+  line-height: 0.88;
+  letter-spacing: 0.06em;
+
+  span {
+    color: var(--accent);
+  }
+}
+
+.lead {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.cta {
+  align-self: stretch;
+  min-height: 52px;
+  margin-top: var(--space-1);
+  font-family: var(--font-display);
+  font-weight: 400; // Bebas has one weight: 600 would be faux-bold
+  font-size: 1.5rem;
+  letter-spacing: 0.14em;
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  @include bp.up(md) {
+    min-height: 64px;
+    font-size: 2rem;
+
+    svg {
+      width: 26px;
+      height: 26px;
+    }
+  }
+}
+
+.note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-faint);
+  overflow-wrap: anywhere;
+}
+
+.text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  &:hover {
+    color: var(--text);
+  }
+}
+
+// Signed-in player: the stats page's ringed avatar, name in display type.
+.player {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  text-align: left;
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--accent);
+
+  svg {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  small {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  strong {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 6vw, 2.6rem);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
+  }
+
+  .email {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+}
+
+.account-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-5);
+  font-size: 0.9rem;
+
+  @include bp.up(md) {
+    justify-content: flex-start;
+  }
+
+  a,
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color var(--duration-fast);
+
+    &:hover {
+      color: var(--accent);
+    }
+
+    &.danger:hover {
+      color: var(--danger);
+    }
+  }
+
+  svg {
+    width: 15px;
+    height: 15px;
+  }
+}

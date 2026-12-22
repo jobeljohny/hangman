@@ -8,7 +8,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { GUESSABLE_KEY, GameEvent, GuessFeedback, ResultAction } from '@hangman/shared';
 import { NotificationService } from '../../core/services/notification.service';
-import { safeStorage } from '../../core/utils/safe-storage';
+import { SettingsService } from '../../core/services/settings.service';
 import { AuthDialogService } from '../auth/auth-dialog.service';
 import { GameHudComponent } from './components/game-hud/game-hud.component';
 import { GuessFeedbackComponent } from './components/guess-feedback/guess-feedback.component';
@@ -17,13 +17,13 @@ import { KeypadComponent } from './components/keypad/keypad.component';
 import { MovieClueComponent } from './components/movie-clue/movie-clue.component';
 import { ResultDialogComponent, ResultDialogData } from './components/result-dialog/result-dialog.component';
 import { WordDisplayComponent, WordFlash } from './components/word-display/word-display.component';
+import { GameCuesService, SOLO_CUES } from './data-access/game-cues.service';
 import { GameSessionService } from './data-access/game-session.service';
 import { GameStateService } from './data-access/game-state.service';
 import { GameTimerService } from './data-access/game-timer.service';
 
 const ICONS = iconSet({ Binary, Keyboard });
 
-const KEYPAD_STORAGE_KEY = 'keyboardToggleState';
 const FLASH_MS = 600;
 
 /** Game screen: wires input and presentation to the session. Rules live on the server. */
@@ -53,6 +53,7 @@ export class GamePageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly session = inject(GameSessionService);
   protected readonly game = inject(GameStateService);
+  private readonly cues = inject(GameCuesService);
 
   protected readonly feedback = signal<GuessFeedback | null>(null);
   protected readonly flash = signal<WordFlash>(null);
@@ -65,7 +66,8 @@ export class GamePageComponent implements OnInit {
       .pipe(takeUntilDestroyed()),
     { initialValue: { matches: false, breakpoints: {} } },
   );
-  private readonly keypadPreference = signal(safeStorage.get(KEYPAD_STORAGE_KEY) !== 'false');
+  private readonly settings = inject(SettingsService);
+  private readonly keypadPreference = this.settings.keypad;
   protected readonly canToggleKeypad = computed(() => !this.isSmallScreen().matches);
   protected readonly keypadVisible = computed(() => this.isSmallScreen().matches || this.keypadPreference());
   protected readonly inputLocked = computed(() => !this.game.isActive() || this.session.busy());
@@ -75,6 +77,7 @@ export class GamePageComponent implements OnInit {
   }
 
   ngOnInit() {
+    this.cues.preload(SOLO_CUES);
     this.session.events$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => this.onEvent(event));
     this.session.start();
   }
@@ -89,14 +92,14 @@ export class GamePageComponent implements OnInit {
     if (GUESSABLE_KEY.test(key)) this.session.guess(key);
   }
 
+  /** On-screen key (like the app, physical keys make no tap sound: they have their own click). */
   protected press(key: string) {
+    this.cues.cue('tap');
     this.session.guess(key);
   }
 
   protected toggleKeypad() {
-    const next = !this.keypadPreference();
-    this.keypadPreference.set(next);
-    safeStorage.set(KEYPAD_STORAGE_KEY, String(next));
+    this.settings.setFlag('keypad', !this.keypadPreference());
   }
 
   // ---- session events ----------------------------------------------------------
@@ -106,6 +109,7 @@ export class GamePageComponent implements OnInit {
         this.showFeedback(event.feedback);
         break;
       case 'round-over':
+        this.cues.cue(event.won ? 'win' : 'lose');
         this.showResult(event.won);
         break;
       case 'username-required':
@@ -122,6 +126,8 @@ export class GamePageComponent implements OnInit {
 
   private showFeedback(feedback: GuessFeedback) {
     this.feedback.set(feedback);
+    if (feedback.kind === 'correct') this.cues.cue('correct');
+    else if (feedback.kind === 'wrong') this.cues.cue('wrong');
     // Re-trigger the CSS animation even when the same kind repeats back to back.
     this.flash.set(null);
     queueMicrotask(() => {

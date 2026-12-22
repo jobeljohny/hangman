@@ -1,0 +1,249 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: block;
+  width: 100%;
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4) var(--space-7);
+}
+
+// ---- options ------------------------------------------------------------------------
+.options {
+  margin-top: var(--space-6);
+
+  @include bp.up(md) {
+    margin-top: var(--space-5);
+  }
+}
+
+.group + .group {
+  margin-top: var(--space-6);
+}
+
+// Accent eyebrow trailed by a hairline (the duel page's "or" divider, laid flat).
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent);
+
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, var(--border-strong), transparent);
+  }
+}
+
+// Two columns of open rows on desktop: no boxes, no rules, just spacing.
+.rows {
+  display: grid;
+  row-gap: var(--space-2);
+
+  @include bp.up(md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-7);
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  transition: opacity var(--duration-fast);
+
+  &:is(button) {
+    cursor: pointer;
+  }
+
+  > svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--text-faint);
+    transition: color var(--duration-fast);
+  }
+
+  &:hover:not(:disabled) > svg,
+  &:focus-visible > svg {
+    color: var(--accent);
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    strong {
+      text-decoration: underline;
+      text-decoration-color: var(--accent);
+      text-underline-offset: 4px;
+    }
+  }
+
+  .text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.15;
+  }
+
+  strong {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+  }
+
+  small {
+    color: var(--text-faint);
+    font-size: 0.8rem;
+  }
+
+  &.dim,
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+// Choice words: faint until picked, then "revealed" like a guessed letter (orange, on a slot underline).
+.slots {
+  display: flex;
+  flex: none;
+  gap: var(--space-4);
+}
+
+.slot {
+  padding: 0 1px 3px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--text-faint);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  text-transform: uppercase;
+  transition: color var(--duration-fast);
+
+  &:is(button) {
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      outline: none;
+      color: var(--text);
+    }
+  }
+
+  &.on {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    animation: reveal 0.3s var(--ease-out);
+  }
+}
+
+// A switch shows just its state; the row toggles it.
+.state {
+  flex: none;
+}
+
+.row:hover:not(:disabled) .state:not(.on) {
+  color: var(--text-muted);
+}
+
+@keyframes reveal {
+  from {
+    transform: translateY(30%);
+    opacity: 0;
+  }
+}
+
+// Volume: a thin track in place of the slots.
+input[type='range'] {
+  flex: 0 1 150px;
+  min-width: 80px;
+  height: 3px;
+  margin: 0;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(to right, var(--accent) var(--fill, 80%), var(--border-strong) var(--fill, 80%));
+  appearance: none;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+
+  &::-webkit-slider-thumb {
+    width: 14px;
+    height: 14px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent);
+    appearance: none;
+  }
+
+  &::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 6px;
+  }
+}
+
+// More: a plain row of links, like the home page footer.
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-7);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
+  font-size: 0.88rem;
+
+  a,
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color var(--duration-fast);
+
+    &:hover {
+      color: var(--accent);
+    }
+  }
+
+  svg {
+    width: 15px;
+    height: 15px;
+  }
+}
