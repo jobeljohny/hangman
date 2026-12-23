@@ -4,7 +4,8 @@
  *   node scripts/apply-seed.mjs --local | --remote                 # worker/seed-sql/batch_*.sql, in order
  *   node scripts/apply-seed.mjs --local --file=seed-sample/sample.sql   # one file (path relative to worker/)
  * The expected file format is described in the README ("Movie catalogue"). Every file should be an
- * upsert, so re-running is safe.
+ * upsert, so re-running is safe. Afterwards it renumbers pick_no (1..N over the active movies), which
+ * the Worker needs to pick movies; see worker/migrations/0007_movie_pick_no.sql.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
@@ -36,12 +37,23 @@ if (fileArg) {
   }
 }
 
-for (const [i, f] of files.entries()) {
-  console.log(`[${i + 1}/${files.length}] ${f}`);
-  const res = spawnSync('npx', ['wrangler', 'd1', 'execute', 'hangman-db', mode, '--yes', `--file=${f}`], {
+const RENUMBER_PICK_NO_SQL =
+  'UPDATE movies SET pick_no = r.n ' +
+  'FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS n FROM movies WHERE is_active = 1) AS r ' +
+  'WHERE movies.id = r.id';
+
+function d1Execute(arg) {
+  const res = spawnSync('npx', ['wrangler', 'd1', 'execute', 'hangman-db', mode, '--yes', arg], {
     cwd: WORKER,
     stdio: ['ignore', 'ignore', 'inherit'],
   });
   if (res.status !== 0) process.exit(res.status ?? 1);
 }
+
+for (const [i, f] of files.entries()) {
+  console.log(`[${i + 1}/${files.length}] ${f}`);
+  d1Execute(`--file=${f}`);
+}
+console.log('Renumbering pick_no...');
+d1Execute(`--command=${RENUMBER_PICK_NO_SQL}`);
 console.log(`Applied ${files.length} file(s) (${mode}).`);

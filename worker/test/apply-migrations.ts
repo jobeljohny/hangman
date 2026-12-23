@@ -1,4 +1,5 @@
 import { applyD1Migrations, env } from 'cloudflare:test';
+import { RENUMBER_PICK_NO_SQL } from './catalogue';
 
 await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
 
@@ -14,8 +15,9 @@ export const TEST_MOVIES: { title: string; year: number | null; genres: string |
   { title: 'frozen', year: null, genres: null },
 ];
 export const TEST_TITLES = TEST_MOVIES.map((m) => m.title);
-await env.DB.batch(
-  TEST_MOVIES.map((m) =>
+await env.DB.batch([
+  ...TEST_MOVIES.map((m) =>
     env.DB.prepare('INSERT OR IGNORE INTO movies (title, year, genres) VALUES (?, ?, ?)').bind(m.title, m.year, m.genres),
   ),
-);
+  env.DB.prepare(RENUMBER_PICK_NO_SQL),
+]);

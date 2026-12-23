@@ -114,6 +114,7 @@ plus a clue: the release year and up to two genres.
 | `year` | integer | 4-digit release year. Optional, but the clue is missing without it. |
 | `genres` | text | At most two genre names joined by `", "`, e.g. `Action, Science Fiction`. Optional. |
 | `is_active` | integer | `1` = can be picked. Set `0` to retire a title without deleting it (sessions may still reference it). |
+| `pick_no` | integer | Numbers the active movies `1..N` with no gaps (`NULL` when inactive). The Worker picks a random number in `1..N`, so this must be renumbered after every change to which movies are active (see below). Ids stay as they are. |
 
 The real list is deliberately **not** in the repo, so the answers can't be read from GitHub. Build
 it from any source you like, as long as it follows the format above. Write it as SQL batch files
@@ -128,6 +129,18 @@ ON CONFLICT(title) DO UPDATE SET year = excluded.year, genres = excluded.genres,
 ```
 
 Apply the batch files with `npm run db:seed:local` or `npm run db:seed:remote` (from `worker/`).
+Both renumber `pick_no` after loading. Any other tool that adds, retires or deletes movies must
+run the same statement when it is done:
+
+```sql
+UPDATE movies SET pick_no = r.n
+FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS n FROM movies WHERE is_active = 1) AS r
+WHERE movies.id = r.id;
+```
+
+Movies that are active but have no `pick_no` still get picked eventually, through a slow fallback
+path, so a missed renumber makes picks slower and uneven rather than breaking the game.
+
 `npm run db:setup:local` loads the small committed sample in `worker/seed-sample/sample.sql`
 instead, which is enough to play locally. Keep about 500 rows per file to stay well within D1's
 statement size limits.

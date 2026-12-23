@@ -176,8 +176,12 @@ describe('PlayerGame (Durable Object)', () => {
       if (!prefetched) await new Promise((r) => setTimeout(r, 10));
     }
     expect(prefetched).not.toBeNull();
-    // What `import` does to a retired movie no session points at.
-    await env.DB.prepare('DELETE FROM movies WHERE id = ?').bind(prefetched!.id).run();
+    // What `import` does to a retired movie no session points at. With the tiny test catalogue,
+    // an earlier test's session may hold the same movie, so detach those first.
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM game_sessions WHERE movie_id = ?').bind(prefetched!.id),
+      env.DB.prepare('DELETE FROM movies WHERE id = ?').bind(prefetched!.id),
+    ]);
 
     const restart = await call('POST', '/api/games/start', { token });
     expect(restart.status).toBe(200);
