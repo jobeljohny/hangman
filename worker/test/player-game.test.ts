@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/index';
 import { GRACE_MS, ROUND_MS, newRun } from '../src/game-logic';
 import { mirrorUpsertStmt } from '../src/d1-mirror';
+import { RENUMBER_PICK_NO_SQL } from './catalogue';
 import {
   call,
   createProfile,
@@ -187,6 +188,26 @@ describe('PlayerGame (Durable Object)', () => {
     expect(restart.status).toBe(200);
     expect(restart.body).toMatchObject({ round: 1, status: 'active' });
     expect((await userSession('u-do-stale-next')).movie_id).not.toBe(prefetched!.id);
+  });
+
+  it('starts a new run on an easy movie, not on a leftover prefetch from later rounds', async () => {
+    const token = await createProfile('u-do-pool-next', 'poolnext');
+    await call('POST', '/api/games/start', { token });
+    let prefetched: { id: number } | null = null;
+    for (let i = 0; i < 20 && !prefetched; i++) {
+      prefetched = await inPlayer('u-do-pool-next', async (g) => g.nextMovie);
+      if (!prefetched) await new Promise((r) => setTimeout(r, 10));
+    }
+    expect(prefetched).not.toBeNull();
+    // As if the movie had been prefetched for round 6+: far down a big catalogue, outside round 1's pool.
+    await env.DB.prepare('UPDATE movies SET pick_no = 5000 WHERE id = ?').bind(prefetched!.id).run();
+    try {
+      const restart = await call('POST', '/api/games/start', { token });
+      expect(restart.body).toMatchObject({ round: 1, status: 'active' });
+      expect((await userSession('u-do-pool-next')).movie_id).not.toBe(prefetched!.id);
+    } finally {
+      await env.DB.prepare(RENUMBER_PICK_NO_SQL).run();
+    }
   });
 
   it('account deletion wipes the object', async () => {

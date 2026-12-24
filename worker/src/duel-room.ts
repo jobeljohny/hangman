@@ -397,7 +397,8 @@ export class DuelRoom extends DurableObject<Env> {
       const movies: Movie[] = [];
       try {
         for (let i = 0; i < room.rounds; i++) {
-          movies.push(await pickRandomMovie(this.env.DB, movies.map((m) => m.id)));
+          // The whole catalogue, every round: duels don't ease in like a solo run (poolForRound).
+          movies.push(await pickRandomMovie(this.env.DB, movies.map((m) => m.id), null));
         }
       } catch (err) {
         if (err instanceof Error && err.message === 'NO_MOVIES') return 'NO_MOVIES';

@@ -4,8 +4,9 @@
  *   node scripts/apply-seed.mjs --local | --remote                 # worker/seed-sql/batch_*.sql, in order
  *   node scripts/apply-seed.mjs --local --file=seed-sample/sample.sql   # one file (path relative to worker/)
  * The expected file format is described in the README ("Movie catalogue"). Every file should be an
- * upsert, so re-running is safe. Afterwards it renumbers pick_no (1..N over the active movies), which
- * the Worker needs to pick movies; see worker/migrations/0007_movie_pick_no.sql.
+ * upsert, so re-running is safe. Afterwards it renumbers pick_no (1..N over the active movies, best known
+ * first by fame_rank), which the Worker needs to pick movies; see worker/migrations/0007_movie_pick_no.sql
+ * and 0008_movie_fame_rank.sql.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
@@ -39,7 +40,8 @@ if (fileArg) {
 
 const RENUMBER_PICK_NO_SQL =
   'UPDATE movies SET pick_no = r.n ' +
-  'FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS n FROM movies WHERE is_active = 1) AS r ' +
+  'FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY fame_rank IS NULL, fame_rank, id) AS n ' +
+  'FROM movies WHERE is_active = 1) AS r ' +
   'WHERE movies.id = r.id';
 
 function d1Execute(arg) {

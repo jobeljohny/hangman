@@ -114,7 +114,14 @@ plus a clue: the release year and up to two genres.
 | `year` | integer | 4-digit release year. Optional, but the clue is missing without it. |
 | `genres` | text | At most two genre names joined by `", "`, e.g. `Action, Science Fiction`. Optional. |
 | `is_active` | integer | `1` = can be picked. Set `0` to retire a title without deleting it (sessions may still reference it). |
-| `pick_no` | integer | Numbers the active movies `1..N` with no gaps (`NULL` when inactive). The Worker picks a random number in `1..N`, so this must be renumbered after every change to which movies are active (see below). Ids stay as they are. |
+| `fame_rank` | integer | How well known the movie is, `1` = the best known. Optional: unranked movies come after the ranked ones. Gaps are fine, only the order matters. |
+| `pick_no` | integer | Numbers the active movies `1..N` with no gaps (`NULL` when inactive), best known first: by `fame_rank`, then by id. The Worker picks a random number in `1..N`, so this must be renumbered after every change to which movies are active (see below). Ids stay as they are. |
+
+The opening rounds of a solo run draw only from the best-known movies, by picking from a smaller
+range of `pick_no`: rounds 1-2 from the top 200, rounds 3-5 from the top 1,000, and round 6 on from
+the whole catalogue (`poolForRound` in `worker/src/game-logic.ts`). Duels always use the whole
+catalogue. Without `fame_rank` the order falls back to ids, so the game still works but the
+opening rounds are no easier.
 
 The real list is deliberately **not** in the repo, so the answers can't be read from GitHub. Build
 it from any source you like, as long as it follows the format above. Write it as SQL batch files
@@ -122,10 +129,11 @@ in `worker/seed-sql/batch_001.sql`, `batch_002.sql`, ... (gitignored), each one 
 safe to re-run:
 
 ```sql
-INSERT INTO movies (title, year, genres, is_active) VALUES
-  ('the matrix', 1999, 'Action, Science Fiction', 1),
-  ('toy story', 1995, 'Animation, Comedy', 1)
-ON CONFLICT(title) DO UPDATE SET year = excluded.year, genres = excluded.genres, is_active = 1;
+INSERT INTO movies (title, year, genres, fame_rank, is_active) VALUES
+  ('the matrix', 1999, 'Action, Science Fiction', 12, 1),
+  ('toy story', 1995, 'Animation, Comedy', 30, 1)
+ON CONFLICT(title) DO UPDATE SET year = excluded.year, genres = excluded.genres,
+  fame_rank = excluded.fame_rank, is_active = 1;
 ```
 
 Apply the batch files with `npm run db:seed:local` or `npm run db:seed:remote` (from `worker/`).
@@ -134,7 +142,10 @@ run the same statement when it is done:
 
 ```sql
 UPDATE movies SET pick_no = r.n
-FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS n FROM movies WHERE is_active = 1) AS r
+FROM (
+  SELECT id, ROW_NUMBER() OVER (ORDER BY fame_rank IS NULL, fame_rank, id) AS n
+  FROM movies WHERE is_active = 1
+) AS r
 WHERE movies.id = r.id;
 ```
 
