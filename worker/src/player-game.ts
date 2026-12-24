@@ -28,6 +28,7 @@ import {
   newRun,
   parseIdList,
   pickRandomMovie,
+  poolForRound,
   publicView,
   pushRecent,
   type Movie,
@@ -323,8 +324,9 @@ export class PlayerGame extends DurableObject<Env> {
 
         const db = this.env.DB;
         const now = Date.now();
-        const prefetched = await this.usablePrefetch(this.recent);
-        const movie = prefetched ?? (await pickRandomMovie(db, this.recent));
+        const pool = poolForRound(1);
+        const prefetched = await this.usablePrefetch(this.recent, pool);
+        const movie = prefetched ?? (await pickRandomMovie(db, this.recent, pool));
         const state = newRun(movie, now);
         const recent = pushRecent(this.recent, movie.id);
 
@@ -417,8 +419,9 @@ export class PlayerGame extends DurableObject<Env> {
         if (prev.status !== 'round_won') return { result: fail(409, 'ROUND_NOT_WON') };
 
         const excluded = new Set([...prev.usedMovieIds, ...this.recent]);
-        const prefetched = await this.usablePrefetch(excluded);
-        const movie = prefetched ?? (await pickRandomMovie(this.env.DB, excluded));
+        const pool = poolForRound(prev.round + 1);
+        const prefetched = await this.usablePrefetch(excluded, pool);
+        const movie = prefetched ?? (await pickRandomMovie(this.env.DB, excluded, pool));
         const next = advanceRound(prev, movie, Date.now());
         const recent = pushRecent(this.recent, movie.id);
         this.enqueue({ kind: 'round-start', run: next });
@@ -509,14 +512,19 @@ export class PlayerGame extends DurableObject<Env> {
    * movies after they were prefetched (the stored copy outlives it), and a deleted id would break the
    * game_sessions foreign key on every later start. One primary-key read; a stale copy is dropped
    * and the caller picks a fresh movie. Returns the current row, so title/year/genres are fresh too.
+   * It must also be in this round's pool (`poolForRound`): a run that ended leaves behind the movie
+   * prefetched for its next round, which may come from the whole catalogue, and the next run starts
+   * at round 1.
    */
-  private async usablePrefetch(excluded: Iterable<number>): Promise<Movie | null> {
+  private async usablePrefetch(excluded: Iterable<number>, poolSize: number | null): Promise<Movie | null> {
     const stored = this.nextMovie;
     if (!stored) return null;
     if (!new Set(excluded).has(stored.id)) {
-      const row = await this.env.DB.prepare('SELECT id, title, year, genres FROM movies WHERE id = ? AND is_active = 1')
-        .bind(stored.id)
-        .first<Movie>();
+      const sql = 'SELECT id, title, year, genres FROM movies WHERE id = ? AND is_active = 1';
+      const row = await (poolSize === null
+        ? this.env.DB.prepare(sql).bind(stored.id)
+        : this.env.DB.prepare(`${sql} AND pick_no <= ?`).bind(stored.id, poolSize)
+      ).first<Movie>();
       if (row) return row;
     }
     // Stale (or already used): forget it so it cannot be offered again.
@@ -533,7 +541,7 @@ export class PlayerGame extends DurableObject<Env> {
     this.ctx.waitUntil(
       (async () => {
         try {
-          const movie = await pickRandomMovie(this.env.DB, excluded);
+          const movie = await pickRandomMovie(this.env.DB, excluded, poolForRound(run.round + 1));
           if (this.run?.sessionId !== run.sessionId || this.run.round !== run.round) return; // superseded
           this.nextMovie = movie;
           await this.ctx.storage.put('next', movie);

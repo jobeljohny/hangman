@@ -21,6 +21,7 @@ import {
   encryptGuestState,
   newRun,
   pickRandomMovie,
+  poolForRound,
   publicView,
 } from './game-logic';
 import type { GameResult } from './player-game';
@@ -261,7 +262,7 @@ async function guestRespond(c: Ctx, state: GameState, extra: Partial<GameView> =
 app.post('/api/games/start', optionalAuth, async (c) => {
   const user = c.get('authUser');
   if (user) return viaPlayer(c, user.uid, (p) => p.start(user.uid));
-  return guestRespond(c, newRun(await pickRandomMovie(c.env.DB, []), Date.now())); // 0 D1 writes
+  return guestRespond(c, newRun(await pickRandomMovie(c.env.DB, [], poolForRound(1)), Date.now())); // 0 D1 writes
 });
 
 app.post('/api/games/guess', optionalAuth, async (c) => {
@@ -303,7 +304,7 @@ app.post('/api/games/next', optionalAuth, async (c) => {
   const prev = await guestState(c, body);
   if (prev instanceof Response) return prev;
   if (prev.status !== 'round_won') return fail(c, 409, 'ROUND_NOT_WON');
-  const movie = await pickRandomMovie(c.env.DB, prev.usedMovieIds);
+  const movie = await pickRandomMovie(c.env.DB, prev.usedMovieIds, poolForRound(prev.round + 1));
   return guestRespond(c, advanceRound(prev, movie, Date.now()));
 });
 

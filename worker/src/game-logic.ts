@@ -221,13 +221,29 @@ export function parseIdList(json: string | null | undefined): number[] {
 
 // ---------------------------------------------------------------------------
 // Random movie selection (never ORDER BY RANDOM()).
-// Active movies are numbered 1..N in `pick_no` (no gaps; see migration 0007),
-// so a pick is a random number in [1, N] plus one indexed read.
+// Active movies are numbered 1..N in `pick_no` (no gaps; see migration 0007), best known first
+// (by `fame_rank`, migration 0008), so a pick is a random number in [1, N] plus one indexed read,
+// and a pick among the K best-known movies is a random number in [1, K].
 // ---------------------------------------------------------------------------
 const PICK_MAX_TTL_MS = 10 * 60_000;
 /** Random picks to try before the slow path. */
 const PICK_TRIES = 5;
 const MOVIE_COLUMNS = 'id, title, year, genres';
+
+/**
+ * The opening rounds of a run draw from the best-known movies, so a newcomer starts on titles most
+ * people know: rounds 1-2 from the top 200, rounds 3-5 from the top 1,000, then the whole catalogue.
+ * Duels don't use this: their movies are picked from the whole catalogue.
+ */
+const OPENING_POOLS = [
+  { lastRound: 2, size: 200 },
+  { lastRound: 5, size: 1000 },
+] as const;
+
+/** How many of the best-known movies `round` draws from; null = the whole catalogue. */
+export function poolForRound(round: number): number | null {
+  return OPENING_POOLS.find((p) => round <= p.lastRound)?.size ?? null;
+}
 
 let pickMaxMemo: { value: number; expiresAt: number } | null = null;
 let pickRandom: (maxExclusive: number) => number = randomInt;
@@ -251,40 +267,59 @@ async function getPickMax(db: D1Database, fresh = false): Promise<number> {
   return value;
 }
 
-export async function pickRandomMovie(db: D1Database, excludedIds: Iterable<number>): Promise<Movie> {
+/**
+ * A random active movie that isn't in `excludedIds`. `poolSize` limits the pick to the best-known
+ * movies (pick_no 1..poolSize; see `poolForRound`); null picks from the whole catalogue.
+ */
+export async function pickRandomMovie(
+  db: D1Database,
+  excludedIds: Iterable<number>,
+  poolSize: number | null,
+): Promise<Movie> {
   // D1 caps bound parameters at 100, so exclusions are filtered in JS.
   const excluded = new Set(excludedIds);
   const byPickNo = db.prepare(`SELECT ${MOVIE_COLUMNS} FROM movies WHERE pick_no = ? AND is_active = 1`);
+  const limit = (max: number) => (poolSize === null ? max : Math.min(poolSize, max));
 
-  let max = await getPickMax(db);
+  let max = limit(await getPickMax(db));
   let refreshed = false;
   for (let i = 0; i < PICK_TRIES && max > 0; i++) {
     const row = await byPickNo.bind(1 + pickRandom(max)).first<Movie>();
     if (row && !excluded.has(row.id)) return row;
     // No movie at that number: an import shrank the catalogue since N was cached.
     if (!row && !refreshed) {
-      max = await getPickMax(db, true);
+      max = limit(await getPickMax(db, true));
       refreshed = true;
     }
   }
-  return pickFromAllActive(db, excluded);
+  return pickFromAllActive(db, excluded, poolSize);
 }
 
 /**
  * Slow path, for when random picks keep landing on excluded movies (a tiny catalogue) or
- * pick_no isn't filled in. Reads every active id, so it must stay rare.
+ * pick_no isn't filled in. Reads every active id in the pool, so it must stay rare. With nothing
+ * left in the pool, it widens to the whole catalogue.
  */
-async function pickFromAllActive(db: D1Database, excluded: Set<number>): Promise<Movie> {
+async function pickFromAllActive(db: D1Database, excluded: Set<number>, poolSize: number | null): Promise<Movie> {
+  if (poolSize !== null) {
+    const { results } = await db
+      .prepare('SELECT id FROM movies WHERE is_active = 1 AND pick_no <= ?')
+      .bind(poolSize)
+      .all<{ id: number }>();
+    const allowed = results.map((r) => r.id).filter((id) => !excluded.has(id));
+    if (allowed.length) return movieById(db, allowed[pickRandom(allowed.length)]);
+  }
   const { results } = await db.prepare('SELECT id FROM movies WHERE is_active = 1').all<{ id: number }>();
   const ids = results.map((r) => r.id);
   if (ids.length === 0) throw new Error('NO_MOVIES');
   const allowed = ids.filter((id) => !excluded.has(id));
   // Everything excluded: ignore the rolling history rather than fail.
   const pool = allowed.length ? allowed : ids;
-  const row = await db
-    .prepare(`SELECT ${MOVIE_COLUMNS} FROM movies WHERE id = ? AND is_active = 1`)
-    .bind(pool[pickRandom(pool.length)])
-    .first<Movie>();
+  return movieById(db, pool[pickRandom(pool.length)]);
+}
+
+async function movieById(db: D1Database, id: number): Promise<Movie> {
+  const row = await db.prepare(`SELECT ${MOVIE_COLUMNS} FROM movies WHERE id = ? AND is_active = 1`).bind(id).first<Movie>();
   // Missing only if an import retired it in the last few milliseconds.
   if (!row) throw new Error('NO_MOVIES');
   return row;

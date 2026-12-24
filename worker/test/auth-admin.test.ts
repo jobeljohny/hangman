@@ -141,7 +141,7 @@ describe('movie selection', () => {
     const all = results.map((r) => r.id);
     const keep = all[3];
     for (let i = 0; i < 10; i++) {
-      const m = await pickRandomMovie(env.DB, all.filter((id) => id !== keep));
+      const m = await pickRandomMovie(env.DB, all.filter((id) => id !== keep), null);
       expect(m.id).toBe(keep);
     }
   });
