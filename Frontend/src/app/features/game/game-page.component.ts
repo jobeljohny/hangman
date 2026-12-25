@@ -13,6 +13,7 @@ import { AuthDialogService } from '../auth/auth-dialog.service';
 import { GameHudComponent } from './components/game-hud/game-hud.component';
 import { GuessFeedbackComponent } from './components/guess-feedback/guess-feedback.component';
 import { HangmanFigureComponent } from './components/hangman-figure/hangman-figure.component';
+import { MissedLettersComponent } from './components/missed-letters/missed-letters.component';
 import { KeypadComponent } from './components/keypad/keypad.component';
 import { MovieClueComponent } from './components/movie-clue/movie-clue.component';
 import { ResultDialogComponent, ResultDialogData } from './components/result-dialog/result-dialog.component';
@@ -38,6 +39,7 @@ const FLASH_MS = 600;
     GameHudComponent,
     WordDisplayComponent,
     HangmanFigureComponent,
+    MissedLettersComponent,
     GuessFeedbackComponent,
     KeypadComponent,
     MovieClueComponent,

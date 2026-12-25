@@ -1,6 +1,5 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, usePreventRemove } from 'expo-router';
-import { Binary } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, ToastAndroid, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,7 +11,7 @@ import { AchievementToasts, type Toast } from '@/features/game/components/achiev
 import { ClueLine } from '@/features/game/components/clue-line';
 import { GameHud } from '@/features/game/components/game-hud';
 import { GuessFeedback } from '@/features/game/components/guess-feedback';
-import { HangmanFigure } from '@/features/game/components/hangman-figure';
+import { GallowsBoard, gallowsFigureSize } from '@/features/game/components/gallows-board';
 import { Keypad } from '@/features/game/components/keypad';
 import { ResultSheet, type RoundResult } from '@/features/game/components/result-sheet';
 import { WordDisplay, type WordFlash } from '@/features/game/components/word-display';
@@ -21,15 +20,13 @@ import { useGameSession } from '@/features/game/use-game-session';
 import { isOnlineNow } from '@/services/network';
 import { queryClient, queryKeys } from '@/services/query-client';
 import { onRunFinished } from '@/services/review';
-import { RADIUS, SPACE, useAppTheme } from '@/theme';
+import { SPACE, useAppTheme } from '@/theme';
 
 /** See the round-over handler. */
 const STATS_REFRESH_DELAY_MS = 1_500;
 const FLASH_MS = 600;
 const FIGURE_MIN = 72;
 const FIGURE_MAX = 180;
-/** Misses row height (28) + its gap above. */
-const MISSES_HEIGHT = 28 + SPACE[2];
 
 let lastToastId = 0;
 /** Outside the component: mutating module state inside it would make the React Compiler skip the screen. */
@@ -39,13 +36,10 @@ const toast = (title: string, message: string): Toast => ({ id: ++lastToastId, t
 export default function GameScreen() {
   useKeepAwake();
   const { colors } = useAppTheme();
-  // The gallows takes whatever height the stage has left after the word (which can wrap to several
-  // lines) and the misses row: big on tall phones, never overlapping the HUD or keypad on small ones.
-  const [stageHeight, setStageHeight] = useState(0);
+  // The gallows takes whatever height the stage has left after the word: big on tall phones, never
+  // overlapping the HUD or keypad on small ones. Its missed letters sit beside it, not under it.
+  const [stage, setStage] = useState({ width: 0, height: 0 });
   const [wordHeight, setWordHeight] = useState(0);
-  const figureSize = stageHeight
-    ? Math.round(Math.min(FIGURE_MAX, Math.max(FIGURE_MIN, ((stageHeight - wordHeight - MISSES_HEIGHT - 3 * SPACE[3]) * 200) / 230)))
-    : FIGURE_MIN;
 
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [flash, setFlash] = useState<WordFlash | null>(null);
@@ -58,6 +52,14 @@ export default function GameScreen() {
 
   const game = useGameSession(onEvent);
   const { view, busy, pendingKeys, session } = game;
+  const figureSize = gallowsFigureSize({
+    stageWidth: stage.width,
+    stageHeight: stage.height,
+    wordHeight,
+    lives: view?.maxLives ?? 0,
+    min: FIGURE_MIN,
+    max: FIGURE_MAX,
+  });
 
   function onEvent(event: GameEvent) {
     switch (event.type) {
@@ -180,36 +182,14 @@ export default function GameScreen() {
           )}
 
           {view ? (
-            <View style={styles.stage} onLayout={(e) => setStageHeight(e.nativeEvent.layout.height)}>
-              <View style={styles.gallows}>
-                <View style={{ width: figureSize, height: (figureSize * 230) / 200 }}>
-                  {view.hasDigit && (
-                    <View style={[styles.badge, styles.badgeBeside, { backgroundColor: colors.accentSoft }]} accessibilityLabel="This title contains digits">
-                      <Binary size={14} color={colors.accent} />
-                      <AppText variant="caption" color="accent" style={styles.badgeText}>
-                        Digits
-                      </AppText>
-                    </View>
-                  )}
-                  <HangmanFigure wrong={view.maxLives - view.lives} max={view.maxLives} size={figureSize} />
-                </View>
-                <View
-                  style={styles.misses}
-                  accessible
-                  accessibilityLabel={
-                    view.wrongKeys.length
-                      ? `Wrong guesses: ${view.wrongKeys.map((k) => k.toUpperCase()).join(', ')}`
-                      : 'No wrong guesses yet'
-                  }>
-                  {view.wrongKeys.map((k) => (
-                    <View key={k} style={[styles.miss, { backgroundColor: colors.dangerSoft }]}>
-                      <AppText variant="label" color="danger" style={styles.missText}>
-                        {k.toUpperCase()}
-                      </AppText>
-                    </View>
-                  ))}
-                </View>
-              </View>
+            <View style={styles.stage} onLayout={(e) => setStage(e.nativeEvent.layout)}>
+              <GallowsBoard
+                size={figureSize}
+                lives={view.lives}
+                maxLives={view.maxLives}
+                wrongKeys={view.wrongKeys}
+                hasDigit={view.hasDigit}
+              />
               <View onLayout={(e) => setWordHeight(e.nativeEvent.layout.height)}>
                 <WordDisplay template={view.template} flash={flash} />
                 <ClueLine view={view} />
@@ -243,21 +223,6 @@ export default function GameScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   reconnecting: { textAlign: 'center' },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACE[1],
-    paddingHorizontal: SPACE[2],
-    paddingVertical: 2,
-    borderRadius: RADIUS.pill,
-    marginRight: SPACE[2],
-  },
-  badgeBeside: { position: 'absolute', top: SPACE[2], right: '100%', marginRight: SPACE[2] },
-  badgeText: { fontWeight: '600' },
   content: { flex: 1, paddingHorizontal: SPACE[4], paddingTop: SPACE[3], paddingBottom: SPACE[3], gap: SPACE[3] },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACE[3], overflow: 'hidden' },
-  gallows: { alignItems: 'center', gap: SPACE[2] },
-  misses: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: SPACE[1], minHeight: 28 },
-  miss: { width: 28, height: 28, borderRadius: RADIUS.sm, alignItems: 'center', justifyContent: 'center' },
-  missText: { fontWeight: '700' },
 });

@@ -1,0 +1,45 @@
+// One slot per life: a quiet placeholder until a miss fills it.
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.slot {
+  display: grid;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: var(--radius-sm);
+}
+
+.empty {
+  border-radius: inherit;
+  background: var(--border);
+  opacity: 0.5;
+}
+
+.miss {
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  font-size: 0.85rem;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 700;
+  text-transform: uppercase;
+  animation: miss-in 0.3s var(--ease-out);
+}
+
+@keyframes miss-in {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .miss {
+    animation: none;
+  }
+}
