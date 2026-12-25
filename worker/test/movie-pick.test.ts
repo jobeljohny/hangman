@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   _resetMovieCacheForTesting,
   _setMoviePickRandomForTesting,
+  duelPoolForRound,
   pickRandomMovie,
   poolForRound,
 } from '../src/game-logic';
@@ -143,6 +144,15 @@ describe('pickRandomMovie', () => {
 describe('opening rounds', () => {
   it('draw from the top 400 in rounds 1-4, the top 1,600 in rounds 5-10, then everything', () => {
     expect([1, 4, 5, 10, 11, 30].map(poolForRound)).toEqual([400, 400, 1600, 1600, null, null]);
+  });
+
+  it('ease duels in the same way, squeezed into short duels', () => {
+    const steps = (rounds: number) => Array.from({ length: rounds }, (_, i) => duelPoolForRound(i + 1, rounds));
+    expect(steps(3)).toEqual([400, 1600, null]);
+    expect(steps(5)).toEqual([400, 400, 1600, null, null]);
+    // 10+ rounds: exactly like a solo run.
+    expect(steps(10)).toEqual([400, 400, 400, 400, 1600, 1600, 1600, 1600, 1600, 1600]);
+    expect(steps(15)).toEqual(Array.from({ length: 15 }, (_, i) => poolForRound(i + 1)));
   });
 
   it('numbers pick_no best known first, then unranked movies in id order', async () => {

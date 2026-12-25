@@ -230,19 +230,34 @@ const PICK_MAX_TTL_MS = 10 * 60_000;
 const PICK_TRIES = 5;
 const MOVIE_COLUMNS = 'id, title, year, genres';
 
+/** The best-known movies the early rounds draw from: the top 400, then the top 1,600. */
+const EASY_POOL = 400;
+const MEDIUM_POOL = 1600;
+
 /**
  * The opening rounds of a run draw from the best-known movies, so a newcomer starts on titles most
  * people know: rounds 1-4 from the top 400, rounds 5-10 from the top 1,600, then the whole catalogue.
- * Duels don't use this: their movies are picked from the whole catalogue.
+ * Returns how many of the best-known movies `round` draws from; null = the whole catalogue.
  */
-const OPENING_POOLS = [
-  { lastRound: 4, size: 400 },
-  { lastRound: 10, size: 1600 },
-] as const;
-
-/** How many of the best-known movies `round` draws from; null = the whole catalogue. */
 export function poolForRound(round: number): number | null {
-  return OPENING_POOLS.find((p) => round <= p.lastRound)?.size ?? null;
+  if (round <= 4) return EASY_POOL;
+  if (round <= 10) return MEDIUM_POOL;
+  return null;
+}
+
+/**
+ * The same steps for a duel of `rounds` rounds. Long duels (10+) follow a solo run exactly. Short
+ * ones squeeze the steps in: roughly the first 30% of rounds easy, the next 30% medium, the rest
+ * from the whole catalogue.
+ *   3 rounds: easy, medium, any
+ *   5 rounds: easy, easy, medium, any, any
+ */
+export function duelPoolForRound(round: number, rounds: number): number | null {
+  if (rounds >= 10) return poolForRound(round);
+  const easyRounds = rounds >= 5 ? 2 : 1;
+  if (round <= easyRounds) return EASY_POOL;
+  if (round === easyRounds + 1) return MEDIUM_POOL;
+  return null;
 }
 
 let pickMaxMemo: { value: number; expiresAt: number } | null = null;
