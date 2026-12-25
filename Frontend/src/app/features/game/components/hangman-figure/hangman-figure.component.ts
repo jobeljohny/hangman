@@ -1,36 +1,46 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { GALLOWS_ART, gallowsPartsShown } from '@hangman/shared';
 
-/** Body parts in the order they are drawn. */
-const PART_COUNT = 6;
+const ART = GALLOWS_ART;
 
-/** The gallows. Each wrong guess draws the next body part. */
+/**
+ * The gallows. Each wrong guess draws in the next body part like a pen stroke; on a lost round the
+ * figure turns red, gets X eyes and sways on the rope. The mobile app draws the same art.
+ */
 @Component({
   selector: 'app-hangman-figure',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { role: 'img', '[attr.aria-label]': 'ariaLabel()', '[class.dead]': 'wrong() >= max()' },
+  host: { role: 'img', '[attr.aria-label]': 'ariaLabel()', '[class.dead]': 'dead()' },
   template: `
-    <svg viewBox="0 0 200 230" fill="none" stroke-linecap="round" stroke-width="6">
-      <g class="gallows">
-        <path d="M20 215h110M50 215V20h100v28" />
+    <svg
+      [attr.viewBox]="'0 0 ' + art.width + ' ' + art.height"
+      fill="none"
+      stroke-linecap="round"
+      stroke-linejoin="round">
+      <g
+        class="hanging"
+        [style.transform-origin]="art.pivot.x + 'px ' + art.pivot.y + 'px'"
+        [style.--sway]="art.swayDeg + 'deg'">
+        <path class="rope" [attr.d]="art.rope.d" [attr.stroke-width]="art.rope.strokeWidth" />
+        <g class="body" [attr.stroke-width]="art.bodyStrokeWidth">
+          @for (part of art.parts; track $index) {
+            <path class="part" [class.on]="shown() > $index" [attr.d]="part.d" pathLength="1" />
+          }
+          <path class="eyes" [attr.d]="art.eyes.d" [attr.stroke-width]="art.eyes.strokeWidth" />
+        </g>
       </g>
-      <g class="body">
-        <circle class="part" [class.on]="shown() > 0" cx="150" cy="72" r="24" />
-        <path class="part" [class.on]="shown() > 1" d="M150 96v62" />
-        <path class="part" [class.on]="shown() > 2" d="M150 112l-30 24" />
-        <path class="part" [class.on]="shown() > 3" d="M150 112l30 24" />
-        <path class="part" [class.on]="shown() > 4" d="M150 158l-26 40" />
-        <path class="part" [class.on]="shown() > 5" d="M150 158l26 40" />
-      </g>
+      <!-- Over the rope, so the rope seems to come out from under the beam. -->
+      <path class="frame" [attr.d]="art.frame.d" [attr.stroke-width]="art.frame.strokeWidth" />
     </svg>
   `,
   styleUrl: './hangman-figure.component.scss',
 })
 export class HangmanFigureComponent {
   readonly wrong = input(0);
-  readonly max = input(PART_COUNT);
+  readonly max = input(ART.parts.length);
 
-  protected readonly shown = computed(() =>
-    Math.min(PART_COUNT, Math.round((this.wrong() / Math.max(1, this.max())) * PART_COUNT)),
-  );
+  protected readonly art = ART;
+  protected readonly shown = computed(() => gallowsPartsShown(this.wrong(), this.max()));
+  protected readonly dead = computed(() => this.wrong() >= this.max());
   protected readonly ariaLabel = computed(() => `${this.max() - this.wrong()} of ${this.max()} lives left`);
 }

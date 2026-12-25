@@ -7,31 +7,61 @@
 svg {
   width: 100%;
   height: auto;
+  overflow: visible;
 }
 
-.gallows {
+// Warm grey wood, the accent for the rope, the figure in the text colour.
+.frame {
   stroke: var(--text-faint);
+}
+
+.rope {
+  stroke: var(--accent);
+  transition: stroke 0.4s ease;
 }
 
 .body {
   stroke: var(--text);
+  transition: stroke 0.4s ease;
 }
 
+// Drawn in like a pen stroke: the dash covers the whole (normalised) path once on. Hidden too while
+// off, or a round cap would leave a dot at the path's start.
 .part {
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
   opacity: 0;
-  transform: scale(0.6);
-  transform-box: fill-box;
-  transform-origin: top center;
   transition:
-    opacity 0.3s ease,
-    transform 0.4s var(--ease-out);
+    stroke-dashoffset 0.5s var(--ease-out),
+    opacity 0.1s ease;
 
   &.on {
+    stroke-dashoffset: 0;
     opacity: 1;
-    transform: none;
   }
 }
 
-:host(.dead) .body {
-  stroke: var(--danger);
+.eyes {
+  opacity: 0;
+  transition: opacity 0.3s ease 0.2s;
+}
+
+.hanging {
+  transform-box: view-box;
+  transition: transform 0.7s var(--ease-out);
+}
+
+:host(.dead) {
+  .rope,
+  .body {
+    stroke: var(--danger);
+  }
+
+  .eyes {
+    opacity: 1;
+  }
+
+  .hanging {
+    transform: rotate(var(--sway));
+  }
 }
