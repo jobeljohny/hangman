@@ -118,8 +118,8 @@ plus a clue: the release year and up to two genres.
 | `pick_no` | integer | Numbers the active movies `1..N` with no gaps (`NULL` when inactive), best known first: by `fame_rank`, then by id. The Worker picks a random number in `1..N`, so this must be renumbered after every change to which movies are active (see below). Ids stay as they are. |
 
 The opening rounds of a solo run draw only from the best-known movies, by picking from a smaller
-range of `pick_no`: rounds 1-2 from the top 200, rounds 3-5 from the top 1,000, and round 6 on from
-the whole catalogue (`poolForRound` in `worker/src/game-logic.ts`). Duels always use the whole
+range of `pick_no`: rounds 1-4 from the top 400, rounds 5-10 from the top 1,600, and round 11 on
+from the whole catalogue (`poolForRound` in `worker/src/game-logic.ts`). Duels always use the whole
 catalogue. Without `fame_rank` the order falls back to ids, so the game still works but the
 opening rounds are no easier.
 

@@ -232,12 +232,12 @@ const MOVIE_COLUMNS = 'id, title, year, genres';
 
 /**
  * The opening rounds of a run draw from the best-known movies, so a newcomer starts on titles most
- * people know: rounds 1-2 from the top 200, rounds 3-5 from the top 1,000, then the whole catalogue.
+ * people know: rounds 1-4 from the top 400, rounds 5-10 from the top 1,600, then the whole catalogue.
  * Duels don't use this: their movies are picked from the whole catalogue.
  */
 const OPENING_POOLS = [
-  { lastRound: 2, size: 200 },
-  { lastRound: 5, size: 1000 },
+  { lastRound: 4, size: 400 },
+  { lastRound: 10, size: 1600 },
 ] as const;
 
 /** How many of the best-known movies `round` draws from; null = the whole catalogue. */

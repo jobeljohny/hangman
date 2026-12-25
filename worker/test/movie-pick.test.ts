@@ -141,8 +141,8 @@ describe('pickRandomMovie', () => {
 });
 
 describe('opening rounds', () => {
-  it('draw from the top 200 in rounds 1-2, the top 1,000 in rounds 3-5, then everything', () => {
-    expect([1, 2, 3, 4, 5, 6, 7, 30].map(poolForRound)).toEqual([200, 200, 1000, 1000, 1000, null, null, null]);
+  it('draw from the top 400 in rounds 1-4, the top 1,600 in rounds 5-10, then everything', () => {
+    expect([1, 4, 5, 10, 11, 30].map(poolForRound)).toEqual([400, 400, 1600, 1600, null, null]);
   });
 
   it('numbers pick_no best known first, then unranked movies in id order', async () => {
@@ -166,7 +166,7 @@ describe('opening rounds', () => {
   it('use the whole catalogue when it is smaller than the pool', async () => {
     await setCatalogue([1, 2, 3]);
     const calls = scriptedRandom(() => 0);
-    await pickRandomMovie(env.DB, [], 200);
+    await pickRandomMovie(env.DB, [], 400);
     expect(calls).toEqual([3]);
   });
 
