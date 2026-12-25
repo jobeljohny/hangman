@@ -46,9 +46,9 @@ svg {
   transition: opacity 0.3s ease 0.2s;
 }
 
+// Swings about the knot (its origin is bound in the template).
 .hanging {
   transform-box: view-box;
-  transition: transform 0.7s var(--ease-out);
 }
 
 :host(.dead) {
@@ -59,9 +59,5 @@ svg {
 
   .eyes {
     opacity: 1;
-  }
-
-  .hanging {
-    transform: rotate(var(--sway));
   }
 }
