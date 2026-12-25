@@ -1,0 +1,76 @@
+// The home screen's rank strip, as the app draws it: title + next title, bar, then the run's gain.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  text-align: left;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+
+.tier {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+
+  &--next {
+    margin-left: auto;
+    color: var(--text-faint);
+  }
+}
+
+.new {
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+  color: var(--success);
+  animation: new-in 0.35s cubic-bezier(0.34, 1.8, 0.64, 1);
+}
+
+.track {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--surface-sunken);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.caption {
+  justify-content: space-between;
+  font-size: 0.8rem;
+}
+
+.faint {
+  color: var(--text-faint);
+}
+
+@keyframes new-in {
+  from {
+    transform: scale(0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .new {
+    animation: none;
+  }
+}

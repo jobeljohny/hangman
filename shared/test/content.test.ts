@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACHIEVEMENTS, FAQ, ICON_NAMES, INSTRUCTION_RULES, faqFor, instructionRules, TIERS, TIPS, achievementById, achievementProgress, summarizeStats, tierFor, tierIndexFor, tierProgress } from '../src';
+import { ACHIEVEMENTS, FAQ, ICON_NAMES, INSTRUCTION_RULES, faqFor, instructionRules, TIERS, TIPS, achievementById, achievementProgress, summarizeStats, tierClimb, tierFor, tierIndexFor, tierProgress } from '../src';
 
 describe('achievements', () => {
   it('has unique ids', () => {
@@ -68,6 +68,36 @@ describe('tierProgress', () => {
   });
   it('tops out at the last title', () => {
     expect(tierProgress(1_000_000)).toMatchObject({ next: null, toNext: 0, ratio: 1 });
+  });
+});
+
+describe('tierClimb', () => {
+  const legs = (from: number, to: number) => tierClimb(from, to).map((s) => [s.tier.name, s.from, s.to]);
+
+  it('moves within one title', () => {
+    expect(legs(12, 16)).toEqual([['Apprentice', 0.1, 0.3]]);
+  });
+  it('stays put without new wins', () => {
+    expect(legs(20, 20)).toEqual([['Apprentice', 0.5, 0.5]]);
+  });
+  it('fills the bar, then carries on under each title passed', () => {
+    expect(legs(8, 32)).toEqual([
+      ['Rookie', 0.8, 1],
+      ['Apprentice', 0, 1],
+      ['Regular', 0, 2 / 45],
+    ]);
+  });
+  it('ends on an empty bar when landing exactly on a title', () => {
+    expect(legs(9, 10)).toEqual([
+      ['Rookie', 0.9, 1],
+      ['Apprentice', 0, 0],
+    ]);
+  });
+  it('stops full at the top title', () => {
+    expect(legs(99_999, 100_005)).toEqual([
+      ['Mythic', 19_999 / 20_000, 1],
+      ['Immortal', 1, 1],
+    ]);
   });
 });
 

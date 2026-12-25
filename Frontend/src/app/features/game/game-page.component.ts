@@ -3,10 +3,11 @@ import { Dialog } from '@angular/cdk/dialog';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { Binary, Keyboard } from 'lucide';
 import { iconSet } from '../../core/lucide';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { GUESSABLE_KEY, GameEvent, GuessFeedback, ResultAction } from '@hangman/shared';
+import { ApiService } from '../../core/services/api.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { AuthDialogService } from '../auth/auth-dialog.service';
@@ -74,8 +75,32 @@ export class GamePageComponent implements OnInit {
   protected readonly keypadVisible = computed(() => this.isSmallScreen().matches || this.keypadPreference());
   protected readonly inputLocked = computed(() => !this.game.isActive() || this.session.busy());
 
+  /**
+   * Lifetime rounds won as a saved run got under way, and the run's wins at that point: the lost-round
+   * dialog's title bar works out the total from these, so it shows at once (no fetch when the dialog opens).
+   */
+  private winsAtRunStart: { total: number; runWins: number } | null = null;
+  private readonly api = inject(ApiService);
+
   constructor() {
     this.destroyRef.onDestroy(() => clearTimeout(this.flashTimer));
+    // Once per run: on its first round, or on the round it was resumed at.
+    effect(() => {
+      if (!this.game.isActive() || this.game.isGuestRun()) return;
+      const round = this.game.round();
+      const runWins = this.game.roundsWon();
+      untracked(() => {
+        if (round !== 1 && this.winsAtRunStart) return;
+        this.winsAtRunStart = null;
+        this.api
+          .getMyStats()
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: (s) => (this.winsAtRunStart = { total: s.statistics.roundsWon, runWins }),
+            error: () => undefined, // the dialog fetches them itself
+          });
+      });
+    });
   }
 
   ngOnInit() {
@@ -148,6 +173,7 @@ export class GamePageComponent implements OnInit {
       roundPoints: this.game.roundPoints(),
       answer: this.game.answer(),
       isGuestRun: this.game.isGuestRun(),
+      totalWins: this.winsAtRunStart ? this.winsAtRunStart.total + this.game.roundsWon() - this.winsAtRunStart.runWins : null,
     };
     this.dialog
       .open<ResultAction, ResultDialogData>(ResultDialogComponent, {

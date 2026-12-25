@@ -17,22 +17,20 @@
 }
 
 <div class="result" [class.result--won]="data.won">
-  <div class="badge">
-    @if (data.won) {
-      <svg [lucideIcon]="icons.Trophy"></svg>
-    } @else {
-      <svg [lucideIcon]="icons.Frown"></svg>
-    }
-  </div>
-
-  <h2>{{ data.won ? 'Nailed it! 🎉' : 'Oof, so close! 💀' }}</h2>
-  <p class="tagline">
-    {{ data.won ? 'Round ' + data.round + ' cleared. Roll credits!' : 'The curtain falls on this one.' }}
-  </p>
+  <header class="head">
+    <div class="badge">
+      @if (data.won) {
+        <svg [lucideIcon]="icons.Trophy"></svg>
+      } @else {
+        <svg [lucideIcon]="icons.Frown"></svg>
+      }
+    </div>
+    <h2>{{ data.won ? 'Nailed it! 🎉' : 'Oof, so close! 💀' }}</h2>
+  </header>
 
   <div class="reveal">
-    <span class="reveal__label">{{ data.won ? 'The movie was' : 'It was actually' }}</span>
-    <strong class="title">🎬 {{ data.answer }}</strong>
+    <span class="kicker">{{ data.won ? 'The movie was' : 'It was actually' }}</span>
+    <strong class="answer">{{ data.answer }}</strong>
   </div>
 
   @if (data.won) {
@@ -44,8 +42,15 @@
       <div><dt>Wins</dt><dd>{{ data.roundsWon }}</dd></div>
     </dl>
 
+    <!-- A saved run shows the title it earned; an unsaved one says why there's nothing to show. -->
     @if (!data.isGuestRun) {
-      <p class="note">Your stats have been updated.</p>
+      @if (!climbFailed()) {
+        <div class="climb">
+          @if (climb(); as c) {
+            <app-title-climb [fromWins]="c.from" [toWins]="c.to" />
+          }
+        </div>
+      }
     } @else if (isLoggedIn()) {
       <p class="note">You're signed in now. Your next game will be saved.</p>
     } @else {
@@ -63,6 +68,14 @@
         <button type="button" class="btn btn--secondary btn--block" (click)="signIn()">Sign in to save progress</button>
       }
       <button type="button" class="btn btn--primary btn--block" (click)="choose('retry')">Try again</button>
+      <button type="button" class="btn btn--secondary btn--block" [class.copied]="copied()" (click)="share()">
+        @if (copied()) {
+          <svg [lucideIcon]="icons.Check"></svg> Copied! Paste it anywhere
+        } @else {
+          <svg [lucideIcon]="icons.Share2"></svg> Share result
+        }
+      </button>
+      <span class="sr-only" aria-live="polite">{{ copied() ? 'Result copied to the clipboard' : '' }}</span>
       <button type="button" class="btn btn--ghost btn--block" (click)="choose('home')">Back to home</button>
     }
   </div>

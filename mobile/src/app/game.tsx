@@ -3,7 +3,14 @@ import { router, usePreventRemove } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, ToastAndroid, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { achievementById, correctKeys, type GameEvent, type GuessFeedback as Feedback, type ResultAction } from '@hangman/shared';
+import {
+  achievementById,
+  correctKeys,
+  STATS_SETTLE_MS,
+  type GameEvent,
+  type GuessFeedback as Feedback,
+  type ResultAction,
+} from '@hangman/shared';
 
 import { AppText } from '@/components/app-text';
 import { confirmDialog } from '@/components/dialog';
@@ -22,8 +29,6 @@ import { queryClient, queryKeys } from '@/services/query-client';
 import { onRunFinished } from '@/services/review';
 import { SPACE, useAppTheme } from '@/theme';
 
-/** See the round-over handler. */
-const STATS_REFRESH_DELAY_MS = 1_500;
 const FLASH_MS = 600;
 const FIGURE_MIN = 72;
 const FIGURE_MAX = 180;
@@ -85,14 +90,13 @@ export default function GameScreen() {
           answer: v.answer ?? '',
           isGuestRun: snap.isGuestRun,
         });
-        // Stats and leaderboard changed for signed-in runs.
+        // Stats and leaderboard changed for signed-in runs: refresh once the server has recorded the
+        // result.
         if (!snap.isGuestRun) {
-          // Over the WebSocket the result is shown before the server records it (a few ms later):
-          // refresh a moment after, so the stats tab doesn't refetch the old numbers.
           setTimeout(() => {
             void queryClient.invalidateQueries({ queryKey: queryKeys.me });
             void queryClient.invalidateQueries({ queryKey: queryKeys.leaderboard });
-          }, STATS_REFRESH_DELAY_MS);
+          }, STATS_SETTLE_MS);
         }
         break;
       }

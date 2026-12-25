@@ -10,6 +10,7 @@ import {
   duelEndMessage,
   duelShareUrl,
   normalizeRoomCode,
+  STATS_SETTLE_MS,
   type DuelEvent,
   type DuelPhase,
   type DuelPlayer,
@@ -39,8 +40,6 @@ import { SPACE, useAppTheme } from '@/theme';
 /** Phases in which leaving costs the player the duel (asks first). */
 const IN_DUEL: readonly DuelPhase[] = ['splash', 'playing', 'reveal', 'standings'];
 const FLASH_MS = 600;
-/** The server records duel stats as the duel ends; refetch a moment after. */
-const STATS_REFRESH_DELAY_MS = 1_500;
 
 /** Back to wherever the player came from; the home tab when the app was opened by an invite link. */
 function exit() {
@@ -100,7 +99,8 @@ function DuelRoomView({ code, uid }: { code: string; uid: string }) {
         if (event.phase === 'final') {
           const result = session.getSnapshot().room?.result;
           cue(result && (result.winnerUid === uid || result.shared) ? 'win' : 'lose');
-          setTimeout(() => void queryClient.invalidateQueries({ queryKey: queryKeys.me }), STATS_REFRESH_DELAY_MS);
+          // The server records duel stats as the duel ends: refresh once it has.
+          setTimeout(() => void queryClient.invalidateQueries({ queryKey: queryKeys.me }), STATS_SETTLE_MS);
         }
         break;
       }

@@ -14,3 +14,12 @@ export const SITE_INFO = {
     instructions: '/instructions',
   },
 } as const;
+
+/** Share text for a finished solo run (native share sheet, Web Share API or clipboard). */
+export function runShareText(roundsWon: number, score: number): string {
+  const brag =
+    roundsWon > 0
+      ? `I guessed ${roundsWon} ${roundsWon === 1 ? 'movie' : 'movies'} in a row and scored ${score} points in ${SITE_INFO.name} 🎬`
+      : `I just played ${SITE_INFO.name} 🎬`;
+  return `${brag} Can you beat me? ${SITE_INFO.url}`;
+}
