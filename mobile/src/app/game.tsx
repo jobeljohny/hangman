@@ -18,7 +18,7 @@ import { AchievementToasts, type Toast } from '@/features/game/components/achiev
 import { ClueLine } from '@/features/game/components/clue-line';
 import { GameHud } from '@/features/game/components/game-hud';
 import { GuessFeedback } from '@/features/game/components/guess-feedback';
-import { GallowsBoard, gallowsFigureSize } from '@/features/game/components/gallows-board';
+import { GallowsBoard, useGallowsLayout } from '@/features/game/components/gallows-board';
 import { Keypad } from '@/features/game/components/keypad';
 import { ResultSheet, type RoundResult } from '@/features/game/components/result-sheet';
 import { WordDisplay, type WordFlash } from '@/features/game/components/word-display';
@@ -41,11 +41,6 @@ const toast = (title: string, message: string): Toast => ({ id: ++lastToastId, t
 export default function GameScreen() {
   useKeepAwake();
   const { colors } = useAppTheme();
-  // The gallows takes whatever height the stage has left after the word: big on tall phones, never
-  // overlapping the HUD or keypad on small ones. Its missed letters sit beside it, not under it.
-  const [stage, setStage] = useState({ width: 0, height: 0 });
-  const [wordHeight, setWordHeight] = useState(0);
-
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [flash, setFlash] = useState<WordFlash | null>(null);
   const [result, setResult] = useState<RoundResult | null>(null);
@@ -57,14 +52,9 @@ export default function GameScreen() {
 
   const game = useGameSession(onEvent);
   const { view, busy, pendingKeys, session } = game;
-  const figureSize = gallowsFigureSize({
-    stageWidth: stage.width,
-    stageHeight: stage.height,
-    wordHeight,
-    lives: view?.maxLives ?? 0,
-    min: FIGURE_MIN,
-    max: FIGURE_MAX,
-  });
+  // The gallows takes whatever height the stage has left after the word: big on tall phones, never
+  // overlapping the HUD or keypad on small ones. Its missed letters sit beside it, not under it.
+  const gallows = useGallowsLayout({ lives: view?.maxLives ?? 0, min: FIGURE_MIN, max: FIGURE_MAX });
 
   function onEvent(event: GameEvent) {
     switch (event.type) {
@@ -186,21 +176,21 @@ export default function GameScreen() {
           )}
 
           {view ? (
-            <View style={styles.stage} onLayout={(e) => setStage(e.nativeEvent.layout)}>
+            <View style={[styles.stage, !gallows.ready && styles.hidden]} onLayout={gallows.onStageLayout}>
               <GallowsBoard
-                size={figureSize}
+                size={gallows.figureSize}
                 lives={view.lives}
                 maxLives={view.maxLives}
                 wrongKeys={view.wrongKeys}
                 hasDigit={view.hasDigit}
               />
-              <View onLayout={(e) => setWordHeight(e.nativeEvent.layout.height)}>
+              <View onLayout={gallows.onWordLayout}>
                 <WordDisplay template={view.template} flash={flash} />
                 <ClueLine view={view} />
               </View>
             </View>
           ) : (
-            <View style={styles.stage}>
+            <View style={styles.stage} onLayout={gallows.onStageLayout}>
               <ActivityIndicator size="large" color={colors.accent} accessibilityLabel="Loading the movie" />
             </View>
           )}
@@ -229,4 +219,5 @@ const styles = StyleSheet.create({
   reconnecting: { textAlign: 'center' },
   content: { flex: 1, paddingHorizontal: SPACE[4], paddingTop: SPACE[3], paddingBottom: SPACE[3], gap: SPACE[3] },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACE[3], overflow: 'hidden' },
+  hidden: { opacity: 0 },
 });

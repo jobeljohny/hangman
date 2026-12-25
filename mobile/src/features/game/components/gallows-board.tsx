@@ -1,6 +1,6 @@
 import { Binary } from 'lucide-react-native';
-import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { AppText } from '@/components/app-text';
@@ -33,7 +33,7 @@ const gridWidth = (cols: number) => cols * SLOT + (cols - 1) * SLOT_GAP;
  * capped so the misses column still fits beside it on narrow screens. The figure stays centred,
  * so both sides reserve the column's width.
  */
-export function gallowsFigureSize(opts: {
+function gallowsFigureSize(opts: {
   stageWidth: number;
   stageHeight: number;
   wordHeight: number;
@@ -47,6 +47,22 @@ export function gallowsFigureSize(opts: {
   const { cols } = missesGrid(lives, byHeight * ASPECT);
   const byWidth = stageWidth ? stageWidth - 2 * (gridWidth(cols) + MISSES_GAP) : Infinity;
   return Math.round(Math.min(max, Math.max(min, Math.min(byHeight, byWidth))));
+}
+
+/**
+ * Sizes the gallows from the measured stage and word. Until both are measured the figure would be
+ * drawn at its minimum (its misses wrapped into a grid) and then jump to size, so the stage stays
+ * hidden (`ready` false) for that first frame. Measure the stage even while the round loads.
+ */
+export function useGallowsLayout(opts: { lives: number; min: number; max: number }) {
+  const [stage, setStage] = useState({ width: 0, height: 0 });
+  const [wordHeight, setWordHeight] = useState(0);
+  return {
+    figureSize: gallowsFigureSize({ stageWidth: stage.width, stageHeight: stage.height, wordHeight, ...opts }),
+    ready: stage.height > 0 && wordHeight > 0,
+    onStageLayout: (e: LayoutChangeEvent) => setStage(e.nativeEvent.layout),
+    onWordLayout: (e: LayoutChangeEvent) => setWordHeight(e.nativeEvent.layout.height),
+  };
 }
 
 interface GallowsBoardProps {

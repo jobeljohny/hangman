@@ -1,5 +1,4 @@
 import { AlarmClockOff, CircleCheck, CircleX } from 'lucide-react-native';
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { ROUND_SECONDS, type DuelBoard, type DuelPlayer, type GuessFeedback as Feedback } from '@hangman/shared';
@@ -8,7 +7,7 @@ import { AppText } from '@/components/app-text';
 import { ClueLine } from '@/features/game/components/clue-line';
 import { GameHud } from '@/features/game/components/game-hud';
 import { GuessFeedback } from '@/features/game/components/guess-feedback';
-import { GallowsBoard, gallowsFigureSize } from '@/features/game/components/gallows-board';
+import { GallowsBoard, useGallowsLayout } from '@/features/game/components/gallows-board';
 import { Keypad } from '@/features/game/components/keypad';
 import { WordDisplay, type WordFlash } from '@/features/game/components/word-display';
 import { RADIUS, SPACE, useAppTheme } from '@/theme';
@@ -50,16 +49,7 @@ export function DuelRound({
   onLeave,
 }: DuelRoundProps) {
   // Same sizing as the solo game: the gallows takes the height left after the word.
-  const [stage, setStage] = useState({ width: 0, height: 0 });
-  const [wordHeight, setWordHeight] = useState(0);
-  const figureSize = gallowsFigureSize({
-    stageWidth: stage.width,
-    stageHeight: stage.height,
-    wordHeight,
-    lives: b.maxLives,
-    min: FIGURE_MIN,
-    max: FIGURE_MAX,
-  });
+  const gallows = useGallowsLayout({ lives: b.maxLives, min: FIGURE_MIN, max: FIGURE_MAX });
 
   // At 0 the server ends the round a moment later: no more guesses meanwhile.
   const timeUp = secondsLeft <= 0;
@@ -78,9 +68,9 @@ export function DuelRound({
       />
       <OpponentStrip players={opponents} />
 
-      <View style={styles.stage} onLayout={(e) => setStage(e.nativeEvent.layout)}>
-        <GallowsBoard size={figureSize} lives={b.lives} maxLives={b.maxLives} wrongKeys={b.wrongKeys} hasDigit={b.hasDigit} />
-        <View onLayout={(e) => setWordHeight(e.nativeEvent.layout.height)}>
+      <View style={[styles.stage, !gallows.ready && styles.hidden]} onLayout={gallows.onStageLayout}>
+        <GallowsBoard size={gallows.figureSize} lives={b.lives} maxLives={b.maxLives} wrongKeys={b.wrongKeys} hasDigit={b.hasDigit} />
+        <View onLayout={gallows.onWordLayout}>
           <WordDisplay template={b.template} flash={flash} />
           <ClueLine view={b} />
         </View>
@@ -123,6 +113,7 @@ function Banner({ status, points }: { status: 'solved' | 'failed' | 'time'; poin
 const styles = StyleSheet.create({
   root: { flex: 1, gap: SPACE[3] },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACE[3], overflow: 'hidden' },
+  hidden: { opacity: 0 },
   done: {
     minHeight: 40,
     borderRadius: RADIUS.pill,
