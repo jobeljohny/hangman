@@ -38,6 +38,7 @@ import {
   buildTemplate,
   clueOf,
   hasDigit,
+  duelPoolForRound,
   pickRandomMovie,
   pickRevealedKey,
   timeLeftSeconds,
@@ -397,8 +398,8 @@ export class DuelRoom extends DurableObject<Env> {
       const movies: Movie[] = [];
       try {
         for (let i = 0; i < room.rounds; i++) {
-          // The whole catalogue, every round: duels don't ease in like a solo run (poolForRound).
-          movies.push(await pickRandomMovie(this.env.DB, movies.map((m) => m.id), null));
+          const pool = duelPoolForRound(i + 1, room.rounds);
+          movies.push(await pickRandomMovie(this.env.DB, movies.map((m) => m.id), pool));
         }
       } catch (err) {
         if (err instanceof Error && err.message === 'NO_MOVIES') return 'NO_MOVIES';

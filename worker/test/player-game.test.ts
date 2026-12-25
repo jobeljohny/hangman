@@ -199,7 +199,7 @@ describe('PlayerGame (Durable Object)', () => {
       if (!prefetched) await new Promise((r) => setTimeout(r, 10));
     }
     expect(prefetched).not.toBeNull();
-    // As if the movie had been prefetched for round 6+: far down a big catalogue, outside round 1's pool.
+    // As if the movie had been prefetched for round 11+: far down a big catalogue, outside round 1's pool.
     await env.DB.prepare('UPDATE movies SET pick_no = 5000 WHERE id = ?').bind(prefetched!.id).run();
     try {
       const restart = await call('POST', '/api/games/start', { token });
