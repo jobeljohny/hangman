@@ -11,11 +11,12 @@ import {
 import { DurableObject } from 'cloudflare:workers';
 import { evaluateAchievements, persistAwardStmts, type AwardEvent, type StatsRow } from './achievements';
 import {
+  afterWin,
   lostStatsStmt,
   mirrorUpsertStmt,
   roundEndMirrorStmt,
   startRunStmts,
-  wonStatsStmt,
+  wonStatsStmts,
   type SessionRow,
 } from './d1-mirror';
 import {
@@ -39,12 +40,25 @@ import type { Env, GameState } from './types';
  * One Durable Object per signed-in player (`idFromName(uid)`): the source of truth for the active
  * run. See docs/realtime/PLAN.md.
  *
- *  - A guess is pure in-memory work plus one local storage write: it never touches D1.
- *  - D1 is written at round boundaries only. Round results go through an *outbox* stored in the
+ *  - A guess is pure in-memory work: it never touches D1, and over the WebSocket it doesn't touch
+ *    storage either (see "Free-plan budget" below).
+ *  - D1 is written once per round, when it ends. Round results go through an *outbox* stored in the
  *    object first, then flushed; a failed flush is retried from the alarm.
  *  - The alarm also ends a round at its deadline, so a run can't stay "active" after the player left.
  *  - Clients talk to it over a hibernatable WebSocket (primary) or via RPC from the HTTP routes
  *    (fallback, old app versions). Both run the same commands.
+ *
+ * Free-plan budget (100k storage rows written per day, account-wide). Everything durable is ONE
+ * storage key, `state`, written once per round boundary (start, round end, next). What changes
+ * between boundaries rides in the socket's attachment (`serializeAttachment`), which survives
+ * hibernation and isn't a storage write:
+ *  - `hot`: the guesses of the round in progress;
+ *  - `done`: outbox entries already flushed to D1 (so a woken object doesn't flush them again);
+ *  - `next`: the prefetched movie.
+ * The constructor folds attachments back in after a wake. If the socket closes while `hot` is
+ * unsaved, `webSocketClose` writes it, so disconnecting can never undo a wrong guess. Only an
+ * object restart with the socket still open (a deploy) can lose a round's guesses: the round then
+ * resumes from its start, with lives restored. Guesses over HTTP are written at once, as before.
  *
  * Concurrency: while the object awaits D1, other events can be delivered (input gates open on
  * external I/O). So state is always committed to storage *before* any D1 await, and the commands that
@@ -64,6 +78,7 @@ interface CommandResult {
 }
 
 type PendingWrite =
+  /** Written by earlier versions only (a round start no longer touches D1); still flushed if stored. */
   | { id: string; kind: 'round-start'; run: GameState }
   | { id: string; kind: 'round-end'; prev: GameState; next: GameState; timeout: boolean; at: number };
 
@@ -76,11 +91,37 @@ interface Retry {
   at: number;
 }
 
-interface SocketInfo {
-  uid: string;
+/** Guesses of the round in progress that are not in storage yet. */
+interface HotRound {
+  sid: string;
+  round: number;
+  keys: string[];
+  lives: number;
 }
 
+interface SocketInfo {
+  uid: string;
+  hot?: HotRound;
+  /** Ids of flushed outbox entries that storage still lists. */
+  done?: string[];
+  next?: Movie;
+}
+
+/** Everything durable, as the single `state` storage key. */
+interface Stored {
+  meta: Meta | null;
+  run: GameState | null;
+  recent: number[];
+  outbox: PendingWrite[];
+  retry: Retry | null;
+}
+
+/** Keys used before everything moved into `state`: read once, deleted on the first write. */
+const LEGACY_KEYS = ['meta', 'run', 'recent', 'next', 'outbox', 'retry'];
+
 const RETRY_BACKOFF_MS = [5_000, 30_000, 300_000];
+/** `WebSocket.readyState` of an open socket. */
+const WS_OPEN = 1;
 const MAX_FRAMES_PER_SECOND = 30;
 
 const fail = (status: number, error: ApiErrorCode, extra?: Record<string, unknown>): GameResult => ({
@@ -105,19 +146,43 @@ export class PlayerGame extends DurableObject<Env> {
   /** Per-socket frame counters (in memory: reset if the object hibernates, which is fine). */
   private readonly frames = new WeakMap<WebSocket, { second: number; count: number }>();
 
+  /** The run has guesses that only the socket attachments hold (not in storage yet). */
+  private dirty = false;
+  /** Flushed outbox entries that storage still lists (cleared by the next `persist`). */
+  private done: string[] = [];
+  /** The storage still has the pre-`state` keys. */
+  private legacy = false;
+  /** The alarm time this instance last set (null: unknown, e.g. after a wake). */
+  private alarmAt: number | null = null;
+
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     // Answered by the runtime without waking the object (and without billing duration).
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(WS_PING, WS_PONG));
-    void ctx.blockConcurrencyWhile(async () => {
-      const stored = await ctx.storage.get(['meta', 'run', 'recent', 'next', 'outbox', 'retry']);
+    void ctx.blockConcurrencyWhile(() => this.load());
+  }
+
+  /** Loads storage (either layout) and folds in what the sockets' attachments hold. */
+  private async load(): Promise<void> {
+    const { storage } = this.ctx;
+    const state = await storage.get<Stored>('state');
+    if (state) {
+      this.meta = state.meta;
+      this.run = state.run;
+      this.recent = state.recent;
+      this.outbox = state.outbox;
+      this.retry = state.retry;
+    } else {
+      const stored = await storage.get(LEGACY_KEYS);
+      this.legacy = stored.size > 0;
       this.meta = (stored.get('meta') as Meta | undefined) ?? null;
       this.run = (stored.get('run') as GameState | undefined) ?? null;
       this.recent = (stored.get('recent') as number[] | undefined) ?? [];
       this.nextMovie = (stored.get('next') as Movie | undefined) ?? null;
       this.outbox = (stored.get('outbox') as PendingWrite[] | undefined) ?? [];
       this.retry = (stored.get('retry') as Retry | undefined) ?? null;
-    });
+    }
+    for (const ws of this.ctx.getWebSockets()) this.recover(ws);
   }
 
   // =====================================================================================
@@ -155,11 +220,15 @@ export class PlayerGame extends DurableObject<Env> {
     this.outbox = [];
     this.retry = null;
     this.unlocked.clear();
+    this.dirty = false;
+    this.done = [];
+    this.legacy = false;
+    this.alarmAt = null;
   }
 
   /**
    * HTTP waits for the round result to be recorded so the response can carry `newAchievements`
-   * (as the legacy routes did). Any round-start mirror write is flushed too.
+   * (as the legacy routes did).
    */
   private async settle({ result, endId }: CommandResult): Promise<GameResult> {
     if (!this.outbox.length) return result;
@@ -180,11 +249,13 @@ export class PlayerGame extends DurableObject<Env> {
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket' || !uid) {
       return new Response('Expected a WebSocket upgrade', { status: 426 });
     }
-    // One live socket per player: a newer connection replaces any older one.
+    // One live socket per player: a newer connection replaces any older one. Its attachment may
+    // hold the only copy of the round's guesses: save them first.
+    if (this.dirty) await this.persist();
     this.closeSockets(WS_CLOSE.REPLACED, 'replaced');
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ uid } satisfies SocketInfo);
+    server.serializeAttachment(this.attachment(uid));
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -215,7 +286,7 @@ export class PlayerGame extends DurableObject<Env> {
           return send(ws, toMessage(result, rid));
         }
         case 'guess':
-          return await this.reply(ws, await this.cmdGuess(uid, null, msg.key), rid);
+          return await this.reply(ws, await this.cmdGuess(uid, null, msg.key, true), rid);
         case 'timeout':
           return await this.reply(ws, await this.cmdTimeout(uid, null), rid);
         case 'next':
@@ -228,16 +299,19 @@ export class PlayerGame extends DurableObject<Env> {
   }
 
   async webSocketClose(ws: WebSocket, code: number): Promise<void> {
+    this.recover(ws);
     // Complete the closing handshake (no-op if the runtime already did).
     try {
       ws.close(code === 1005 || code === 1006 ? 1000 : code, 'closing');
     } catch {
       /* already closed */
     }
+    // Its attachment may have been the only copy of the round's guesses: keep them.
+    if (this.dirty) await this.persist();
   }
 
-  async webSocketError(): Promise<void> {
-    // Nothing to clean up: all state lives in storage.
+  async webSocketError(ws: WebSocket): Promise<void> {
+    await this.webSocketClose(ws, 1006);
   }
 
   /** Sends the result at once, then records the round (if it ended) and pushes its achievements. */
@@ -281,12 +355,13 @@ export class PlayerGame extends DurableObject<Env> {
   // =====================================================================================
 
   async alarm(): Promise<void> {
+    this.alarmAt = null; // fired: nothing is scheduled now
     const run = this.run;
     if (run?.status === 'active' && Date.now() >= deadlineOf(run)) {
       const next: GameState = { ...run, status: 'lost' };
       const endId = this.enqueue({ kind: 'round-end', prev: run, next, timeout: true, at: Date.now() });
       this.run = next;
-      await this.ctx.storage.put({ run: next, outbox: this.outbox });
+      await this.persist();
       this.broadcast({ t: 'view', view: this.view(next, { outcome: 'timeout' }) });
       await this.flush();
       const ids = this.takeUnlocked(endId);
@@ -302,12 +377,92 @@ export class PlayerGame extends DurableObject<Env> {
     await this.scheduleAlarm();
   }
 
+  /**
+   * Sets the alarm for the active round's deadline (or an outbox retry). Each set is a storage write,
+   * so it only sets a new time: an alarm that is no longer needed is left to fire and do nothing,
+   * which costs no write.
+   */
   private async scheduleAlarm(): Promise<void> {
     const times: number[] = [];
     if (this.run?.status === 'active') times.push(deadlineOf(this.run));
     if (this.outbox.length && this.retry) times.push(this.retry.at);
-    if (times.length) await this.ctx.storage.setAlarm(Math.min(...times));
-    else await this.ctx.storage.deleteAlarm();
+    if (!times.length) return;
+    const at = Math.min(...times);
+    if (at === this.alarmAt) return;
+    await this.ctx.storage.setAlarm(at);
+    this.alarmAt = at;
+  }
+
+  // =====================================================================================
+  // Storage and socket attachments (see "Free-plan budget" above)
+  // =====================================================================================
+
+  /** Writes everything durable as the one `state` key. */
+  private async persist(): Promise<void> {
+    const state: Stored = { meta: this.meta, run: this.run, recent: this.recent, outbox: this.outbox, retry: this.retry };
+    await this.ctx.storage.put('state', state);
+    this.dirty = false;
+    this.done = [];
+    if (this.legacy) {
+      this.legacy = false;
+      await this.ctx.storage.delete(LEGACY_KEYS);
+    }
+    this.syncSockets();
+  }
+
+  /** What a socket's attachment holds now: whatever storage doesn't. */
+  private attachment(uid: string): SocketInfo {
+    const run = this.run;
+    const info: SocketInfo = { uid };
+    if (this.dirty && run?.status === 'active') {
+      info.hot = { sid: run.sessionId, round: run.round, keys: run.guessedKeys, lives: run.lives };
+    }
+    if (this.done.length) info.done = this.done;
+    if (this.nextMovie) info.next = this.nextMovie;
+    return info;
+  }
+
+  /**
+   * Copies the unsaved state into every socket's attachment. Returns false if it doesn't fit (the
+   * runtime caps attachments at 2 KB), in which case the caller writes storage instead.
+   */
+  private syncSockets(): boolean {
+    for (const ws of this.ctx.getWebSockets()) {
+      if (ws.readyState !== WS_OPEN) continue; // closing: its close handler saves what it held
+      const info = ws.deserializeAttachment() as SocketInfo | null;
+      if (!info?.uid) continue;
+      try {
+        ws.serializeAttachment(this.attachment(info.uid));
+      } catch (err) {
+        console.error('attachment', err);
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** Folds a socket's attachment back into memory (after a wake, or as the socket closes). */
+  private recover(ws: WebSocket) {
+    const info = ws.deserializeAttachment() as SocketInfo | null;
+    if (!info) return;
+    const run = this.run;
+    const hot = info.hot;
+    if (
+      hot &&
+      run?.status === 'active' &&
+      run.sessionId === hot.sid &&
+      run.round === hot.round &&
+      hot.keys.length > run.guessedKeys.length
+    ) {
+      this.run = { ...run, guessedKeys: hot.keys, lives: hot.lives };
+      this.dirty = true;
+    }
+    if (info.done?.length) {
+      const done = new Set(info.done);
+      this.outbox = this.outbox.filter((e) => !done.has(e.id));
+      this.done = [...new Set([...this.done, ...info.done])];
+    }
+    if (info.next && !this.nextMovie) this.nextMovie = info.next;
   }
 
   // =====================================================================================
@@ -330,7 +485,7 @@ export class PlayerGame extends DurableObject<Env> {
         const state = newRun(movie, now);
         const recent = pushRecent(this.recent, movie.id);
 
-        const [priorRes, statsRes] = await db.batch(startRunStmts(db, uid, state, now));
+        const [priorRes, statsRes] = await db.batch(startRunStmts(db, uid, now));
         const prior = priorRes.results[0] as { createdAt: number; lastActiveAt: number } | undefined;
         if (!prior) {
           // No profile (never created, or deleted): nothing was written.
@@ -342,18 +497,23 @@ export class PlayerGame extends DurableObject<Env> {
         this.run = state;
         this.recent = recent;
         this.nextMovie = null;
-        await this.ctx.storage.put({ meta: this.meta, run: state, recent });
-        await this.ctx.storage.delete('next');
+        await this.persist();
         await this.scheduleAlarm();
         this.prefetch();
 
+        const stats = statsRes.results[0] as StatsRow | undefined;
         const unlocked = await this.award(
           uid,
-          statsRes.results[0] as StatsRow | undefined,
+          stats,
           { kind: 'start', now, createdAt: prior.createdAt, lastActiveAt: prior.lastActiveAt },
           now,
         );
-        return { result: this.ok(state, unlocked.length ? { newAchievements: unlocked } : {}) };
+        return {
+          result: this.ok(state, {
+            ...(stats ? { lifetime: { roundsWon: stats.rounds_won, highscore: stats.highscore } } : {}),
+            ...(unlocked.length ? { newAchievements: unlocked } : {}),
+          }),
+        };
       } catch (err) {
         if (err instanceof Error && err.message === 'NO_MOVIES') return { result: fail(503, 'NO_MOVIES') };
         console.error('start', err);
@@ -362,8 +522,11 @@ export class PlayerGame extends DurableObject<Env> {
     });
   }
 
-  /** `sessionId` null = the socket's current run. */
-  private async cmdGuess(uid: string, sessionId: string | null, rawKey: unknown): Promise<CommandResult> {
+  /**
+   * `sessionId` null = the socket's current run. `viaSocket`: a guess that doesn't end the round is
+   * kept in the socket attachment instead of storage (see "Free-plan budget").
+   */
+  private async cmdGuess(uid: string, sessionId: string | null, rawKey: unknown, viaSocket = false): Promise<CommandResult> {
     const key = typeof rawKey === 'string' ? rawKey.toLowerCase() : '';
     if (!KEY_REGEX.test(key)) return { result: fail(400, 'INVALID_KEY') };
     const checked = await this.current(uid, sessionId);
@@ -381,10 +544,10 @@ export class PlayerGame extends DurableObject<Env> {
     let endId: string | undefined;
     if (next.status !== 'active') {
       endId = this.enqueue({ kind: 'round-end', prev, next, timeout: outcome === 'timeout', at: now });
-      await this.ctx.storage.put({ run: next, outbox: this.outbox });
-      await this.scheduleAlarm();
+      await this.persist();
     } else {
-      await this.ctx.storage.put('run', next);
+      this.dirty = true;
+      if (!viaSocket || !this.syncSockets()) await this.persist();
     }
     return { result: this.ok(next, { outcome, key }), endId };
   }
@@ -404,8 +567,7 @@ export class PlayerGame extends DurableObject<Env> {
     const next: GameState = { ...prev, status: 'lost' };
     const endId = this.enqueue({ kind: 'round-end', prev, next, timeout: true, at: now });
     this.run = next;
-    await this.ctx.storage.put({ run: next, outbox: this.outbox });
-    await this.scheduleAlarm();
+    await this.persist();
     return { result: this.ok(next, { outcome: 'timeout' }), endId };
   }
 
@@ -424,13 +586,11 @@ export class PlayerGame extends DurableObject<Env> {
         const movie = prefetched ?? (await pickRandomMovie(this.env.DB, excluded, pool));
         const next = advanceRound(prev, movie, Date.now());
         const recent = pushRecent(this.recent, movie.id);
-        this.enqueue({ kind: 'round-start', run: next });
 
         this.run = next;
         this.recent = recent;
         this.nextMovie = null;
-        await this.ctx.storage.put({ run: next, recent, outbox: this.outbox });
-        await this.ctx.storage.delete('next');
+        await this.persist();
         await this.scheduleAlarm();
         this.prefetch();
         return { result: this.ok(next) };
@@ -493,7 +653,7 @@ export class PlayerGame extends DurableObject<Env> {
     this.meta = { uid };
     this.recent = parseIdList(row.recent);
     this.run = row.session_id ? rowToState(row as SessionRow) : null;
-    await this.ctx.storage.put({ meta: this.meta, recent: this.recent, ...(this.run ? { run: this.run } : {}) });
+    await this.persist();
     await this.scheduleAlarm();
   }
 
@@ -504,7 +664,7 @@ export class PlayerGame extends DurableObject<Env> {
 
   private async forget() {
     this.meta = null;
-    await this.ctx.storage.delete('meta');
+    await this.persist();
   }
 
   /**
@@ -529,7 +689,7 @@ export class PlayerGame extends DurableObject<Env> {
     }
     // Stale (or already used): forget it so it cannot be offered again.
     this.nextMovie = null;
-    await this.ctx.storage.delete('next');
+    this.syncSockets();
     return null;
   }
 
@@ -543,8 +703,9 @@ export class PlayerGame extends DurableObject<Env> {
         try {
           const movie = await pickRandomMovie(this.env.DB, excluded, poolForRound(run.round + 1));
           if (this.run?.sessionId !== run.sessionId || this.run.round !== run.round) return; // superseded
+          // Kept in memory and the socket attachment only: if both are lost, `next` picks on demand.
           this.nextMovie = movie;
-          await this.ctx.storage.put('next', movie);
+          this.syncSockets();
         } catch (err) {
           console.error('prefetch', err); // next() falls back to picking on demand
         }
@@ -588,18 +749,20 @@ export class PlayerGame extends DurableObject<Env> {
         console.error('outbox flush', err);
         const attempts = (this.retry?.attempts ?? 0) + 1;
         this.retry = { attempts, at: Date.now() + RETRY_BACKOFF_MS[Math.min(attempts, RETRY_BACKOFF_MS.length) - 1] };
-        await this.ctx.storage.put('retry', this.retry);
+        await this.persist();
         await this.scheduleAlarm();
         return;
       }
       if (this.outbox[0]?.id === entry.id) this.outbox.shift();
-      await this.ctx.storage.put('outbox', this.outbox);
+      // Storage still lists the entry until the next boundary write; the socket attachment says it's
+      // done. Should both be lost, re-flushing it is a no-op (every statement is guarded).
+      this.done.push(entry.id);
+      this.syncSockets();
       if (ids.length) this.unlocked.set(entry.id, ids);
     }
     if (this.retry) {
       this.retry = null;
-      await this.ctx.storage.delete('retry');
-      await this.scheduleAlarm();
+      await this.persist();
     }
   }
 
@@ -613,13 +776,26 @@ export class PlayerGame extends DurableObject<Env> {
     }
     const { prev, next, timeout, at } = entry;
     const won = next.status === 'round_won';
-    const [mirror, statsRes] = await db.batch([
-      roundEndMirrorStmt(db, uid, next),
-      won ? wonStatsStmt(db, uid, next.score, at) : lostStatsStmt(db, uid, at),
-    ]);
-    if (mirror.meta.changes !== 1) return []; // already recorded (a retried flush) or the row is gone
+    const statsStmts = (guarded: boolean) =>
+      won ? wonStatsStmts(db, uid, next.score, at, guarded) : [lostStatsStmt(db, uid, at, guarded)];
+    /** The statistics row after this round, from the first stats statement's RETURNING. */
+    const rowAfter = (res: D1Result): StatsRow | undefined => {
+      const row = res.results[0] as StatsRow | undefined;
+      return row && won ? afterWin(row, next.score) : row;
+    };
     const ev: AwardEvent = won ? { kind: 'won', prev, next, now: at } : { kind: 'lost', next, timeout };
-    return this.award(uid, statsRes.results[0] as StatsRow | undefined, ev, at);
+    let mirror: D1Result;
+    let statsRes: D1Result;
+    try {
+      [mirror, statsRes] = await db.batch([roundEndMirrorStmt(db, uid, next), ...statsStmts(true)]);
+    } catch (err) {
+      if (!(err instanceof Error && err.message.includes('FOREIGN KEY'))) throw err;
+      // A catalogue import removed this round's movie mid-round: record the result without the mirror.
+      [statsRes] = await db.batch(statsStmts(false));
+      return this.award(uid, rowAfter(statsRes), ev, at);
+    }
+    if (mirror.meta.changes !== 1) return []; // already recorded (a retried flush) or the profile is gone
+    return this.award(uid, rowAfter(statsRes), ev, at);
   }
 
   private async award(uid: string, row: StatsRow | undefined, ev: AwardEvent, now: number): Promise<string[]> {
@@ -659,7 +835,7 @@ function deadlineOf(run: GameState): number {
   return run.roundStartedAt + ROUND_MS + GRACE_MS;
 }
 
-function send(ws: WebSocket, msg: ServerMessage) {
+export function send(ws: WebSocket, msg: ServerMessage) {
   try {
     ws.send(JSON.stringify(msg));
   } catch {
@@ -667,7 +843,7 @@ function send(ws: WebSocket, msg: ServerMessage) {
   }
 }
 
-function toMessage(result: GameResult, rid?: string): ServerMessage {
+export function toMessage(result: GameResult, rid?: string): ServerMessage {
   const withRid = rid ? { rid } : {};
   if (result.ok) return { t: 'view', view: result.view, ...withRid };
   const extra = result.extra ?? {};
@@ -682,8 +858,12 @@ function toMessage(result: GameResult, rid?: string): ServerMessage {
   };
 }
 
-function parseClientMessage(raw: string | ArrayBuffer): ClientMessage | null {
-  if (typeof raw !== 'string' || raw.length > 512) return null;
+/** Frames are tiny; only a guest `hello` carries a state token (a few KB at most, for a long run). */
+const MAX_FRAME = 512;
+const MAX_HELLO_FRAME = 8_192;
+
+export function parseClientMessage(raw: string | ArrayBuffer): ClientMessage | null {
+  if (typeof raw !== 'string' || raw.length > MAX_HELLO_FRAME) return null;
   let msg: unknown;
   try {
     msg = JSON.parse(raw);
@@ -692,9 +872,11 @@ function parseClientMessage(raw: string | ArrayBuffer): ClientMessage | null {
   }
   if (!msg || typeof msg !== 'object') return null;
   const m = msg as Record<string, unknown>;
+  if (raw.length > MAX_FRAME && m.t !== 'hello') return null;
   if (m.rid !== undefined && (typeof m.rid !== 'string' || m.rid.length > 64)) return null;
   switch (m.t) {
     case 'hello':
+      if (m.token !== undefined && typeof m.token !== 'string') return null;
       return typeof m.v === 'number' ? (m as ClientMessage) : null;
     case 'guess':
       return typeof m.key === 'string' ? (m as ClientMessage) : null;

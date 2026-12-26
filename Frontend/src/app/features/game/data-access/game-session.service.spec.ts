@@ -49,6 +49,8 @@ describe('GameSessionService', () => {
     Object.values(api).forEach((fn) => fn.mockReset());
     toasts.achievement.mockReset();
     signedIn = false;
+    // These tests cover the HTTP wiring: no WebSocket, so every run (guests included) uses HTTP.
+    vi.stubGlobal('WebSocket', undefined);
     TestBed.configureTestingModule({
       providers: [
         GameStateService,
@@ -195,5 +197,43 @@ describe('GameSessionService', () => {
     await flush();
     expect(api.getGameTicket).toHaveBeenCalled();
     expect(urls[0]).toMatch(/^wss?:\/\/[^/]+\/api\/games\/ws\?ticket=tk$/);
+  });
+
+  it('guests connect to the guest WebSocket, with no ticket and no HTTP request', async () => {
+    const urls: string[] = [];
+    vi.stubGlobal(
+      'WebSocket',
+      class {
+        readyState = 0;
+        onopen = null;
+        onmessage = null;
+        onclose = null;
+        onerror = null;
+        constructor(url: string) {
+          urls.push(url);
+        }
+        send() {}
+        close() {}
+      },
+    );
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        GameStateService,
+        GameTimerService,
+        GameSessionService,
+        { provide: ApiService, useValue: api },
+        { provide: ToastService, useValue: toasts },
+        {
+          provide: AuthService,
+          useValue: { authReady$: of(true), readyToPlay$: of(true), needsUsername: () => false, isSignedIn: () => false },
+        },
+      ],
+    });
+    TestBed.inject(GameSessionService).start();
+    await flush();
+    expect(api.getGameTicket).not.toHaveBeenCalled();
+    expect(api.startGame).not.toHaveBeenCalled();
+    expect(urls[0]).toMatch(/^wss?:\/\/[^/]+\/api\/games\/guest-ws$/);
   });
 });

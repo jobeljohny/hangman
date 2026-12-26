@@ -1,13 +1,13 @@
 import { env } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { call, createProfile, idToken, inPlayer, missingKeys, rewindRound, setupAuth, userSession, userStats, wrongKeysFor } from './helpers';
+import { call, createProfile, idToken, inPlayer, liveRun, missingKeys, rewindRound, setupAuth, userSession, userStats, wrongKeysFor } from './helpers';
 
 beforeAll(setupAuth);
 
 async function playToWin(token: string, sessionId: string) {
-  const s = await userSession(uidOf(token));
+  const s = await liveRun(uidOf(token));
   let res: any;
-  for (const key of missingKeys(s.title, JSON.parse(s.guessed_keys))) {
+  for (const key of missingKeys(s.title, s.guessedKeys)) {
     res = await call('POST', '/api/games/guess', { token, body: { key, sessionId } });
     expect(res.status).toBe(200);
   }
@@ -56,7 +56,7 @@ describe('profile & usernames', () => {
 });
 
 describe('logged-in gameplay', () => {
-  it('start counts the game and mirrors the session to D1', async () => {
+  it('start counts the game and returns the lifetime totals; D1 mirrors finished rounds only', async () => {
     const token = await newUser('u-start', 'starter');
     const res = await call('POST', '/api/games/start', { token });
     expect(res.status).toBe(200);
@@ -64,11 +64,15 @@ describe('logged-in gameplay', () => {
     expect(typeof res.body.sessionId).toBe('string');
     expect(res.body.answer).toBeUndefined();
 
-    const session = await userSession('u-start');
-    expect(session).toMatchObject({ session_id: res.body.sessionId, round: 1, lives: 6, status: 'active' });
+    expect(res.body.lifetime).toEqual({ roundsWon: 0, highscore: 0 });
+
+    const run = await liveRun('u-start');
+    expect(run).toMatchObject({ sessionId: res.body.sessionId, round: 1, lives: 6, status: 'active' });
+    // A run's start writes no mirror row (one D1 row per round, when it ends).
+    expect(await userSession('u-start')).toBeNull();
     expect(await userStats('u-start')).toMatchObject({ games_played: 1, current_streak: 0 });
     // The rolling movie history lives in the player's Durable Object.
-    expect(await inPlayer('u-start', async (g) => g.recent)).toEqual([session.movie_id]);
+    expect(await inPlayer('u-start', async (g) => g.recent)).toEqual([run.movieId]);
   });
 
   it('win updates statistics; next round avoids repeats; loss resets the streak', async () => {
@@ -91,8 +95,10 @@ describe('logged-in gameplay', () => {
 
     const next = await call('POST', '/api/games/next', { token, body: { sessionId } });
     expect(next.body).toMatchObject({ round: 2, lives: 6, score: won.body.score, status: 'active' });
-    const s2 = await userSession('u-win');
-    expect(JSON.parse(s2.used_movie_ids)).toHaveLength(2);
+    // The mirror holds the round just won; the new round lives in the object.
+    expect(await userSession('u-win')).toMatchObject({ session_id: sessionId, round: 1, status: 'round_won' });
+    const s2 = await liveRun('u-win');
+    expect(s2.usedMovieIds).toHaveLength(2);
     expect(s2.title).not.toBe(won.body.answer);
     expect(await inPlayer('u-win', async (g) => g.recent)).toHaveLength(2);
 
@@ -100,6 +106,11 @@ describe('logged-in gameplay', () => {
     for (const key of wrongKeysFor(s2.title, 6)) res = await call('POST', '/api/games/guess', { token, body: { key, sessionId } });
     expect(res.body).toMatchObject({ status: 'lost', answer: s2.title });
     expect(await userStats('u-win')).toMatchObject({ current_streak: 0, best_streak: 1, rounds_won: 1, games_played: 1 });
+    expect(await userSession('u-win')).toMatchObject({ round: 2, status: 'lost', title: s2.title });
+
+    // The next start reports the totals as that run begins.
+    const again = await call('POST', '/api/games/start', { token });
+    expect(again.body.lifetime).toEqual({ roundsWon: 1, highscore: won.body.score });
   });
 
   it('timeout marks the session lost and resets the streak', async () => {

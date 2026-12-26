@@ -43,6 +43,8 @@ export class GameStateService {
   readonly pendingKeys = computed(() => this.snapshot()?.pendingKeys ?? NO_KEYS);
   /** Points earned by the round that was just won. */
   readonly roundPoints = computed(() => this.snapshot()?.roundPoints ?? 0);
+  /** Signed-in `start` reply only: lifetime totals as the run began (null on any other view). */
+  readonly lifetime = computed(() => this.view()?.lifetime ?? null);
   /** The game connection dropped and is coming back (guesses are kept and re-sent). */
   readonly reconnecting = computed(() => this.snapshot()?.reconnecting ?? false);
 

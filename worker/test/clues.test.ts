@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { clueOf } from '../src/game-logic';
-import { call, createProfile, missingKeys, readGuest, setupAuth, userSession, writeGuest } from './helpers';
+import { call, createProfile, liveRun, missingKeys, readGuest, setupAuth, userSession, writeGuest, wrongKeysFor } from './helpers';
 
 beforeAll(setupAuth);
 
@@ -47,14 +47,20 @@ describe('clue in the game view', () => {
   it('signed-in runs store the clue in the session row and return it', async () => {
     const token = await createProfile('u-clue', 'clueless');
     const start = await call('POST', '/api/games/start', { token });
-    const session = await userSession('u-clue');
-    const row = await movieRow(session.movie_id);
-    expect(session.movie_year).toBe(row.year);
-    expect(session.movie_genres).toBe(row.genres);
+    const run = await liveRun('u-clue');
+    const row = await movieRow(run.movieId);
+    expect(run.year).toBe(row.year);
+    expect(run.genres).toBe(row.genres);
     expect({ year: start.body.year, genres: start.body.genres }).toEqual(expectedClue(row));
 
-    const guess = await call('POST', '/api/games/guess', { token, body: { key: 'q', sessionId: start.body.sessionId } });
+    const [first, ...rest] = wrongKeysFor(run.title, 6);
+    const guess = await call('POST', '/api/games/guess', { token, body: { key: first, sessionId: start.body.sessionId } });
     expect({ year: guess.body.year, genres: guess.body.genres }).toEqual(expectedClue(row));
+
+    // The finished round's mirror row carries the clue too.
+    for (const key of rest) await call('POST', '/api/games/guess', { token, body: { key, sessionId: start.body.sessionId } });
+    const session = await userSession('u-clue');
+    expect(session).toMatchObject({ movie_id: run.movieId, movie_year: row.year, movie_genres: row.genres, status: 'lost' });
   });
 
   it('a movie without a clue returns no clue keys', async () => {

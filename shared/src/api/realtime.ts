@@ -26,8 +26,11 @@ export interface GameTicket {
 }
 
 export type ClientMessage =
-  /** First frame after open. The server answers with `view` (current run) or `idle`. */
-  | { t: 'hello'; v: number }
+  /**
+   * First frame after open. The server answers with `view` (current run) or `idle`. On the guest
+   * socket, `token` is the run's latest `stateToken` (absent before the first `start`).
+   */
+  | { t: 'hello'; v: number; token?: string }
   | { t: 'start'; rid?: string }
   /** May be sent without waiting for earlier replies: the server processes frames in order. */
   | { t: 'guess'; key: string; rid?: string }
@@ -51,6 +54,8 @@ export const WS_CLOSE = {
   DELETED: 4003,
   /** Too many frames: reconnect with backoff. */
   RATE_LIMITED: 4008,
+  /** Guest socket: the server no longer holds the run. Reconnect; `hello` brings it back from the token. */
+  STATE_LOST: 4009,
   /** Unsupported protocol version: fall back to HTTP. */
   UNSUPPORTED: 4400,
 } as const;

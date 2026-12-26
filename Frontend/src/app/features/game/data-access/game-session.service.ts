@@ -8,9 +8,11 @@ import {
   GameEvent,
   GameSession,
   ROUND_SECONDS,
+  GuestRealtimeDeps,
   RealtimeDeps,
   achievementById,
   gameSocketUrl,
+  guestSocketUrl,
 } from '@hangman/shared';
 import { baseUrl } from '../../../core/config/api.config';
 import { ApiService } from '../../../core/services/api.service';
@@ -65,6 +67,7 @@ export class GameSessionService {
         nextRound: (ref) => call(this.api.nextRound(ref)),
       },
       realtime: this.realtimeDeps(),
+      guestRealtime: this.guestRealtimeDeps(),
       waitUntilReady: () => this.waitUntilReady(),
     });
     const unsubscribe = this.session.subscribe(() => this.onSnapshot());
@@ -98,6 +101,18 @@ export class GameSessionService {
       enabled: () => this.auth.isSignedIn(),
       getTicket: () => call(this.api.getGameTicket()),
       url: (ticket) => gameSocketUrl(new URL(baseUrl, this.document.location.href).href, ticket),
+      createSocket: (url) => new WebSocket(url),
+    };
+  }
+
+  /**
+   * Guests play over their own socket too: a guess is then a socket frame, not an HTTP request
+   * (Worker requests are capped per day on the free plan). HTTP stays the fallback.
+   */
+  private guestRealtimeDeps(): GuestRealtimeDeps | undefined {
+    if (!this.browser || typeof WebSocket === 'undefined') return undefined;
+    return {
+      url: () => guestSocketUrl(new URL(baseUrl, this.document.location.href).href),
       createSocket: (url) => new WebSocket(url),
     };
   }

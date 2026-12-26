@@ -50,7 +50,8 @@ describe('admin insights', () => {
 
     // Most recent first; the admin never played so is not listed.
     expect(o.recentPlayers.map((p: any) => p.username)).toEqual(['ins_player', 'ins_old']);
-    expect(o.recentPlayers[0].run).toMatchObject({ status: 'active', round: 1 });
+    // The mirror holds finished rounds only: a run whose first round is still going has none yet.
+    expect(o.recentPlayers[0].run).toBeNull();
     expect(o.recentPlayers[1].run).toBeNull();
     expect(o.topByGames[0].username).toBe('ins_old');
     expect(o.signupsByDay.reduce((n: number, d: any) => n + d.count, 0)).toBe(2);

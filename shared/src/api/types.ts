@@ -34,10 +34,21 @@ export interface GameView {
   key?: string;
   /** Achievement ids unlocked by this request (signed-in runs only; absent when none). */
   newAchievements?: string[];
+  /**
+   * Signed-in `start` reply only: the player's lifetime totals as this run began, so a client needs
+   * no stats request of its own per run. Absent on older servers and on guest runs.
+   */
+  lifetime?: LifetimeTotals;
   /** Logged-in runs. */
   sessionId?: string;
   /** Guest runs (never saved): encrypted state, echoed back on every call. */
   stateToken?: string;
+}
+
+/** Lifetime statistics carried by a signed-in run's `start` reply (`GameView.lifetime`). */
+export interface LifetimeTotals {
+  roundsWon: number;
+  highscore: number;
 }
 
 /** Identifies the run in every /api/games/* request after `start`. */

@@ -80,7 +80,7 @@ export class GamePageComponent implements OnInit {
    * dialog's title bar works out the total from these, so it shows at once (no fetch when the dialog opens).
    */
   private winsAtRunStart: { total: number; runWins: number } | null = null;
-  /** The best score as the run got under way (same fetch), for the dialog's "short of your best" line. */
+  /** The best score as the run got under way (same source), for the dialog's "short of your best" line. */
   private bestAtStart: BestAtRunStart | null = null;
   /** Best score of the runs finished on this page, in case the stats haven't caught up with them yet. */
   private bestSeen = 0;
@@ -88,7 +88,8 @@ export class GamePageComponent implements OnInit {
 
   constructor() {
     this.destroyRef.onDestroy(() => clearTimeout(this.flashTimer));
-    // Once per run: on its first round, or on the round it was resumed at.
+    // Once per run: on its first round, or on the round it was resumed at. The start reply carries the
+    // lifetime totals; only an older server (or a resumed run) needs the stats request.
     effect(() => {
       if (!this.game.isActive() || this.game.isGuestRun()) return;
       const round = this.game.round();
@@ -98,6 +99,12 @@ export class GamePageComponent implements OnInit {
         this.winsAtRunStart = null;
         this.bestAtStart = null;
         const runScore = this.game.score();
+        const lifetime = this.game.lifetime();
+        if (lifetime) {
+          this.winsAtRunStart = { total: lifetime.roundsWon, runWins };
+          this.bestAtStart = { highscore: Math.max(lifetime.highscore, this.bestSeen), runScore };
+          return;
+        }
         this.api
           .getMyStats()
           .pipe(takeUntilDestroyed(this.destroyRef))

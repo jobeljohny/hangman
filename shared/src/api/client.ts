@@ -143,6 +143,12 @@ export function gameSocketUrl(baseUrl: string, ticket: string): string {
   return `${base.replace(/^http/, 'ws')}${API_ROUTES.gamesWs}?ticket=${encodeURIComponent(ticket)}`;
 }
 
+/** The guest game WebSocket URL (`https://host/api/` → `wss://host/api/games/guest-ws`). */
+export function guestSocketUrl(baseUrl: string): string {
+  const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  return `${base.replace(/^http/, 'ws')}${API_ROUTES.gamesGuestWs}`;
+}
+
 /** WebSocket URL of a duel room (`GET /api/duels/CODE/ws?ticket=…`). */
 export function duelSocketUrl(baseUrl: string, code: string, ticket: string): string {
   const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;

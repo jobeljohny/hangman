@@ -82,15 +82,18 @@ export async function userStats(uid: string) {
   return env.DB.prepare('SELECT * FROM statistics WHERE uid = ?').bind(uid).first<any>();
 }
 
+/** The run in progress, as the player's Durable Object holds it (D1 only mirrors finished rounds). */
+export async function liveRun(uid: string): Promise<GameState> {
+  return inPlayer(uid, async (g) => g.run as GameState);
+}
+
 export const playerStub = (uid: string) => env.PLAYER.get(env.PLAYER.idFromName(uid));
 
-/** Moves the current round's start back by `ms` wherever the run lives (D1 mirror and the player's DO). */
+/** Moves the current round's start back by `ms` in the player's DO (which owns the active run). */
 export async function rewindRound(uid: string, ms: number): Promise<void> {
-  const row = await userSession(uid);
-  await env.DB.prepare('UPDATE game_sessions SET round_started_at = ? WHERE uid = ?').bind(row.round_started_at - ms, uid).run();
-  await inPlayer(uid, async (game, state) => {
+  await inPlayer(uid, async (game) => {
     game.run = { ...game.run, roundStartedAt: game.run.roundStartedAt - ms };
-    await state.storage.put('run', game.run);
+    await game.persist();
   });
 }
 

@@ -42,6 +42,8 @@ export interface RoundResult {
   vsBest: RunVsBest | null;
   /** Unsaved stateless run (the player wasn't signed in when it started). */
   isGuestRun: boolean;
+  /** Saved runs: lifetime rounds won after this round, from the run's start totals (null: fetch them). */
+  totalWins?: number | null;
 }
 
 /**
@@ -122,7 +124,7 @@ export function ResultSheet({ result, onAction }: { result: RoundResult; onActio
             )}
             {/* A saved run shows the title it earned; an unsaved one says why there's nothing to show. */}
             {!result.isGuestRun ? (
-              <RunTitle runWins={result.roundsWon} />
+              <RunTitle runWins={result.roundsWon} totalWins={result.totalWins ?? null} />
             ) : (
               <AppText variant="caption" color="textMuted" style={styles.center}>
                 {isLoggedIn
@@ -170,14 +172,18 @@ export function ResultSheet({ result, onAction }: { result: RoundResult; onActio
 
 /**
  * The title bar for a finished, saved run: from the wins before this game to the total after it.
- * A lost round adds no win and the earlier ones were recorded as they happened, so the cached stats
- * (refreshed after every round) already hold the total: the bar shows straight away.
+ * The total comes from the totals the run's start reply carried (no request). Only without them (an
+ * older server) does it fall back to the stats query.
  */
-function RunTitle({ runWins }: { runWins: number }) {
+function RunTitle({ runWins, totalWins }: { runWins: number; totalWins: number | null }) {
   const signedIn = useAuth((s) => s.status === 'signedIn');
-  const { data, isError } = useQuery({ queryKey: queryKeys.myStats, queryFn: api.getMyStats, enabled: signedIn });
-  if (isError) return null;
-  const total = data?.statistics.roundsWon;
+  const { data, isError } = useQuery({
+    queryKey: queryKeys.myStats,
+    queryFn: api.getMyStats,
+    enabled: signedIn && totalWins === null,
+  });
+  if (totalWins === null && isError) return null;
+  const total = totalWins ?? data?.statistics.roundsWon;
   return (
     <View style={styles.title}>
       {/* Keyed by the total: should a refetch correct a stale cache, the bar starts over from there. */}

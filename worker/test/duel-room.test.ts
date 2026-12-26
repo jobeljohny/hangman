@@ -89,10 +89,12 @@ const stored = (code: string) =>
   runInDurableObject(stub(code), (_i, state) => state.storage.get<RoomState>('room'));
 const patch = (code: string, fn: (r: RoomState) => void) =>
   runInDurableObject(stub(code), async (instance: DuelRoom, state) => {
-    const room = (await state.storage.get<RoomState>('room'))!;
+    // The live room: storage can lag behind by the guesses kept in socket attachments.
+    const live = instance as unknown as { room: RoomState | null };
+    const room = live.room ?? (await state.storage.get<RoomState>('room'))!;
     fn(room);
     await state.storage.put('room', room);
-    (instance as unknown as { room: RoomState }).room = room;
+    live.room = room;
   });
 
 let n = 0;
@@ -565,5 +567,35 @@ describe('duel stats', () => {
     const { token } = await player();
     const res = await call('GET', '/api/me/stats', { token });
     expect(res.body.statistics).toMatchObject({ duelsPlayed: 0, duelsWon: 0 });
+  });
+});
+
+describe('DuelRoom free-plan budget', () => {
+  it('a guess that does not finish the board stays off storage, survives a wake and is saved on close', async () => {
+    const { code, seats } = await startedDuel(2);
+    const seat = seats[0]!;
+    const [wrong] = wrongKeysFor(await currentTitle(code), 1);
+    seat.s.send({ t: 'guess', key: wrong });
+    expect((await seat.s.until((m) => m.t === 'board')).board).toMatchObject({ outcome: 'wrong', lives: 5 });
+    expect((await stored(code))!.boards[seat.uid]!.guessedKeys).not.toContain(wrong);
+
+    // As after hibernation: the room comes from storage, the socket attachment adds the guess back.
+    const woken = await runInDurableObject(stub(code), async (instance: DuelRoom, state) => {
+      const live = instance as unknown as { room: RoomState | null; recoverBoard(ws: WebSocket): void };
+      live.room = (await state.storage.get<RoomState>('room'))!;
+      for (const ws of state.getWebSockets()) live.recoverBoard(ws);
+      return live.room.boards[seat.uid]!;
+    });
+    expect(woken).toMatchObject({ lives: 5 });
+    expect(woken.guessedKeys).toContain(wrong);
+
+    seat.s.close();
+    let saved: RoomState | undefined;
+    for (let i = 0; i < 50; i++) {
+      saved = await stored(code);
+      if (saved!.boards[seat.uid]!.guessedKeys.includes(wrong!)) break;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    expect(saved!.boards[seat.uid]).toMatchObject({ lives: 5 });
   });
 });

@@ -27,6 +27,11 @@ class_name = "PlayerGame"
 name = "DUEL"
 class_name = "DuelRoom"
 
+# One Durable Object per guest game socket: the run in memory + the socket attachment, no storage.
+[[durable_objects.bindings]]
+name = "GUEST"
+class_name = "GuestGame"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["PlayerGame"]
@@ -34,6 +39,10 @@ new_sqlite_classes = ["PlayerGame"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["DuelRoom"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["GuestGame"]
 
 # Create with:  npx wrangler d1 create hangman-db
 # then paste the printed database_id below.
