@@ -8,6 +8,7 @@ import {
   call,
   createProfile,
   inPlayer,
+  liveRun,
   missingKeys,
   playerStub,
   rewindRound,
@@ -78,17 +79,17 @@ describe('PlayerGame (Durable Object)', () => {
     const token = await createProfile('u-do-mirror', 'mirror');
     const start = await call('POST', '/api/games/start', { token });
     const sessionId = start.body.sessionId;
-    const before = await userSession('u-do-mirror');
+    const before = await liveRun('u-do-mirror');
     const [wrong] = wrongKeysFor(before.title, 1);
 
     const res = await call('POST', '/api/games/guess', { token, body: { key: wrong, sessionId } });
     expect(res.body).toMatchObject({ outcome: 'wrong', lives: 5 });
     expect(res.headers.get('Server-Timing')).toMatch(/do;dur=.*total;dur=/);
-    // The D1 mirror is untouched mid-round.
-    expect(await userSession('u-do-mirror')).toMatchObject({ guessed_keys: before.guessed_keys, lives: 6 });
+    // D1 is untouched mid-round (and a start writes no mirror row).
+    expect(await userSession('u-do-mirror')).toBeNull();
 
     for (const key of wrongKeysFor(before.title, 6).slice(1)) await call('POST', '/api/games/guess', { token, body: { key, sessionId } });
-    expect(await userSession('u-do-mirror')).toMatchObject({ status: 'lost', lives: 0 });
+    expect(await userSession('u-do-mirror')).toMatchObject({ session_id: sessionId, status: 'lost', lives: 0 });
   });
 
   it('the alarm ends an abandoned round at its deadline and records the loss', async () => {
@@ -165,7 +166,7 @@ describe('PlayerGame (Durable Object)', () => {
     for (const key of missingKeys(t, start.body.guessedKeys)) await call('POST', '/api/games/guess', { token, body: { key, sessionId } });
     const next = await call('POST', '/api/games/next', { token, body: { sessionId } });
     expect(next.body).toMatchObject({ round: 2, status: 'active' });
-    expect((await userSession('u-do-prefetch')).movie_id).toBe(prefetched!.id);
+    expect((await liveRun('u-do-prefetch')).movieId).toBe(prefetched!.id);
   });
 
   it('ignores a prefetched movie that a catalogue import has since deleted', async () => {
@@ -187,7 +188,7 @@ describe('PlayerGame (Durable Object)', () => {
     const restart = await call('POST', '/api/games/start', { token });
     expect(restart.status).toBe(200);
     expect(restart.body).toMatchObject({ round: 1, status: 'active' });
-    expect((await userSession('u-do-stale-next')).movie_id).not.toBe(prefetched!.id);
+    expect((await liveRun('u-do-stale-next')).movieId).not.toBe(prefetched!.id);
   });
 
   it('starts a new run on an easy movie, not on a leftover prefetch from later rounds', async () => {
@@ -204,7 +205,7 @@ describe('PlayerGame (Durable Object)', () => {
     try {
       const restart = await call('POST', '/api/games/start', { token });
       expect(restart.body).toMatchObject({ round: 1, status: 'active' });
-      expect((await userSession('u-do-pool-next')).movie_id).not.toBe(prefetched!.id);
+      expect((await liveRun('u-do-pool-next')).movieId).not.toBe(prefetched!.id);
     } finally {
       await env.DB.prepare(RENUMBER_PICK_NO_SQL).run();
     }
@@ -323,5 +324,136 @@ describe('game WebSocket', () => {
     const doomed = await connect(token);
     await call('DELETE', '/api/me', { token });
     expect(await doomed.closed).toBe(4003);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+describe('free-plan budget (storage rows written)', () => {
+  const storedRun = (uid: string) => inPlayer(uid, async (_g, state) => (await state.storage.get<any>('state')).run);
+
+  /** Counts this object's storage writes while `fn` runs. */
+  async function countWrites(uid: string, fn: () => Promise<void>): Promise<{ puts: number; alarms: number; deletes: number }> {
+    await inPlayer(uid, async (_g, state) => {
+      const storage = state.storage as any;
+      const counts = { puts: 0, alarms: 0, deletes: 0 };
+      storage.__counts = counts;
+      for (const [name, key] of [['put', 'puts'], ['setAlarm', 'alarms'], ['delete', 'deletes']] as const) {
+        const original = storage[name].bind(storage);
+        storage[name] = (...args: unknown[]) => {
+          counts[key]++;
+          return original(...args);
+        };
+      }
+    });
+    await fn();
+    return inPlayer(uid, async (_g, state) => (state.storage as any).__counts);
+  }
+
+  it('a won round over the socket writes storage only at its boundaries', async () => {
+    const token = await createProfile('u-budget', 'budget');
+    const s = await connect(token);
+    s.send({ t: 'hello', v: 1 });
+    await s.next();
+    const writes = await countWrites('u-budget', async () => {
+      s.send({ t: 'start' });
+      const started = await s.next();
+      const keys = missingKeys(await title('u-budget'), started.view.guessedKeys);
+      const [wrong] = wrongKeysFor(await title('u-budget'), 1);
+      for (const key of [wrong!, ...keys]) s.send({ t: 'guess', key });
+      for (const _ of [wrong, ...keys]) await s.next();
+      await s.next(); // achievements push, once the result is recorded
+      s.send({ t: 'next', rid: 'n' });
+      expect(await s.next()).toMatchObject({ rid: 'n', view: { round: 2, status: 'active' } });
+    });
+    // start, round end, next: one `state` write each; an alarm per round; no deletes.
+    expect(writes).toEqual({ puts: 3, alarms: 2, deletes: 0 });
+    s.ws.close(1000);
+  });
+
+  it('mid-round guesses live in the socket attachment, survive a wake, and are saved when it closes', async () => {
+    const token = await createProfile('u-hot', 'hotround');
+    const s = await connect(token);
+    s.send({ t: 'start' });
+    await s.next();
+    const [wrong] = wrongKeysFor(await title('u-hot'), 1);
+    s.send({ t: 'guess', key: wrong });
+    expect((await s.next()).view).toMatchObject({ outcome: 'wrong', lives: 5 });
+    expect((await storedRun('u-hot')).guessedKeys).not.toContain(wrong);
+
+    // As after hibernation: memory comes from storage, then the attachment folds the guess back in.
+    const woken = await inPlayer('u-hot', async (g) => {
+      g.run = null;
+      g.dirty = false;
+      await g.load();
+      return g.run;
+    });
+    expect(woken).toMatchObject({ lives: 5 });
+    expect(woken.guessedKeys).toContain(wrong);
+
+    // Disconnecting can't undo a wrong guess: the close saves it.
+    s.ws.close(1000);
+    let saved: any;
+    for (let i = 0; i < 50; i++) {
+      saved = await storedRun('u-hot');
+      if (saved.guessedKeys.includes(wrong)) break;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    expect(saved).toMatchObject({ lives: 5 });
+    expect(saved.guessedKeys).toContain(wrong);
+  });
+
+  it('a new connection saves the previous socket\'s unsaved guesses before replacing it', async () => {
+    const token = await createProfile('u-hot-replace', 'hotreplace');
+    const first = await connect(token);
+    first.send({ t: 'start' });
+    await first.next();
+    const [wrong] = wrongKeysFor(await title('u-hot-replace'), 1);
+    first.send({ t: 'guess', key: wrong });
+    await first.next();
+    const second = await connect(token);
+    expect(await first.closed).toBe(4001);
+    expect((await storedRun('u-hot-replace')).guessedKeys).toContain(wrong);
+    second.send({ t: 'hello', v: 1 });
+    expect((await second.next()).view).toMatchObject({ lives: 5 });
+    second.ws.close(1000);
+  });
+
+  it('moves the pre-`state` storage layout into one key on the first write', async () => {
+    const token = await createProfile('u-legacy', 'legacykeys');
+    const movie = await env.DB.prepare("SELECT id, title FROM movies WHERE title = 'heat'").first<{ id: number; title: string }>();
+    const run = newRun({ id: movie!.id, title: movie!.title }, Date.now());
+    const loaded = await inPlayer('u-legacy', async (g, state) => {
+      await state.storage.put({ meta: { uid: 'u-legacy' }, run, recent: [movie!.id] });
+      await g.load();
+      return { run: g.run, recent: g.recent, legacy: g.legacy };
+    });
+    expect(loaded).toMatchObject({ run: { sessionId: run.sessionId }, recent: [movie!.id], legacy: true });
+
+    const [wrong] = wrongKeysFor('heat', 1);
+    const res = await call('POST', '/api/games/guess', { token, body: { key: wrong, sessionId: run.sessionId } });
+    expect(res.body).toMatchObject({ sessionId: run.sessionId, lives: 5 });
+    expect(await inPlayer('u-legacy', async (_g, state) => [...(await state.storage.list()).keys()])).toEqual(['state']);
+  });
+
+  it('records each round once: a stale outbox entry replayed after a later round changes nothing', async () => {
+    const token = await createProfile('u-replay', 'replayer');
+    const start = await call('POST', '/api/games/start', { token });
+    const sessionId = start.body.sessionId;
+    let t = await title('u-replay');
+    for (const key of missingKeys(t, start.body.guessedKeys)) await call('POST', '/api/games/guess', { token, body: { key, sessionId } });
+    const round1 = await inPlayer('u-replay', async (g) => g.run);
+    await call('POST', '/api/games/next', { token, body: { sessionId } });
+    t = await title('u-replay');
+    const live = await liveRun('u-replay');
+    for (const key of missingKeys(t, live.guessedKeys)) await call('POST', '/api/games/guess', { token, body: { key, sessionId } });
+    expect(await userStats('u-replay')).toMatchObject({ rounds_won: 2, current_streak: 2 });
+
+    // Round 1's result, flushed again (as after a wake that lost the "done" marker).
+    await inPlayer('u-replay', async (g) => {
+      g.outbox.push({ id: 'stale', kind: 'round-end', prev: { ...round1, status: 'active' }, next: round1, timeout: false, at: Date.now() });
+      await g.flush();
+    });
+    expect(await userStats('u-replay')).toMatchObject({ rounds_won: 2, current_streak: 2 });
+    expect(await userSession('u-replay')).toMatchObject({ round: 2, status: 'round_won' });
   });
 });

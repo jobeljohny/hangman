@@ -1,5 +1,6 @@
 import type { GameStatus } from '@hangman/shared';
 import type { DuelRoom } from './duel-room';
+import type { GuestGame } from './guest-game';
 import type { PlayerGame } from './player-game';
 
 export interface Env {
@@ -10,6 +11,8 @@ export interface Env {
   PLAYER: DurableObjectNamespace<PlayerGame>;
   /** One Durable Object per duel room, keyed by room code (see docs/duel/PLAN.md). */
   DUEL: DurableObjectNamespace<DuelRoom>;
+  /** One Durable Object per guest game socket (`newUniqueId`); stores nothing. */
+  GUEST: DurableObjectNamespace<GuestGame>;
   /** Comma-separated extra origins allowed to open the game WebSocket (the request's own origin always is). */
   WS_ALLOWED_ORIGINS?: string;
 }

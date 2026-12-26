@@ -11,6 +11,8 @@ export const API_ROUTES = {
   gamesTicket: 'games/ticket',
   /** GET with `Upgrade: websocket` and `?ticket=`. */
   gamesWs: 'games/ws',
+  /** GET with `Upgrade: websocket`, no credentials: a guest run over a socket (`hello` carries its token). */
+  gamesGuestWs: 'games/guest-ws',
   /** POST, signed-in: create a duel room (`CreateDuelBody` → `CreatedDuel`). */
   duels: 'duels',
   leaderboard: 'leaderboard',

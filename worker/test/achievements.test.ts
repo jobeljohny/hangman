@@ -2,7 +2,7 @@ import { env } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CATALOG, CATALOG_SIZE, evaluateAchievements, type AwardEvent, type StatsRow } from '../src/achievements';
 import type { GameState } from '../src/types';
-import { call, createProfile, missingKeys, rewindRound, setupAuth, userSession, userStats, wrongKeysFor } from './helpers';
+import { call, createProfile, liveRun, missingKeys, rewindRound, setupAuth, userStats, wrongKeysFor } from './helpers';
 
 beforeAll(setupAuth);
 
@@ -194,9 +194,9 @@ describe('achievements over HTTP', () => {
 
     // Win round 1.
     const sessionId = start.body.sessionId;
-    const s = await userSession('u-ach1');
+    const s = await liveRun('u-ach1');
     let res: any;
-    for (const key of missingKeys(s.title, JSON.parse(s.guessed_keys))) {
+    for (const key of missingKeys(s.title, s.guessedKeys)) {
       res = await call('POST', '/api/games/guess', { token, body: { key, sessionId } });
     }
     expect(res.body.status).toBe('round_won');
@@ -216,7 +216,7 @@ describe('achievements over HTTP', () => {
     const token = await newUser('u-ach2', 'loser_two');
     const start = await call('POST', '/api/games/start', { token });
     const sessionId = start.body.sessionId;
-    const s = await userSession('u-ach2');
+    const s = await liveRun('u-ach2');
     let res: any;
     for (const key of wrongKeysFor(s.title, 6)) res = await call('POST', '/api/games/guess', { token, body: { key, sessionId } });
     expect(res.body.status).toBe('lost');
@@ -224,7 +224,7 @@ describe('achievements over HTTP', () => {
     expect(await unlockedRows('u-ach2')).toEqual(expect.arrayContaining(['dead_arrival', 'zero_six']));
 
     const second = await call('POST', '/api/games/start', { token });
-    const s2 = await userSession('u-ach2');
+    const s2 = await liveRun('u-ach2');
     let res2: any;
     for (const key of wrongKeysFor(s2.title, 6)) res2 = await call('POST', '/api/games/guess', { token, body: { key, sessionId: second.body.sessionId } });
     expect(res2.body.newAchievements ?? []).not.toContain('dead_arrival');

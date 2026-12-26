@@ -139,6 +139,12 @@ interface SocketInfo {
   uid: string;
   /** Set once `hello` succeeded. Cleared before the server closes the socket, so it no longer counts. */
   joined: boolean;
+  /**
+   * The player's board mid-round when it isn't in storage yet. A guess that doesn't finish the board
+   * is kept here (it survives hibernation) instead of rewriting the whole room: the free plan allows
+   * 100k storage rows written per day. Folded back in after a wake and saved as the socket closes.
+   */
+  board?: { round: number; keys: string[]; lives: number };
 }
 
 export type CreateOutcome = 'created' | 'taken' | 'no-profile';
@@ -150,12 +156,17 @@ export class DuelRoom extends DurableObject<Env> {
   private readonly frames = new WeakMap<WebSocket, { second: number; count: number }>();
   /** Serialises outbox flushes. */
   private flushChain: Promise<void> = Promise.resolve();
+  /** Some board's latest guesses are only in its socket's attachment. */
+  private boardsDirty = false;
+  /** The alarm time this instance last set (null: unknown, e.g. after a wake). */
+  private alarmAt: number | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(WS_PING, WS_PONG));
     void ctx.blockConcurrencyWhile(async () => {
       this.room = (await ctx.storage.get<RoomState>('room')) ?? null;
+      for (const ws of ctx.getWebSockets()) this.recoverBoard(ws);
     });
   }
 
@@ -233,15 +244,16 @@ export class DuelRoom extends DurableObject<Env> {
 
   async webSocketClose(ws: WebSocket, code: number): Promise<void> {
     const info = ws.deserializeAttachment() as SocketInfo | null;
+    this.recoverBoard(ws);
     // Stop counting this socket (it can still be listed by getWebSockets() while closing).
     this.closeSocket(ws, code === 1005 || code === 1006 ? 1000 : code, 'closing');
-    if (!info?.joined) return;
     const room = this.room;
-    const member = room?.players.find((p) => p.uid === info.uid);
-    if (!room || !member || this.socketsOf(info.uid).length) return;
-    member.disconnectedAt = Date.now();
-    await this.save();
-    this.broadcast({ t: 'peer', uid: member.uid, status: member.status, connected: false });
+    const member = info?.joined ? room?.players.find((p) => p.uid === info.uid) : undefined;
+    const gone = !!member && !this.socketsOf(member.uid).length;
+    if (gone) member.disconnectedAt = Date.now();
+    // One write for both: the disconnect, and the guesses only this socket's attachment held.
+    if (gone || this.boardsDirty) await this.save();
+    if (gone) this.broadcast({ t: 'peer', uid: member.uid, status: member.status, connected: false });
   }
 
   async webSocketError(ws: WebSocket): Promise<void> {
@@ -253,6 +265,7 @@ export class DuelRoom extends DurableObject<Env> {
   // =====================================================================================
 
   async alarm(): Promise<void> {
+    this.alarmAt = null; // fired: nothing is scheduled now
     const room = this.room;
     if (!room) return;
     const now = Date.now();
@@ -464,7 +477,7 @@ export class DuelRoom extends DurableObject<Env> {
     const roundOver = finished && this.everyoneDone();
     if (roundOver) return this.endRound(now, { ws, uid, outcome, key }).then(() => null);
 
-    await this.save();
+    if (finished || !this.keepBoard(ws, uid, board)) await this.save();
     send(ws, { t: 'board', board: this.boardView(uid, { outcome, key })! });
     if (finished) this.broadcast({ t: 'peer', uid, status: member.status, connected: true });
     return null;
@@ -773,7 +786,37 @@ export class DuelRoom extends DurableObject<Env> {
 
   private async save() {
     await this.ctx.storage.put('room', this.room);
+    this.boardsDirty = false;
     await this.scheduleAlarm();
+  }
+
+  /** Keeps a mid-round board in the player's socket attachment. False if it can't (save instead). */
+  private keepBoard(ws: WebSocket, uid: string, board: Board): boolean {
+    try {
+      ws.serializeAttachment({
+        uid,
+        joined: true,
+        board: { round: this.room!.round, keys: board.guessedKeys, lives: board.lives },
+      } satisfies SocketInfo);
+      this.boardsDirty = true;
+      return true;
+    } catch (err) {
+      console.error('attachment', err);
+      return false;
+    }
+  }
+
+  /** Folds a socket's unsaved board back into the room (after a wake, or as the socket closes). */
+  private recoverBoard(ws: WebSocket) {
+    const info = ws.deserializeAttachment() as SocketInfo | null;
+    const room = this.room;
+    const saved = info?.board;
+    if (!saved || !room || room.phase !== 'playing' || room.round !== saved.round) return;
+    const board = room.boards[info.uid];
+    if (!board || board.status !== 'playing' || saved.keys.length <= board.guessedKeys.length) return;
+    board.guessedKeys = saved.keys;
+    board.lives = saved.lives;
+    this.boardsDirty = true;
   }
 
   private async scheduleAlarm() {
@@ -789,7 +832,12 @@ export class DuelRoom extends DurableObject<Env> {
         if (p.disconnectedAt !== null) times.push(p.disconnectedAt + LOBBY_DISCONNECT_GRACE_MS);
       }
     }
-    if (times.length) await this.ctx.storage.setAlarm(Math.min(...times));
+    if (!times.length) return;
+    // Each set is a storage write: only set a new time.
+    const at = Math.min(...times);
+    if (at === this.alarmAt) return;
+    await this.ctx.storage.setAlarm(at);
+    this.alarmAt = at;
   }
 
   /** Writes any pending stats, closes every socket and deletes the room. */
@@ -797,6 +845,8 @@ export class DuelRoom extends DurableObject<Env> {
     if (this.room?.outbox.length) await this.flush();
     for (const ws of this.ctx.getWebSockets()) this.closeSocket(ws, DUEL_CLOSE.ROOM_CLOSED, 'room closed');
     this.room = null;
+    this.boardsDirty = false;
+    this.alarmAt = null;
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
   }

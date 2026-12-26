@@ -1,6 +1,14 @@
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
-import { GameSession, ROUND_SECONDS, gameSocketUrl, type GameEvent, type RealtimeDeps } from '@hangman/shared';
+import {
+  GameSession,
+  ROUND_SECONDS,
+  gameSocketUrl,
+  guestSocketUrl,
+  type GameEvent,
+  type GuestRealtimeDeps,
+  type RealtimeDeps,
+} from '@hangman/shared';
 
 import { ENV } from '@/config/env';
 import { api } from '@/services/api';
@@ -29,6 +37,12 @@ const realtime: RealtimeDeps = {
   createSocket: (url) => new WebSocket(url),
 };
 
+/** Guests play over their own socket too: a guess is a socket frame, not an HTTP request. */
+const guestRealtime: GuestRealtimeDeps = {
+  url: () => guestSocketUrl(ENV.apiUrl),
+  createSocket: (url) => new WebSocket(url),
+};
+
 /**
  * One game session per mounted game screen (see `GameSession` in @hangman/shared for the rules).
  * Returns the session's state plus a wall-clock countdown; when it runs out the session reports the
@@ -36,7 +50,7 @@ const realtime: RealtimeDeps = {
  * backgrounded (JS timers pause there): the first tick after resuming expires the round if needed.
  */
 export function useGameSession(onEvent: (event: GameEvent) => void) {
-  const [session] = useState(() => new GameSession({ api, realtime, waitUntilReady }));
+  const [session] = useState(() => new GameSession({ api, realtime, guestRealtime, waitUntilReady }));
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot);
   const handleEvent = useEffectEvent(onEvent);
 

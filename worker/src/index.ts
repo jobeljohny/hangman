@@ -5,25 +5,14 @@ import {
   usernameProblem,
   type ApiErrorCode,
   type DuelRounds,
-  type GameView,
 } from '@hangman/shared';
 import { Hono, type Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { evaluateAchievements, persistAwardStmts, type StatsRow } from './achievements';
 import { buildOverview, parseTzOffset, searchPlayers } from './admin-insights';
 import { optionalAuth, requireAdmin, requireAuth } from './auth';
-import {
-  TIMEOUT_MIN_ELAPSED_MS,
-  KEY_REGEX,
-  advanceRound,
-  applyGuess,
-  decryptGuestState,
-  encryptGuestState,
-  newRun,
-  pickRandomMovie,
-  poolForRound,
-  publicView,
-} from './game-logic';
+import { KEY_REGEX, decryptGuestState } from './game-logic';
+import { guestGuess, guestNext, guestStart, guestTimeout, guestView, type GuestStep } from './guest';
 import type { GameResult } from './player-game';
 import { TICKET_TTL_S, issueTicket, verifyTicket } from './ticket';
 import { ServerTiming, type AppEnv, type GameState } from './types';
@@ -252,17 +241,16 @@ async function guestState(c: Ctx, body: Record<string, unknown>): Promise<GameSt
   }
 }
 
-/** Guest response: the view plus the next token (none once lost: replaying an old token gains nothing). */
-async function guestRespond(c: Ctx, state: GameState, extra: Partial<GameView> = {}) {
-  const body: GameView = { ...publicView(state, Date.now()), ...extra };
-  if (state.status !== 'lost') body.stateToken = await encryptGuestState(state, c.env.GAME_SECRET);
-  return c.json(body);
+/** Guest response: the view plus the next token, or the step's error. */
+async function guestRespond(c: Ctx, step: GuestStep) {
+  if (!step.ok) return fail(c, step.status, step.error, step.extra ?? {});
+  return c.json(await guestView(step.state, c.env.GAME_SECRET, step.extra));
 }
 
 app.post('/api/games/start', optionalAuth, async (c) => {
   const user = c.get('authUser');
   if (user) return viaPlayer(c, user.uid, (p) => p.start(user.uid));
-  return guestRespond(c, newRun(await pickRandomMovie(c.env.DB, [], poolForRound(1)), Date.now())); // 0 D1 writes
+  return guestRespond(c, { ok: true, state: await guestStart(c.env.DB, Date.now()) }); // 0 D1 writes
 });
 
 app.post('/api/games/guess', optionalAuth, async (c) => {
@@ -275,9 +263,7 @@ app.post('/api/games/guess', optionalAuth, async (c) => {
 
   const prev = await guestState(c, body);
   if (prev instanceof Response) return prev;
-  if (prev.status !== 'active') return fail(c, 409, 'ROUND_NOT_ACTIVE', publicView(prev, Date.now()));
-  const { state: next, outcome } = applyGuess(prev, key, Date.now());
-  return guestRespond(c, next, { outcome, key });
+  return guestRespond(c, guestGuess(prev, key, Date.now()));
 });
 
 app.post('/api/games/timeout', optionalAuth, async (c) => {
@@ -287,13 +273,7 @@ app.post('/api/games/timeout', optionalAuth, async (c) => {
 
   const prev = await guestState(c, body);
   if (prev instanceof Response) return prev;
-  if (prev.status === 'lost') return guestRespond(c, prev); // idempotent
-  if (prev.status !== 'active') return fail(c, 409, 'ROUND_NOT_ACTIVE');
-  const elapsed = Date.now() - prev.roundStartedAt;
-  if (elapsed < TIMEOUT_MIN_ELAPSED_MS) {
-    return fail(c, 409, 'TOO_EARLY', { retryAfterMs: TIMEOUT_MIN_ELAPSED_MS - elapsed });
-  }
-  return guestRespond(c, { ...prev, status: 'lost' }, { outcome: 'timeout' });
+  return guestRespond(c, guestTimeout(prev, Date.now()));
 });
 
 app.post('/api/games/next', optionalAuth, async (c) => {
@@ -303,9 +283,7 @@ app.post('/api/games/next', optionalAuth, async (c) => {
 
   const prev = await guestState(c, body);
   if (prev instanceof Response) return prev;
-  if (prev.status !== 'round_won') return fail(c, 409, 'ROUND_NOT_WON');
-  const movie = await pickRandomMovie(c.env.DB, prev.usedMovieIds, poolForRound(prev.round + 1));
-  return guestRespond(c, advanceRound(prev, movie, Date.now()));
+  return guestRespond(c, await guestNext(c.env.DB, prev, Date.now()));
 });
 
 // ---------------------------------------------------------------------------
@@ -343,6 +321,17 @@ app.get('/api/games/ws', async (c) => {
   const headers = new Headers(c.req.raw.headers);
   headers.set('x-hangman-uid', uid); // set by us only: the DO is reachable solely through this binding
   return playerStub(c.env, uid).fetch(new Request(c.req.url, { headers }));
+});
+
+/**
+ * Guest runs over a WebSocket: one GuestGame object per connection, so a guess costs a socket frame
+ * instead of a Worker request (the free plan allows 100k Worker requests per day, account-wide).
+ * No credentials: the run's own `stateToken` (sent in `hello`) is all it needs.
+ */
+app.get('/api/games/guest-ws', async (c) => {
+  if (c.req.header('Upgrade')?.toLowerCase() !== 'websocket') return fail(c, 426, 'INVALID_MESSAGE');
+  if (!originAllowed(c)) return fail(c, 403, 'FORBIDDEN');
+  return c.env.GUEST.get(c.env.GUEST.newUniqueId()).fetch(c.req.raw);
 });
 
 // ---------------------------------------------------------------------------
@@ -468,3 +457,4 @@ app.delete('/api/admin/users/:username', requireAuth, requireAdmin, async (c) =>
 export default app;
 export { PlayerGame } from './player-game';
 export { DuelRoom } from './duel-room';
+export { GuestGame } from './guest-game';

@@ -1,9 +1,18 @@
 import { ApiError } from '../api/client';
 import type { ApiClient } from '../api/client';
-import type { ClientMessage, ServerMessage } from '../api/realtime';
+import { REALTIME_PROTOCOL_VERSION, type ClientMessage, type ServerMessage } from '../api/realtime';
 import type { GameRef, GameView } from '../api/types';
 import type { GameEvent } from './events';
-import { RealtimeChannel, type ChannelEnd, type ChannelTimers, type RealtimeDeps } from './realtime-channel';
+import {
+  GAME_CHANNEL_PROTOCOL,
+  RealtimeChannel,
+  type ChannelDeps,
+  type ChannelEnd,
+  type ChannelProtocol,
+  type ChannelTimers,
+  type GuestRealtimeDeps,
+  type RealtimeDeps,
+} from './realtime-channel';
 import { GUESSABLE_KEY } from './rules';
 import { nextRunRef, requestRef, roundPoints } from './view';
 
@@ -14,10 +23,12 @@ import { nextRunRef, requestRef, roundPoints } from './view';
  * app (React hook).
  *
  * Two transports (docs/realtime/PLAN.md):
- *  - **WebSocket** (signed-in, when `realtime` is given and enabled): guesses are sent at once,
- *    without waiting for earlier replies; the server answers them in order. It survives drops
- *    (reconnect + snapshot + resend) and falls back to HTTP for the rest of the run if it can't.
- *  - **HTTP** (guests, fallback): guesses go out strictly one at a time, because a guest's
+ *  - **WebSocket**: signed-in players (when `realtime` is given and enabled) and guests (when
+ *    `guestRealtime` is given). Guesses are sent at once, without waiting for earlier replies; the
+ *    server answers them in order. It survives drops (reconnect + snapshot + resend; a guest's
+ *    `hello` carries the latest `stateToken`) and falls back to HTTP for the rest of the run if it can't.
+ *    One socket serves a whole visit, so a guess costs no HTTP request.
+ *  - **HTTP** (fallback, older servers): guesses go out strictly one at a time, because a guest's
  *    `stateToken` chains from one response to the next.
  *
  * Ordering rules (both):
@@ -31,8 +42,10 @@ import { nextRunRef, requestRef, roundPoints } from './view';
 
 export interface GameSessionDeps {
   api: Pick<ApiClient, 'startGame' | 'submitGuess' | 'reportTimeout' | 'nextRound'>;
-  /** The game WebSocket. Omit to always use HTTP. */
+  /** The signed-in game WebSocket. Omit to always use HTTP for signed-in runs. */
   realtime?: RealtimeDeps;
+  /** The guest game WebSocket. Omit to play guest runs over HTTP. */
+  guestRealtime?: GuestRealtimeDeps;
   /** Resolves when a new run may start (e.g. the auth session is restored). Defaults to immediately. */
   waitUntilReady?: () => Promise<void>;
   /** Defaults to `Date.now`. */
@@ -73,6 +86,11 @@ const defaultSleep = (ms: number) =>
 
 const isActive = (view: GameView | null) => view?.status === 'active';
 
+type ChannelKind = 'player' | 'guest';
+
+/** Guest sockets need no ticket. */
+const NO_TICKET = () => Promise.resolve({ ticket: '', expiresIn: 0 });
+
 type RoundKind = 'start' | 'next' | 'timeout';
 
 /** A round request (start/next/timeout) waiting for its WebSocket reply. */
@@ -93,6 +111,7 @@ class ChannelEndedError extends Error {}
 export class GameSession {
   private readonly api: GameSessionDeps['api'];
   private readonly realtime: RealtimeDeps | undefined;
+  private readonly guestRealtime: GuestRealtimeDeps | undefined;
   private readonly waitUntilReady: () => Promise<void>;
   private readonly now: () => number;
   private readonly sleep: (ms: number) => Promise<void>;
@@ -115,6 +134,7 @@ export class GameSession {
   private disposed = false;
 
   private channel: RealtimeChannel | null = null;
+  private channelKind: ChannelKind | null = null;
   private rid = 0;
   private readonly requests = new Map<string, PendingRequest>();
   /** In-flight WebSocket guesses: rid → key. */
@@ -126,6 +146,7 @@ export class GameSession {
   constructor(deps: GameSessionDeps) {
     this.api = deps.api;
     this.realtime = deps.realtime;
+    this.guestRealtime = deps.guestRealtime;
     this.waitUntilReady = deps.waitUntilReady ?? (() => Promise.resolve());
     this.now = deps.now ?? Date.now;
     this.sleep = deps.sleep ?? defaultSleep;
@@ -171,7 +192,8 @@ export class GameSession {
     this.set({ view: null, pendingKeys: EMPTY_KEYS, busy: true, roundPoints: 0, isGuestRun: false, deadline: null });
     return this.requestRound(async () => {
       await this.waitUntilReady();
-      if (this.realtime?.enabled() && (await this.ensureChannel())) {
+      const kind: ChannelKind | null = this.realtime?.enabled() ? 'player' : this.guestRealtime ? 'guest' : null;
+      if (kind && (await this.ensureChannel(kind))) {
         try {
           return await this.wsRequest('start', { t: 'start' }, () => this.httpStart());
         } catch (err) {
@@ -312,13 +334,26 @@ export class GameSession {
     return this.snapshot.transport === 'ws' && this.channel !== null;
   }
 
-  /** Opens the channel if needed. False = use HTTP for this run. */
-  private async ensureChannel(): Promise<boolean> {
-    if (this.channel?.isOpen) return true;
+  /** Opens the channel of this kind if needed. False = use HTTP for this run. */
+  private async ensureChannel(kind: ChannelKind): Promise<boolean> {
+    if (this.channel?.isOpen && this.channelKind === kind) return true;
     this.closeChannel();
-    const realtime = this.realtime!;
+    let deps: ChannelDeps = this.realtime!;
+    let protocol: ChannelProtocol<ClientMessage> | undefined;
+    if (kind === 'guest') {
+      const guest = this.guestRealtime!;
+      deps = { getTicket: NO_TICKET, url: () => guest.url(), createSocket: (url) => guest.createSocket(url) };
+      protocol = {
+        // Read per attempt: a reconnect restores the run from its latest token.
+        hello: () => {
+          const token = this.ref.stateToken;
+          return { t: 'hello', v: REALTIME_PROTOCOL_VERSION, ...(token ? { token } : {}) };
+        },
+        endFor: GAME_CHANNEL_PROTOCOL.endFor,
+      };
+    }
     const channel: RealtimeChannel = new RealtimeChannel(
-      realtime,
+      deps,
       {
         message: (msg) => this.channel === channel && this.onFrame(msg),
         reconnecting: () => this.channel === channel && this.set({ reconnecting: true }),
@@ -326,8 +361,10 @@ export class GameSession {
         ended: (reason) => this.channel === channel && this.onChannelEnded(reason),
       },
       this.timers,
+      protocol,
     );
     this.channel = channel;
+    this.channelKind = kind;
     try {
       await channel.open(); // the hello reply is superseded by the start reply
       if (this.channel !== channel) return false;
@@ -342,6 +379,7 @@ export class GameSession {
   private closeChannel() {
     const channel = this.channel;
     this.channel = null;
+    this.channelKind = null;
     channel?.close();
     this.guessRids.clear();
     for (const req of this.requests.values()) req.reject(new ChannelEndedError('closed'));

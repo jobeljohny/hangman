@@ -60,12 +60,22 @@ export default function GameScreen() {
   const gallows = useGallowsLayout({ lives: view?.maxLives ?? 0, min: FIGURE_MIN, max: FIGURE_MAX });
 
   // The best score as the run started (or was resumed), for the loss panel's "short of your best"
-  // line. Read from the stats the home screen already cached: no request of its own.
+  // line. From the totals the run's start reply carries, else the stats the home screen cached: no
+  // request of its own.
   const bestAtStart = useRef<BestAtRunStart | null>(null);
+  /** Lifetime rounds won as the run started, and the run's wins then (for the title bar's total). */
+  const winsAtStart = useRef<{ total: number; runWins: number } | null>(null);
   /** Best score of the runs finished on this screen, in case the cache hasn't caught up with them yet. */
   const bestSeen = useRef(0);
   useEffect(() => {
-    if (view?.status !== 'active' || bestAtStart.current || session.getSnapshot().isGuestRun) return;
+    if (view?.status !== 'active' || session.getSnapshot().isGuestRun) return;
+    if (view.lifetime) {
+      // A new run's start reply.
+      bestAtStart.current = { highscore: Math.max(view.lifetime.highscore, bestSeen.current), runScore: view.score };
+      winsAtStart.current = { total: view.lifetime.roundsWon, runWins: view.roundsWon };
+      return;
+    }
+    if (bestAtStart.current) return;
     const cached = queryClient.getQueryData<UserStat>(queryKeys.myStats);
     if (!cached) return;
     bestAtStart.current = { highscore: Math.max(cached.statistics.highscore, bestSeen.current), runScore: view.score };
@@ -87,9 +97,12 @@ export default function GameScreen() {
         if (!v) break;
         cue(event.won ? 'win' : 'lose');
         const vsBest = event.won || snap.isGuestRun ? null : runVsBest(v.score, bestAtStart.current);
+        const wins = winsAtStart.current;
+        const totalWins = snap.isGuestRun || !wins ? null : wins.total + v.roundsWon - wins.runWins;
         if (!event.won) {
           bestSeen.current = Math.max(bestSeen.current, v.score);
           bestAtStart.current = null; // the next run takes its own
+          winsAtStart.current = null;
         }
         setResult({
           won: event.won,
@@ -101,6 +114,7 @@ export default function GameScreen() {
           template: v.template,
           vsBest,
           isGuestRun: snap.isGuestRun,
+          totalWins,
         });
         // Stats and leaderboard changed for signed-in runs: refresh once the server has recorded the
         // result.

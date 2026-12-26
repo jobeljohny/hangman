@@ -42,6 +42,16 @@ export interface RealtimeDeps {
   createSocket: (url: string) => WebSocketLike;
 }
 
+/**
+ * The guest game socket (`/api/games/guest-ws`): no ticket, no account. The run lives in the socket's
+ * Durable Object; its `stateToken` (sent in `hello`) restores it on a reconnect.
+ */
+export interface GuestRealtimeDeps {
+  /** Absolute `wss://…/api/games/guest-ws` URL. */
+  url: () => string;
+  createSocket: (url: string) => WebSocketLike;
+}
+
 /** The parts of `RealtimeDeps` the channel itself needs. */
 export type ChannelDeps = Pick<RealtimeDeps, 'getTicket' | 'url' | 'createSocket'>;
 
@@ -62,7 +72,8 @@ export type ChannelEnd =
 
 /** What differs between the sockets: the first frame and the meaning of close codes. */
 export interface ChannelProtocol<Out> {
-  hello: Out;
+  /** The first frame; a function is called on every connection attempt (e.g. to send the latest token). */
+  hello: Out | (() => Out);
   /** A close code that means "stop", or null to reconnect. */
   endFor(code: number): ChannelEnd | null;
 }
@@ -239,7 +250,8 @@ export class RealtimeChannel<In extends { t: string } = ServerMessage, Out = Cli
           ws.onopen = () => {
             if (this.attemptId !== id) return;
             try {
-              ws.send(JSON.stringify(this.protocol.hello));
+              const { hello } = this.protocol;
+              ws.send(JSON.stringify(typeof hello === 'function' ? (hello as () => Out)() : hello));
             } catch (err) {
               finish(err instanceof Error ? err : new Error('send failed'));
             }

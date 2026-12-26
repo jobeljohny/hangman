@@ -3,6 +3,7 @@ import {
   GameSession,
   RECONNECT_BACKOFF_MS,
   gameSocketUrl,
+  guestSocketUrl,
   type GameEvent,
   type GameView,
   type ServerMessage,
@@ -296,5 +297,121 @@ describe('GameSession over the WebSocket', () => {
     await begin();
     session.dispose();
     expect(sock().closedWith).toBe(1000);
+  });
+});
+
+describe('GameSession: guests over the guest WebSocket', () => {
+  const api = { startGame: vi.fn(), submitGuess: vi.fn(), reportTimeout: vi.fn(), nextRound: vi.fn() };
+  let sockets: FakeSocket[];
+  let signedIn: boolean;
+  let session: GameSession;
+  let events: GameEvent[];
+  const snap = () => session.getSnapshot();
+  const sock = () => sockets.at(-1)!;
+  const guestView = (patch: Partial<GameView> = {}) => view({ sessionId: undefined, stateToken: 'tok1', ...patch });
+  let offline = false;
+  const createSocket = (url: string) => {
+    if (offline) throw new Error('offline');
+    const s = new FakeSocket(url);
+    sockets.push(s);
+    return s;
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    Object.values(api).forEach((fn) => fn.mockReset());
+    sockets = [];
+    signedIn = false;
+    offline = false;
+    session = new GameSession({
+      api,
+      sleep: async () => undefined,
+      realtime: {
+        enabled: () => signedIn,
+        getTicket: async () => ({ ticket: 'tk', expiresIn: 60 }),
+        url: (t) => gameSocketUrl('https://hangmanonline.in/api/', t),
+        createSocket,
+      },
+      guestRealtime: { url: () => guestSocketUrl('https://hangmanonline.in/api/'), createSocket },
+    });
+    events = [];
+    session.onEvent((e) => events.push(e));
+  });
+
+  afterEach(() => {
+    session.dispose();
+    vi.useRealTimers();
+  });
+
+  async function begin(v = guestView()) {
+    const started = session.start();
+    await tick();
+    sock().open();
+    sock().receive({ t: 'idle' });
+    await tick();
+    sock().receive({ t: 'view', view: v, rid: sock().last('start').rid });
+    await started;
+  }
+
+  it('builds the guest socket URL from the API base', () => {
+    expect(guestSocketUrl('https://hangmanonline.in/api/')).toBe('wss://hangmanonline.in/api/games/guest-ws');
+    expect(guestSocketUrl('http://localhost:8787/api')).toBe('ws://localhost:8787/api/games/guest-ws');
+  });
+
+  it('plays a guest run over the socket without any HTTP request', async () => {
+    await begin();
+    expect(sock().url).toBe('wss://hangmanonline.in/api/games/guest-ws');
+    expect(sock().sent[0]).toEqual({ t: 'hello', v: 1 }); // no token before the first start
+    expect(snap()).toMatchObject({ transport: 'ws', isGuestRun: true });
+
+    session.guess('a');
+    session.guess('b'); // pipelined: no waiting on the token chain
+    const guesses = sock().sent.filter((m) => m.t === 'guess');
+    expect(guesses.map((m) => m.key)).toEqual(['a', 'b']);
+    sock().receive({ t: 'view', view: guestView({ guessedKeys: ['e', 'a'], stateToken: 'tok2', outcome: 'correct', key: 'a' }), rid: guesses[0].rid });
+    sock().receive({ t: 'view', view: guestView({ guessedKeys: ['e', 'a', 'b'], stateToken: 'tok3', outcome: 'wrong', key: 'b' }), rid: guesses[1].rid });
+    expect(snap().view?.guessedKeys).toEqual(['e', 'a', 'b']);
+    expect(Object.values(api).every((fn) => fn.mock.calls.length === 0)).toBe(true);
+  });
+
+  it('a reconnect sends the latest token in hello and re-sends unanswered guesses', async () => {
+    await begin();
+    session.guess('a');
+    sock().receive({ t: 'view', view: guestView({ guessedKeys: ['e', 'a'], stateToken: 'tok2' }), rid: sock().last('guess').rid });
+    session.guess('b');
+    sock().drop(4009); // the object lost the run
+    await tick();
+    expect(sockets).toHaveLength(2);
+    sock().open();
+    expect(sock().sent[0]).toEqual({ t: 'hello', v: 1, token: 'tok2' });
+    sock().receive({ t: 'view', view: guestView({ guessedKeys: ['e', 'a'], stateToken: 'tok2' }) });
+    await tick();
+    expect(sock().sent.filter((m) => m.t === 'guess').map((m) => m.key)).toEqual(['b']);
+  });
+
+  it('falls back to HTTP with the run token when the socket gives up', async () => {
+    await begin();
+    session.guess('a');
+    offline = true;
+    sock().drop();
+    for (const ms of RECONNECT_BACKOFF_MS) await vi.advanceTimersByTimeAsync(ms + 1);
+    await tick();
+    expect(snap().transport).toBe('http');
+    expect(api.submitGuess).toHaveBeenCalledWith({ stateToken: 'tok1' }, 'a');
+  });
+
+  it('switches to the signed-in socket when the player signs in before the next run', async () => {
+    await begin(guestView({ status: 'lost', stateToken: undefined }));
+    signedIn = true;
+    const started = session.start();
+    await tick();
+    expect(sockets.at(-2)!.closedWith).not.toBeNull(); // the guest socket is closed
+    expect(sock().url).toBe('wss://hangmanonline.in/api/games/ws?ticket=tk');
+    sock().open();
+    sock().receive({ t: 'idle' });
+    await tick();
+    sock().receive({ t: 'view', view: view(), rid: sock().last('start').rid });
+    await started;
+    expect(snap()).toMatchObject({ transport: 'ws', isGuestRun: false });
   });
 });
