@@ -18,19 +18,24 @@
 
 <div class="result" [class.result--won]="data.won">
   <header class="head">
-    <div class="badge">
-      @if (data.won) {
-        <svg [lucideIcon]="icons.Trophy"></svg>
-      } @else {
-        <svg [lucideIcon]="icons.Frown"></svg>
-      }
-    </div>
-    <h2>{{ data.won ? 'Nailed it! 🎉' : 'Oof, so close! 💀' }}</h2>
+    @if (data.won) {
+      <div class="badge"><svg [lucideIcon]="icons.Trophy"></svg></div>
+    }
+    <h2>{{ missed?.headline ?? 'Nailed it! 🎉' }}</h2>
   </header>
 
   <div class="reveal">
     <span class="kicker">{{ data.won ? 'The movie was' : 'It was actually' }}</span>
-    <strong class="answer">{{ data.answer }}</strong>
+    @if (missed; as m) {
+      <strong class="answer answer--split" [attr.aria-label]="data.answer">
+        @for (run of m.runs; track $index) {<span [class.missed]="!run.found">{{ run.text }}</span>}
+      </strong>
+      @if (m.text) {
+        <span class="missing">{{ m.text }}</span>
+      }
+    } @else {
+      <strong class="answer">{{ data.answer }}</strong>
+    }
   </div>
 
   @if (data.won) {
@@ -41,6 +46,9 @@
       <div><dt>Round</dt><dd>{{ data.round }}</dd></div>
       <div><dt>Wins</dt><dd>{{ data.roundsWon }}</dd></div>
     </dl>
+    @if (vsBestText) {
+      <p class="best" [class.best--new]="data.vsBest?.kind === 'new-best'">{{ vsBestText }}</p>
+    }
 
     <!-- A saved run shows the title it earned; an unsaved one says why there's nothing to show. -->
     @if (!data.isGuestRun) {

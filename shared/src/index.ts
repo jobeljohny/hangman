@@ -11,6 +11,7 @@ export * from './api/duel';
 export * from './game/rules';
 export * from './game/view';
 export * from './game/stats';
+export * from './game/result';
 export type * from './game/events';
 export * from './game/session';
 export * from './game/realtime-channel';

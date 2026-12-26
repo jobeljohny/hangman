@@ -1,9 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
-import { Frown, Share2, Trophy } from 'lucide-react-native';
-import { Pressable, Share, StyleSheet, View } from 'react-native';
+import { Share2, Trophy } from 'lucide-react-native';
+import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { runShareText, type ResultAction } from '@hangman/shared';
+import {
+  answerLetters,
+  lettersMissing,
+  lettersMissingText,
+  lossHeadline,
+  runShareText,
+  runVsBestText,
+  type AnswerLetter,
+  type ResultAction,
+  type RunVsBest,
+} from '@hangman/shared';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -25,6 +35,10 @@ export interface RoundResult {
   roundPoints: number;
   /** The movie title. */
   answer: string;
+  /** The round's final masked title: on a loss, it shows which letters were found. */
+  template: string;
+  /** A lost, saved run against the player's best (null when there's nothing to say). */
+  vsBest: RunVsBest | null;
   /** Unsaved stateless run (the player wasn't signed in when it started). */
   isGuestRun: boolean;
 }
@@ -40,6 +54,8 @@ export function ResultSheet({ result, onAction }: { result: RoundResult; onActio
   const signIn = useAuth((s) => s.signIn);
   const { won } = result;
   const tone = won ? 'success' : 'danger';
+  const letters = won ? [] : answerLetters(result.answer, result.template);
+  const missing = lettersMissing(letters);
 
   return (
     <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
@@ -52,11 +68,13 @@ export function ResultSheet({ result, onAction }: { result: RoundResult; onActio
           { backgroundColor: colors.surface, borderColor: colors.border, paddingBottom: insets.bottom + SPACE[4] },
         ]}>
         <View style={styles.header}>
-          <View style={[styles.badge, { backgroundColor: won ? colors.successSoft : colors.dangerSoft }]}>
-            {won ? <Trophy size={28} color={colors.success} /> : <Frown size={28} color={colors.danger} />}
-          </View>
+          {won && (
+            <View style={[styles.badge, { backgroundColor: colors.successSoft }]}>
+              <Trophy size={28} color={colors.success} />
+            </View>
+          )}
           <AppText variant="title" style={styles.center} accessibilityRole="header">
-            {won ? 'Nailed it! 🎉' : 'Oof, so close! 💀'}
+            {won ? 'Nailed it! 🎉' : lossHeadline(missing)}
           </AppText>
         </View>
 
@@ -64,9 +82,13 @@ export function ResultSheet({ result, onAction }: { result: RoundResult; onActio
           <AppText variant="caption" color="textMuted" style={styles.kicker}>
             {won ? 'THE MOVIE WAS' : 'IT WAS ACTUALLY'}
           </AppText>
-          <AppText color={tone} style={styles.answer}>
-            {result.answer}
-          </AppText>
+          {won ? (
+            <AppText color={tone} style={styles.answer}>
+              {result.answer}
+            </AppText>
+          ) : (
+            <MissedAnswer answer={result.answer} letters={letters} missing={missing} />
+          )}
         </View>
 
         {won ? (
@@ -80,6 +102,14 @@ export function ResultSheet({ result, onAction }: { result: RoundResult; onActio
               <Summary label="Round" value={result.round} />
               <Summary label="Wins" value={result.roundsWon} />
             </View>
+            {result.vsBest && (
+              <AppText
+                variant="label"
+                color={result.vsBest.kind === 'new-best' ? 'accent' : 'textMuted'}
+                style={styles.center}>
+                {runVsBestText(result.vsBest)}
+              </AppText>
+            )}
             {/* A saved run shows the title it earned; an unsaved one says why there's nothing to show. */}
             {!result.isGuestRun ? (
               <RunTitle runWins={result.roundsWon} />
@@ -143,6 +173,37 @@ function RunTitle({ runWins }: { runWins: number }) {
       {/* Keyed by the total: should a refetch correct a stale cache, the bar starts over from there. */}
       {total !== undefined && <TitleClimb key={total} fromWins={total - runWins} toWins={total} />}
     </View>
+  );
+}
+
+/**
+ * The answer after a loss: the letters the player found in the text colour, the ones they missed in
+ * red, and how many they were short.
+ */
+function MissedAnswer({ answer, letters, missing }: { answer: string; letters: AnswerLetter[]; missing: number }) {
+  const { colors } = useAppTheme();
+  // Consecutive letters of the same kind as one span.
+  const runs: { text: string; found: boolean }[] = [];
+  for (const { ch, found } of letters) {
+    const last = runs[runs.length - 1];
+    if (last && last.found === found) last.text += ch;
+    else runs.push({ text: ch, found });
+  }
+  return (
+    <>
+      <AppText style={styles.answer} accessibilityLabel={answer}>
+        {runs.map((run, i) => (
+          <Text key={i} style={{ color: run.found ? colors.text : colors.danger }}>
+            {run.text}
+          </Text>
+        ))}
+      </AppText>
+      {missing > 0 && (
+        <AppText variant="caption" color="danger">
+          {lettersMissingText(missing)}
+        </AppText>
+      )}
+    </>
   );
 }
 

@@ -6,7 +6,7 @@ import { iconSet } from '../../core/lucide';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { GUESSABLE_KEY, GameEvent, GuessFeedback, ResultAction } from '@hangman/shared';
+import { BestAtRunStart, GUESSABLE_KEY, GameEvent, GuessFeedback, ResultAction, runVsBest } from '@hangman/shared';
 import { ApiService } from '../../core/services/api.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { SettingsService } from '../../core/services/settings.service';
@@ -80,6 +80,10 @@ export class GamePageComponent implements OnInit {
    * dialog's title bar works out the total from these, so it shows at once (no fetch when the dialog opens).
    */
   private winsAtRunStart: { total: number; runWins: number } | null = null;
+  /** The best score as the run got under way (same fetch), for the dialog's "short of your best" line. */
+  private bestAtStart: BestAtRunStart | null = null;
+  /** Best score of the runs finished on this page, in case the stats haven't caught up with them yet. */
+  private bestSeen = 0;
   private readonly api = inject(ApiService);
 
   constructor() {
@@ -92,11 +96,16 @@ export class GamePageComponent implements OnInit {
       untracked(() => {
         if (round !== 1 && this.winsAtRunStart) return;
         this.winsAtRunStart = null;
+        this.bestAtStart = null;
+        const runScore = this.game.score();
         this.api
           .getMyStats()
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe({
-            next: (s) => (this.winsAtRunStart = { total: s.statistics.roundsWon, runWins }),
+            next: (s) => {
+              this.winsAtRunStart = { total: s.statistics.roundsWon, runWins };
+              this.bestAtStart = { highscore: Math.max(s.statistics.highscore, this.bestSeen), runScore };
+            },
             error: () => undefined, // the dialog fetches them itself
           });
       });
@@ -165,6 +174,9 @@ export class GamePageComponent implements OnInit {
   }
 
   private showResult(won: boolean) {
+    const isGuestRun = this.game.isGuestRun();
+    const vsBest = won || isGuestRun ? null : runVsBest(this.game.score(), this.bestAtStart);
+    if (!won) this.bestSeen = Math.max(this.bestSeen, this.game.score());
     const data: ResultDialogData = {
       won,
       round: this.game.round(),
@@ -172,7 +184,9 @@ export class GamePageComponent implements OnInit {
       roundsWon: this.game.roundsWon(),
       roundPoints: this.game.roundPoints(),
       answer: this.game.answer(),
-      isGuestRun: this.game.isGuestRun(),
+      template: this.game.template(),
+      vsBest,
+      isGuestRun,
       totalWins: this.winsAtRunStart ? this.winsAtRunStart.total + this.game.roundsWon() - this.winsAtRunStart.runWins : null,
     };
     this.dialog

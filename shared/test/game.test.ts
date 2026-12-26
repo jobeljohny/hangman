@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import type { GameView } from '../src';
-import { clueText, correctKeys, nextRunRef, requestRef, roundPoints, usernameProblem } from '../src';
+import {
+  answerLetters,
+  clueText,
+  correctKeys,
+  lettersMissing,
+  lettersMissingText,
+  lossHeadline,
+  nextRunRef,
+  requestRef,
+  roundPoints,
+  runVsBest,
+  runVsBestText,
+  usernameProblem,
+} from '../src';
 
 const view = (patch: Partial<GameView> = {}): GameView => ({
   round: 1,
@@ -68,5 +81,33 @@ describe('usernameProblem', () => {
     ['Admin', 'RESERVED'],
   ])('%s → %s', (input, expected) => {
     expect(usernameProblem(input)).toBe(expected);
+  });
+});
+
+describe('loss panel helpers', () => {
+  it('marks the letters found and missed, counting a missed letter once', () => {
+    const letters = answerLetters('the matrix', 't_e/_at_i_');
+    expect(letters.filter((l) => !l.found).map((l) => l.ch)).toEqual(['h', 'm', 'r', 'x']);
+    expect(letters[3]).toEqual({ ch: ' ', found: true });
+    expect(lettersMissing(answerLetters('aaa b', '___/b'))).toBe(1);
+    expect(lettersMissingText(1)).toBe('Just one letter away');
+    expect(lettersMissingText(3)).toBe('Only 3 letters away');
+    expect(lettersMissingText(6)).toBe('6 letters to go');
+    expect(lettersMissingText(0)).toBe('');
+    expect(lossHeadline(2)).toBe('Oof, so close! 💀');
+    expect(lossHeadline(3)).toBe('Not this time 💀');
+  });
+
+  it('compares the run with the best before it', () => {
+    expect(runVsBest(500, { highscore: 400, runScore: 0 })).toEqual({ kind: 'new-best' });
+    expect(runVsBest(400, { highscore: 400, runScore: 0 })).toEqual({ kind: 'tied', best: 400 });
+    expect(runVsBest(280, { highscore: 400, runScore: 0 })).toEqual({ kind: 'short', best: 400, by: 120 });
+    // Resumed after the run had already set the stored best.
+    expect(runVsBest(300, { highscore: 300, runScore: 300 })).toEqual({ kind: 'new-best' });
+    // Nothing to say: no snapshot, no score, or no earlier best.
+    expect(runVsBest(100, null)).toBeNull();
+    expect(runVsBest(0, { highscore: 400, runScore: 0 })).toBeNull();
+    expect(runVsBest(100, { highscore: 0, runScore: 0 })).toBeNull();
+    expect(runVsBestText({ kind: 'short', best: 1450, by: 120 })).toBe('120 points short of your best (1,450)');
   });
 });

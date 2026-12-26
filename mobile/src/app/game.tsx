@@ -1,15 +1,18 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, usePreventRemove } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, ToastAndroid, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   achievementById,
   correctKeys,
+  runVsBest,
   STATS_SETTLE_MS,
+  type BestAtRunStart,
   type GameEvent,
   type GuessFeedback as Feedback,
   type ResultAction,
+  type UserStat,
 } from '@hangman/shared';
 
 import { AppText } from '@/components/app-text';
@@ -56,6 +59,18 @@ export default function GameScreen() {
   // overlapping the HUD or keypad on small ones. Its missed letters sit beside it, not under it.
   const gallows = useGallowsLayout({ lives: view?.maxLives ?? 0, min: FIGURE_MIN, max: FIGURE_MAX });
 
+  // The best score as the run started (or was resumed), for the loss panel's "short of your best"
+  // line. Read from the stats the home screen already cached: no request of its own.
+  const bestAtStart = useRef<BestAtRunStart | null>(null);
+  /** Best score of the runs finished on this screen, in case the cache hasn't caught up with them yet. */
+  const bestSeen = useRef(0);
+  useEffect(() => {
+    if (view?.status !== 'active' || bestAtStart.current || session.getSnapshot().isGuestRun) return;
+    const cached = queryClient.getQueryData<UserStat>(queryKeys.myStats);
+    if (!cached) return;
+    bestAtStart.current = { highscore: Math.max(cached.statistics.highscore, bestSeen.current), runScore: view.score };
+  }, [view, session]);
+
   function onEvent(event: GameEvent) {
     switch (event.type) {
       case 'feedback': {
@@ -71,6 +86,11 @@ export default function GameScreen() {
         const v = snap.view;
         if (!v) break;
         cue(event.won ? 'win' : 'lose');
+        const vsBest = event.won || snap.isGuestRun ? null : runVsBest(v.score, bestAtStart.current);
+        if (!event.won) {
+          bestSeen.current = Math.max(bestSeen.current, v.score);
+          bestAtStart.current = null; // the next run takes its own
+        }
         setResult({
           won: event.won,
           round: v.round,
@@ -78,6 +98,8 @@ export default function GameScreen() {
           roundsWon: v.roundsWon,
           roundPoints: snap.roundPoints,
           answer: v.answer ?? '',
+          template: v.template,
+          vsBest,
           isGuestRun: snap.isGuestRun,
         });
         // Stats and leaderboard changed for signed-in runs: refresh once the server has recorded the

@@ -1,6 +1,6 @@
 @use 'breakpoints' as bp;
 
-// Same layout as the app's result sheet: header, the answer, the run, then what's next.
+// Same layout as the app's result sheet: header (a trophy badge on a win), the answer, the run, then what's next.
 .result {
   display: flex;
   flex-direction: column;
@@ -23,18 +23,13 @@
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: var(--danger-soft);
-  color: var(--danger);
+  background: var(--success-soft);
+  color: var(--success);
   animation: pop 0.5s var(--ease-out);
 
   svg {
     width: 28px;
     height: 28px;
-  }
-
-  .result--won & {
-    background: var(--success-soft);
-    color: var(--success);
   }
 }
 
@@ -76,6 +71,30 @@ dt {
 
   .result--won & {
     color: var(--success);
+  }
+}
+
+// On a loss the letters the player found are in the text colour, the ones they missed in red.
+.answer.answer--split {
+  color: var(--text);
+}
+
+.missed {
+  color: var(--danger);
+}
+
+.missing {
+  font-size: 0.8rem;
+  color: var(--danger);
+}
+
+.best {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-muted);
+
+  &--new {
+    color: var(--accent);
   }
 }
 
