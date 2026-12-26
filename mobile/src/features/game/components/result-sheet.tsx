@@ -1,16 +1,31 @@
-import { Frown, Share2, Trophy } from 'lucide-react-native';
-import { Pressable, Share, StyleSheet, View } from 'react-native';
+import { useQuery } from '@tanstack/react-query';
+import { Share2, Trophy } from 'lucide-react-native';
+import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SITE_INFO, type ResultAction } from '@hangman/shared';
+import {
+  answerLetters,
+  lettersMissing,
+  lettersMissingText,
+  lossHeadline,
+  runShareText,
+  runVsBestParts,
+  runVsBestText,
+  type AnswerLetter,
+  type ResultAction,
+  type RunVsBest,
+} from '@hangman/shared';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { GoogleIcon } from '@/components/google-icon';
+import { api } from '@/services/api';
+import { queryKeys } from '@/services/query-client';
 import { useAuth } from '@/stores/auth';
-import { RADIUS, SPACE, useAppTheme } from '@/theme';
+import { FONT, RADIUS, SPACE, useAppTheme } from '@/theme';
 
 import { Confetti } from './confetti';
+import { TitleClimb } from './title-climb';
 
 export interface RoundResult {
   won: boolean;
@@ -21,21 +36,16 @@ export interface RoundResult {
   roundPoints: number;
   /** The movie title. */
   answer: string;
+  /** The round's final masked title: on a loss, it shows which letters were found. */
+  template: string;
+  /** A lost, saved run against the player's best (null when there's nothing to say). */
+  vsBest: RunVsBest | null;
   /** Unsaved stateless run (the player wasn't signed in when it started). */
   isGuestRun: boolean;
 }
 
-/** Text for the native share sheet at the end of a run. */
-function shareMessage({ roundsWon, score }: RoundResult) {
-  const brag =
-    roundsWon > 0
-      ? `I guessed ${roundsWon} ${roundsWon === 1 ? 'movie' : 'movies'} in a row and scored ${score} points in ${SITE_INFO.name} 🎬`
-      : `I just played ${SITE_INFO.name} 🎬`;
-  return `${brag} Can you beat me? ${SITE_INFO.url}`;
-}
-
 /**
- * End-of-round panel over the game (same content as the web's result dialog). It can't be dismissed
+ * End-of-round panel over the game (same layout as the web's result dialog). It can't be dismissed
  * by tapping outside: the player picks what's next.
  */
 export function ResultSheet({ result, onAction }: { result: RoundResult; onAction: (action: ResultAction) => void }) {
@@ -44,6 +54,9 @@ export function ResultSheet({ result, onAction }: { result: RoundResult; onActio
   const isLoggedIn = useAuth((s) => s.status === 'signedIn');
   const signIn = useAuth((s) => s.signIn);
   const { won } = result;
+  const tone = won ? 'success' : 'danger';
+  const letters = won ? [] : answerLetters(result.answer, result.template);
+  const missing = lettersMissing(letters);
 
   return (
     <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
@@ -55,28 +68,33 @@ export function ResultSheet({ result, onAction }: { result: RoundResult; onActio
           styles.sheet,
           { backgroundColor: colors.surface, borderColor: colors.border, paddingBottom: insets.bottom + SPACE[4] },
         ]}>
-        <View style={[styles.badge, { backgroundColor: won ? colors.successSoft : colors.dangerSoft }]}>
-          {won ? <Trophy size={30} color={colors.success} /> : <Frown size={30} color={colors.danger} />}
+        <View style={styles.header}>
+          {won && (
+            <View style={[styles.badge, { backgroundColor: colors.successSoft }]}>
+              <Trophy size={28} color={colors.success} />
+            </View>
+          )}
+          <AppText variant="title" style={styles.center} accessibilityRole="header">
+            {won ? 'Nailed it! 🎉' : lossHeadline(missing)}
+          </AppText>
         </View>
-        <AppText variant="title" style={styles.center} accessibilityRole="header">
-          {won ? 'Nailed it! 🎉' : 'Oof, so close! 💀'}
-        </AppText>
-        <AppText color="textMuted" style={styles.center}>
-          {won ? `Round ${result.round} cleared. Roll credits!` : 'The curtain falls on this one.'}
-        </AppText>
 
-        <View style={[styles.reveal, { backgroundColor: colors.surfaceSunken }]}>
-          <AppText variant="caption" color="textMuted">
-            {won ? 'The movie was' : 'It was actually'}
+        <View style={[styles.reveal, { backgroundColor: won ? colors.successSoft : colors.dangerSoft }]}>
+          <AppText variant="caption" color="textMuted" style={styles.kicker}>
+            {won ? 'THE MOVIE WAS' : 'IT WAS ACTUALLY'}
           </AppText>
-          <AppText variant="heading" style={styles.center}>
-            🎬 {result.answer}
-          </AppText>
+          {won ? (
+            <AppText color={tone} style={styles.answer}>
+              {result.answer}
+            </AppText>
+          ) : (
+            <MissedAnswer answer={result.answer} letters={letters} missing={missing} />
+          )}
         </View>
 
         {won ? (
-          <AppText variant="title" color="success" style={styles.center}>
-            +{result.roundPoints} pts
+          <AppText color="accent" style={styles.points}>
+            +{result.roundPoints} PTS
           </AppText>
         ) : (
           <>
@@ -85,13 +103,33 @@ export function ResultSheet({ result, onAction }: { result: RoundResult; onActio
               <Summary label="Round" value={result.round} />
               <Summary label="Wins" value={result.roundsWon} />
             </View>
-            <AppText variant="caption" color="textMuted" style={styles.center}>
-              {!result.isGuestRun
-                ? 'Your stats have been updated.'
-                : isLoggedIn
+            {result.vsBest && (
+              <AppText
+                variant="label"
+                color={result.vsBest.kind === 'new-best' ? 'accent' : 'textMuted'}
+                style={styles.center}
+                accessibilityLabel={runVsBestText(result.vsBest)}>
+                {runVsBestParts(result.vsBest).map((part, i) =>
+                  part.num ? (
+                    <Text key={i} style={[styles.bestNumber, { color: colors.text }]}>
+                      {part.text}
+                    </Text>
+                  ) : (
+                    part.text
+                  ),
+                )}
+              </AppText>
+            )}
+            {/* A saved run shows the title it earned; an unsaved one says why there's nothing to show. */}
+            {!result.isGuestRun ? (
+              <RunTitle runWins={result.roundsWon} />
+            ) : (
+              <AppText variant="caption" color="textMuted" style={styles.center}>
+                {isLoggedIn
                   ? "You're signed in now. Your next game will be saved."
                   : "Guest games aren't saved. Sign in to keep your progress and climb the leaderboard."}
-            </AppText>
+              </AppText>
+            )}
           </>
         )}
 
@@ -113,7 +151,9 @@ export function ResultSheet({ result, onAction }: { result: RoundResult; onActio
                 label="Share result"
                 variant="secondary"
                 icon={<Share2 size={18} color={colors.text} />}
-                onPress={() => void Share.share({ message: shareMessage(result) }).catch(() => undefined)}
+                onPress={() =>
+                  void Share.share({ message: runShareText(result.roundsWon, result.score) }).catch(() => undefined)
+                }
               />
               <Pressable accessibilityRole="button" onPress={() => onAction('home')} style={styles.link} hitSlop={8}>
                 <AppText variant="label" color="textMuted">
@@ -128,13 +168,62 @@ export function ResultSheet({ result, onAction }: { result: RoundResult; onActio
   );
 }
 
+/**
+ * The title bar for a finished, saved run: from the wins before this game to the total after it.
+ * A lost round adds no win and the earlier ones were recorded as they happened, so the cached stats
+ * (refreshed after every round) already hold the total: the bar shows straight away.
+ */
+function RunTitle({ runWins }: { runWins: number }) {
+  const signedIn = useAuth((s) => s.status === 'signedIn');
+  const { data, isError } = useQuery({ queryKey: queryKeys.myStats, queryFn: api.getMyStats, enabled: signedIn });
+  if (isError) return null;
+  const total = data?.statistics.roundsWon;
+  return (
+    <View style={styles.title}>
+      {/* Keyed by the total: should a refetch correct a stale cache, the bar starts over from there. */}
+      {total !== undefined && <TitleClimb key={total} fromWins={total - runWins} toWins={total} />}
+    </View>
+  );
+}
+
+/**
+ * The answer after a loss: the letters the player found in the text colour, the ones they missed in
+ * red, and how many they were short.
+ */
+function MissedAnswer({ answer, letters, missing }: { answer: string; letters: AnswerLetter[]; missing: number }) {
+  const { colors } = useAppTheme();
+  // Consecutive letters of the same kind as one span.
+  const runs: { text: string; found: boolean }[] = [];
+  for (const { ch, found } of letters) {
+    const last = runs[runs.length - 1];
+    if (last && last.found === found) last.text += ch;
+    else runs.push({ text: ch, found });
+  }
+  return (
+    <>
+      <AppText style={styles.answer} accessibilityLabel={answer}>
+        {runs.map((run, i) => (
+          <Text key={i} style={{ color: run.found ? colors.text : colors.danger }}>
+            {run.text}
+          </Text>
+        ))}
+      </AppText>
+      {missing > 0 && (
+        <AppText variant="caption" color="danger">
+          {lettersMissingText(missing)}
+        </AppText>
+      )}
+    </>
+  );
+}
+
 function Summary({ label, value }: { label: string; value: number }) {
   return (
     <View style={styles.summaryItem} accessible accessibilityLabel={`${label} ${value}`}>
-      <AppText variant="caption" color="textMuted">
+      <AppText style={styles.summaryValue}>{value}</AppText>
+      <AppText variant="caption" color="textMuted" style={styles.kicker}>
         {label.toUpperCase()}
       </AppText>
-      <AppText variant="title">{value}</AppText>
     </View>
   );
 }
@@ -151,13 +240,21 @@ const styles = StyleSheet.create({
     borderBottomWidth: 0,
     paddingHorizontal: SPACE[5],
     paddingTop: SPACE[5],
-    gap: SPACE[3],
+    gap: SPACE[4],
   },
-  badge: { alignSelf: 'center', width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
+  header: { alignItems: 'center', gap: SPACE[2] },
+  badge: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center' },
-  reveal: { borderRadius: RADIUS.md, padding: SPACE[3], alignItems: 'center', gap: SPACE[1] },
-  summary: { flexDirection: 'row', justifyContent: 'space-around' },
-  summaryItem: { alignItems: 'center' },
-  actions: { gap: SPACE[3], marginTop: SPACE[2] },
+  kicker: { letterSpacing: 1.4 },
+  reveal: { borderRadius: RADIUS.md, paddingVertical: SPACE[3], paddingHorizontal: SPACE[4], alignItems: 'center', gap: 2 },
+  answer: { fontFamily: FONT.display, fontSize: 30, lineHeight: 34, letterSpacing: 1, textAlign: 'center', paddingTop: 2 },
+  points: { fontFamily: FONT.display, fontSize: 32, lineHeight: 36, letterSpacing: 1.5, textAlign: 'center' },
+  summary: { flexDirection: 'row' },
+  summaryItem: { flex: 1, alignItems: 'center' },
+  bestNumber: { fontWeight: '700', fontVariant: ['tabular-nums'] },
+  summaryValue: { fontFamily: FONT.display, fontSize: 34, lineHeight: 38, paddingTop: 2 },
+  /** Kept at the bar's height in case the stats are still loading, so the sheet doesn't jump. */
+  title: { minHeight: 66, justifyContent: 'center' },
+  actions: { gap: SPACE[3] },
   link: { alignSelf: 'center', minHeight: 48, justifyContent: 'center', paddingHorizontal: SPACE[4] },
 });

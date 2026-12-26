@@ -11,6 +11,7 @@ export * from './api/duel';
 export * from './game/rules';
 export * from './game/view';
 export * from './game/stats';
+export * from './game/result';
 export type * from './game/events';
 export * from './game/session';
 export * from './game/realtime-channel';
@@ -25,6 +26,7 @@ export * from './content/instructions';
 export * from './content/site';
 export * from './content/duel-messages';
 export * from './content/duel-fighters-art';
+export * from './content/gallows-art';
 
 export * from './validation/username';
 

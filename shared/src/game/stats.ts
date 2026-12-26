@@ -21,3 +21,9 @@ export function summarizeStats(s: Pick<UserStatistic, 'gamesPlayed' | 'roundsWon
     avgWinsPerGame: s.gamesPlayed ? Math.round((10 * s.roundsWon) / s.gamesPlayed) / 10 : 0,
   };
 }
+
+/**
+ * How long after a round ends before GET /api/me/stats reflects it. The result reaches the player
+ * over the WebSocket first and is recorded a moment later, so stats fetched sooner can lag a round.
+ */
+export const STATS_SETTLE_MS = 1_500;

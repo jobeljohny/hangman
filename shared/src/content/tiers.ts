@@ -64,3 +64,31 @@ export function tierProgress(roundsWon: number): TierProgress {
     ratio: next ? (roundsWon - tier.min) / (next.min - tier.min) : 1,
   };
 }
+
+/** One leg of a title bar's climb: progress within one title, from `from` to `to` (both 0..1). */
+export interface TierClimbStep {
+  tier: Tier;
+  next: Tier | null;
+  from: number;
+  to: number;
+}
+
+/**
+ * How a title bar moves from `fromWins` to `toWins` total rounds won: one step per title passed
+ * through, so a bar that reaches the next title fills up, then carries on under the new one.
+ */
+export function tierClimb(fromWins: number, toWins: number): TierClimbStep[] {
+  const end = Math.max(0, toWins);
+  let wins = Math.min(Math.max(0, fromWins), end);
+  const steps: TierClimbStep[] = [];
+  for (;;) {
+    const { tier, next, ratio } = tierProgress(wins);
+    if (next && end >= next.min) {
+      steps.push({ tier, next, from: ratio, to: 1 });
+      wins = next.min;
+      continue;
+    }
+    steps.push({ tier, next, from: ratio, to: tierProgress(end).ratio });
+    return steps;
+  }
+}

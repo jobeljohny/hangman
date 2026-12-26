@@ -84,13 +84,7 @@
                   </div>
                   <div class="gallows">
                     <app-hangman-figure [wrong]="b.maxLives - b.lives" [max]="b.maxLives" />
-                    <div class="misses" aria-label="Wrong guesses">
-                      @for (key of b.wrongKeys; track key) {
-                        <span class="miss">{{ key }}</span>
-                      } @empty {
-                        <span class="misses__empty">No misses yet</span>
-                      }
-                    </div>
+                    <app-missed-letters [keys]="b.wrongKeys" [max]="b.maxLives" />
                   </div>
                 </div>
 

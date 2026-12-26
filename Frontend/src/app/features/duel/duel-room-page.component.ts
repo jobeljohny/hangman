@@ -21,6 +21,7 @@ import { NotificationService } from '../../core/services/notification.service';
 import { SpinnerComponent } from '../../shared/spinner/spinner.component';
 import { GuessFeedbackComponent } from '../game/components/guess-feedback/guess-feedback.component';
 import { HangmanFigureComponent } from '../game/components/hangman-figure/hangman-figure.component';
+import { MissedLettersComponent } from '../game/components/missed-letters/missed-letters.component';
 import { KeypadComponent } from '../game/components/keypad/keypad.component';
 import { MovieClueComponent } from '../game/components/movie-clue/movie-clue.component';
 import { DUEL_CUES, GameCuesService } from '../game/data-access/game-cues.service';
@@ -63,6 +64,7 @@ const IN_DUEL: readonly DuelPhase[] = ['splash', 'playing', 'reveal', 'standings
     PhaseBarComponent,
     WordDisplayComponent,
     HangmanFigureComponent,
+    MissedLettersComponent,
     GuessFeedbackComponent,
     KeypadComponent,
     MovieClueComponent,

@@ -1,77 +1,168 @@
 @use 'breakpoints' as bp;
 
+// Same layout as the app's result sheet: header (a trophy badge on a win), the answer, the run, then what's next.
 .result {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-6) var(--space-5);
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-5) var(--space-5);
   text-align: center;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .badge {
   display: grid;
   place-items: center;
-  width: 84px;
-  height: 84px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
-  background: var(--danger-soft);
-  color: var(--danger);
+  background: var(--success-soft);
+  color: var(--success);
   animation: pop 0.5s var(--ease-out);
 
   svg {
-    width: 44px;
-    height: 44px;
-  }
-
-  .result--won & {
-    background: var(--success-soft);
-    color: var(--success);
+    width: 28px;
+    height: 28px;
   }
 }
 
 h2 {
-  font-size: 2.4rem;
+  font-size: 2.3rem;
+  line-height: 1.1;
 }
 
-.tagline {
-  margin-top: calc(var(--space-2) * -1);
+.kicker,
+dt {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: var(--text-muted);
 }
 
 .reveal {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
   width: 100%;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--danger-soft);
-  border: 2px dashed var(--danger);
 
   .result--won & {
     background: var(--success-soft);
-    border-color: var(--success);
-    animation: wiggle 0.8s 0.3s var(--ease-out);
   }
 }
 
-.reveal__label {
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.title {
+.answer {
   font-family: var(--font-display);
   font-size: 1.9rem;
-  line-height: 1.15;
-  letter-spacing: 0.03em;
-  text-transform: capitalize;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
   color: var(--danger);
 
   .result--won & {
+    color: var(--success);
+  }
+}
+
+// On a loss the letters the player found are in the text colour, the ones they missed in red.
+.answer.answer--split {
+  color: var(--text);
+}
+
+.missed {
+  color: var(--danger);
+}
+
+.missing {
+  font-size: 0.8rem;
+  color: var(--danger);
+}
+
+.best {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-muted);
+
+  // The numbers stand out from the muted line.
+  strong {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
+  &--new {
+    color: var(--accent);
+  }
+}
+
+.points {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 100%;
+  margin: 0;
+
+  // Number on top, label underneath.
+  div {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+  }
+
+  dd {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 2.1rem;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// Kept at the bar's height in case the stats are still loading, so the dialog doesn't jump.
+.climb {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 66px;
+}
+
+.note {
+  max-width: 36ch;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+
+  .btn {
+    min-height: 48px;
+  }
+
+  // Share result, just copied to the clipboard.
+  .copied {
+    border-color: var(--success);
     color: var(--success);
   }
 }
@@ -107,71 +198,8 @@ h2 {
   }
 }
 
-@keyframes wiggle {
-  0%, 100% { transform: rotate(0) scale(1); }
-  25% { transform: rotate(-2deg) scale(1.04); }
-  60% { transform: rotate(2deg) scale(1.04); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .confetti { display: none; }
-}
-
-.points {
-  font-family: var(--font-display);
-  font-size: 2rem;
-  letter-spacing: 0.05em;
-  color: var(--accent);
-}
-
-.summary {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-2);
-  width: 100%;
-  margin: 0;
-
-  // Number on top, label underneath; every tile lines up because labels are one word.
-  div {
-    display: flex;
-    flex-direction: column-reverse;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-1);
-    padding: var(--space-3) var(--space-2);
-    border-radius: var(--radius-md);
-    background: var(--surface-sunken);
-  }
-
-  dt {
-    font-size: 0.7rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    color: var(--text-muted);
-  }
-
-  dd {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: 2rem;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-.note {
-  max-width: 36ch;
-  font-size: 0.88rem;
-  color: var(--text-muted);
-}
-
-.actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  width: 100%;
-  margin-top: var(--space-2);
 }
 
 @keyframes pop {
@@ -181,70 +209,17 @@ h2 {
   }
 }
 
-// ---- Mobile: compact, thumb-friendly layout ---------------------------------
+// ---- Phones: a little tighter ----------------------------------------------
 @include bp.down(md) {
   .result {
-    gap: var(--space-2);
     padding: var(--space-5) var(--space-4) var(--space-4);
   }
 
-  .badge {
-    width: 60px;
-    height: 60px;
-
-    svg {
-      width: 32px;
-      height: 32px;
-    }
-  }
-
   h2 {
-    font-size: 1.8rem;
+    font-size: 2.1rem;
   }
 
-  .tagline {
-    margin-top: 0;
-    font-size: 0.85rem;
-  }
-
-  .reveal {
-    padding: var(--space-2) var(--space-3);
-  }
-
-  .title {
-    font-size: 1.5rem;
-    overflow-wrap: anywhere;
-  }
-
-  .points {
-    font-size: 1.6rem;
-  }
-
-  .summary {
-    gap: var(--space-1);
-
-    div {
-      padding: var(--space-3) var(--space-1);
-    }
-
-    dt {
-      font-size: 0.65rem;
-    }
-
-    dd {
-      font-size: 1.6rem;
-    }
-  }
-
-  .note {
-    font-size: 0.75rem;
-  }
-
-  .actions {
-    margin-top: var(--space-1);
-
-    .btn {
-      min-height: 48px;
-    }
+  .answer {
+    font-size: 1.7rem;
   }
 }
