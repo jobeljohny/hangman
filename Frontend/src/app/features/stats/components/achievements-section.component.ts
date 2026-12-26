@@ -76,19 +76,19 @@ type Filter = 'all' | 'unlocked' | 'locked';
     }
     header {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
       gap: var(--space-3);
-      margin-bottom: var(--space-2);
+      margin-bottom: var(--space-3);
     }
     h2 {
       display: flex;
       align-items: center;
       gap: var(--space-2);
-      font-size: 1.3rem;
+      font-size: 1.6rem;
 
       @include bp.up(md) {
-        font-size: 1.6rem;
+        font-size: 1.75rem;
       }
     }
     h2 svg {
@@ -101,28 +101,27 @@ type Filter = 'all' | 'unlocked' | 'locked';
       font-variant-numeric: tabular-nums;
     }
     .count strong {
-      font-family: var(--font-display);
-      font-size: 1.5rem;
+      font-size: 1.15rem;
+      font-weight: 600;
       color: var(--accent);
     }
     .meter {
-      height: 8px;
+      height: 6px;
       overflow: hidden;
-      border: 1px solid var(--border);
       border-radius: var(--radius-pill);
-      background: var(--surface-sunken);
+      background: var(--surface-raised);
     }
     .meter span {
       display: block;
       height: 100%;
       border-radius: inherit;
-      background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+      background: var(--accent);
       transition: width 0.9s var(--ease-out);
     }
     .filters {
       display: flex;
       gap: var(--space-2);
-      margin: var(--space-4) 0 var(--space-3);
+      margin: var(--space-3) 0;
     }
     .filters button {
       padding: 4px var(--space-3);
@@ -141,8 +140,8 @@ type Filter = 'all' | 'unlocked' | 'locked';
       color: var(--on-accent);
     }
     .note {
-      color: var(--text-muted);
-      font-size: 0.85rem;
+      color: var(--danger);
+      font-size: 0.8rem;
     }
     .link {
       padding: 0;
@@ -155,19 +154,18 @@ type Filter = 'all' | 'unlocked' | 'locked';
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-      gap: var(--space-2);
-      margin: 0;
+      grid-template-columns: repeat(3, 1fr);
+      margin: 0 calc(-1 * var(--space-1));
       padding: 0;
       list-style: none;
 
-      @include bp.up(md) {
+      @include bp.up(sm) {
         grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
       }
     }
     .empty {
       grid-column: 1 / -1;
-      padding: var(--space-5) 0;
+      padding: var(--space-4) 0;
       text-align: center;
       color: var(--text-muted);
     }
@@ -175,57 +173,58 @@ type Filter = 'all' | 'unlocked' | 'locked';
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: var(--space-2);
+      gap: var(--space-1);
       width: 100%;
       height: 100%;
-      padding: var(--space-3) var(--space-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
+      min-height: 104px;
+      padding: var(--space-2) var(--space-1);
+      border: 0;
+      border-radius: var(--radius-md);
       background: transparent;
       color: var(--text-muted);
       font: inherit;
       cursor: pointer;
-      transition: transform var(--duration) var(--ease-out), border-color var(--duration);
+      transition: transform var(--duration) var(--ease-out), background var(--duration);
     }
     .badge:hover,
     .badge:focus-visible {
-      transform: translateY(-2px);
-      border-color: var(--accent);
+      background: var(--surface-sunken);
+    }
+    .badge:active {
+      transform: scale(0.96);
+      opacity: 0.7;
     }
     .badge.done {
-      border-color: var(--accent);
-      background: var(--accent-soft);
       color: var(--text);
     }
     .icon {
       position: relative;
       display: grid;
       place-items: center;
-      width: 46px;
-      height: 46px;
+      width: 56px;
+      height: 56px;
       border-radius: 50%;
       background: var(--surface-sunken);
       color: var(--text-faint);
     }
     .done .icon {
-      background: var(--accent);
-      color: var(--on-accent);
+      background: var(--accent-soft);
+      color: var(--accent);
     }
     .icon > svg {
-      width: 24px;
-      height: 24px;
+      width: 26px;
+      height: 26px;
     }
     .lock {
       position: absolute;
-      right: -3px;
-      bottom: -3px;
+      right: 0;
+      bottom: 0;
       display: grid;
       place-items: center;
-      width: 18px;
-      height: 18px;
-      border: 1px solid var(--border-strong);
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
-      background: var(--surface);
+      background: var(--surface-raised);
       color: var(--text-muted);
     }
     .lock svg {
@@ -238,9 +237,8 @@ type Filter = 'all' | 'unlocked' | 'locked';
       -webkit-line-clamp: 2;
       line-clamp: 2;
       overflow: hidden;
-      font-size: 0.74rem;
-      font-weight: 600;
-      line-height: 1.2;
+      font-size: 0.8rem;
+      line-height: 1.35;
       text-align: center;
     }
   `,
