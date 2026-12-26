@@ -93,6 +93,13 @@ dt {
   font-weight: 500;
   color: var(--text-muted);
 
+  // The numbers stand out from the muted line.
+  strong {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
   &--new {
     color: var(--accent);
   }

@@ -61,13 +61,29 @@ export function runVsBest(score: number, start: BestAtRunStart | null): RunVsBes
   return { kind: 'short', best: start.highscore, by: start.highscore - score };
 }
 
-export function runVsBestText(r: RunVsBest): string {
+/** A piece of the line; `num` pieces are the numbers, which the apps highlight. */
+export interface RunVsBestPart {
+  text: string;
+  num?: boolean;
+}
+
+const num = (n: number): RunVsBestPart => ({ text: n.toLocaleString('en-US'), num: true });
+
+/** The line in pieces, e.g. [120] " points short of your best of " [1,450]. */
+export function runVsBestParts(r: RunVsBest): RunVsBestPart[] {
   switch (r.kind) {
     case 'new-best':
-      return 'New personal best! 🏆';
+      return [{ text: 'New personal best! 🏆' }];
     case 'tied':
-      return `You matched your best score (${r.best.toLocaleString('en-US')})`;
+      return [{ text: 'You matched your best of ' }, num(r.best)];
     case 'short':
-      return `${r.by.toLocaleString('en-US')} points short of your best (${r.best.toLocaleString('en-US')})`;
+      return [num(r.by), { text: ' points short of your best of ' }, num(r.best)];
   }
+}
+
+/** The line as plain text (for screen readers). */
+export function runVsBestText(r: RunVsBest): string {
+  return runVsBestParts(r)
+    .map((p) => p.text)
+    .join('');
 }

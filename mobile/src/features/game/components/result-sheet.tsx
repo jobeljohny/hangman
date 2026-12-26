@@ -9,6 +9,7 @@ import {
   lettersMissingText,
   lossHeadline,
   runShareText,
+  runVsBestParts,
   runVsBestText,
   type AnswerLetter,
   type ResultAction,
@@ -106,8 +107,17 @@ export function ResultSheet({ result, onAction }: { result: RoundResult; onActio
               <AppText
                 variant="label"
                 color={result.vsBest.kind === 'new-best' ? 'accent' : 'textMuted'}
-                style={styles.center}>
-                {runVsBestText(result.vsBest)}
+                style={styles.center}
+                accessibilityLabel={runVsBestText(result.vsBest)}>
+                {runVsBestParts(result.vsBest).map((part, i) =>
+                  part.num ? (
+                    <Text key={i} style={[styles.bestNumber, { color: colors.text }]}>
+                      {part.text}
+                    </Text>
+                  ) : (
+                    part.text
+                  ),
+                )}
               </AppText>
             )}
             {/* A saved run shows the title it earned; an unsaved one says why there's nothing to show. */}
@@ -241,6 +251,7 @@ const styles = StyleSheet.create({
   points: { fontFamily: FONT.display, fontSize: 32, lineHeight: 36, letterSpacing: 1.5, textAlign: 'center' },
   summary: { flexDirection: 'row' },
   summaryItem: { flex: 1, alignItems: 'center' },
+  bestNumber: { fontWeight: '700', fontVariant: ['tabular-nums'] },
   summaryValue: { fontFamily: FONT.display, fontSize: 34, lineHeight: 38, paddingTop: 2 },
   /** Kept at the bar's height in case the stats are still loading, so the sheet doesn't jump. */
   title: { minHeight: 66, justifyContent: 'center' },

@@ -11,6 +11,7 @@ import {
   requestRef,
   roundPoints,
   runVsBest,
+  runVsBestParts,
   runVsBestText,
   usernameProblem,
 } from '../src';
@@ -108,6 +109,10 @@ describe('loss panel helpers', () => {
     expect(runVsBest(100, null)).toBeNull();
     expect(runVsBest(0, { highscore: 400, runScore: 0 })).toBeNull();
     expect(runVsBest(100, { highscore: 0, runScore: 0 })).toBeNull();
-    expect(runVsBestText({ kind: 'short', best: 1450, by: 120 })).toBe('120 points short of your best (1,450)');
+    expect(runVsBestText({ kind: 'short', best: 1450, by: 120 })).toBe('120 points short of your best of 1,450');
+    expect(runVsBestParts({ kind: 'tied', best: 91 })).toEqual([
+      { text: 'You matched your best of ' },
+      { text: '91', num: true },
+    ]);
   });
 });

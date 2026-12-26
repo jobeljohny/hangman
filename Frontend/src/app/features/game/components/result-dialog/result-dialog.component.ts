@@ -16,7 +16,7 @@ import {
   lettersMissingText,
   lossHeadline,
   runShareText,
-  runVsBestText,
+  runVsBestParts,
 } from '@hangman/shared';
 import { TitleClimbComponent } from '../title-climb/title-climb.component';
 
@@ -94,7 +94,7 @@ export class ResultDialogComponent {
     const missing = lettersMissing(letters);
     return { runs, text: lettersMissingText(missing), headline: lossHeadline(missing) };
   })();
-  protected readonly vsBestText = this.data.vsBest ? runVsBestText(this.data.vsBest) : '';
+  protected readonly vsBestParts = this.data.vsBest ? runVsBestParts(this.data.vsBest) : [];
 
   /** Confetti pieces, only generated for a win. Randomised once per dialog. */
   protected readonly confetti = this.data.won

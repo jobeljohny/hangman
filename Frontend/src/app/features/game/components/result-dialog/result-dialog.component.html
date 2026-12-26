@@ -46,8 +46,10 @@
       <div><dt>Round</dt><dd>{{ data.round }}</dd></div>
       <div><dt>Wins</dt><dd>{{ data.roundsWon }}</dd></div>
     </dl>
-    @if (vsBestText) {
-      <p class="best" [class.best--new]="data.vsBest?.kind === 'new-best'">{{ vsBestText }}</p>
+    @if (vsBestParts.length) {
+      <p class="best" [class.best--new]="data.vsBest?.kind === 'new-best'">
+        @for (part of vsBestParts; track $index) {@if (part.num) {<strong>{{ part.text }}</strong>} @else {{{ part.text }}}}
+      </p>
     }
 
     <!-- A saved run shows the title it earned; an unsaved one says why there's nothing to show. -->
