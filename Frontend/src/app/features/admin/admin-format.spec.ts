@@ -16,6 +16,8 @@ const player = (over: Partial<AdminPlayer>): AdminPlayer => ({
   currentStreak: 0,
   bestStreak: 0,
   achievements: 0,
+  duelsPlayed: 0,
+  duelsWon: 0,
   run: null,
   ...over,
 });

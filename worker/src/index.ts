@@ -398,6 +398,8 @@ app.post('/api/admin/reset-stats', requireAuth, requireAdmin, async (c) => {
          duels_played = 0, duels_won = 0, updated_at = ?`,
     ).bind(Date.now()),
     c.env.DB.prepare('DELETE FROM user_achievements'),
+    // The duel log backs the dashboard's duel totals: cleared with the counters it sits beside.
+    c.env.DB.prepare('DELETE FROM duels'),
   ]);
   await purgeLeaderboard(c);
   return c.json({ reset: res.meta.changes });

@@ -79,6 +79,56 @@
         <app-day-bars [days]="o.unlocksByDay" [tzOffsetMinutes]="o.tzOffsetMinutes" [generatedAt]="o.generatedAt" unit="unlock" />
       </section>
 
+      <!-- Duels -->
+      <section class="card panel span-6">
+        <h2><svg [lucideIcon]="icons.Swords" aria-hidden="true"></svg> Duels</h2>
+        <app-day-bars [days]="o.duelsByDay" [tzOffsetMinutes]="o.tzOffsetMinutes" [generatedAt]="o.generatedAt" unit="duel" />
+        <div class="stats-row">
+          <div><strong>{{ o.duels.total | number }}</strong><span>all time</span></div>
+          <div><strong>{{ o.duels.last24h | number }}</strong><span>last 24 hours</span></div>
+          <div><strong>{{ o.totals.duellers | number }}</strong><span>players have duelled</span></div>
+          <div><strong>{{ o.duels.avgPlayers }}</strong><span>players per duel</span></div>
+        </div>
+        @if (o.duels.since; as since) {
+          <p class="sub note">
+            Logged since {{ since | date: 'mediumDate' }}.
+            {{ o.duels.sharedFirst }} ended in a shared first place. Player counts include earlier duels.
+          </p>
+        }
+      </section>
+      <section class="card panel span-6">
+        <h2>Latest duels</h2>
+        <ol class="mini duels">
+          @for (d of o.recentDuels; track d.endedAt) {
+            <li>
+              <span class="name vs">
+                @for (pl of d.players; track $index) {
+                  <span class="fighter" [class.win]="pl.winner" [class.gone]="pl.left || !pl.username">
+                    {{ pl.username ?? 'deleted' }} <b>{{ pl.score }}</b>
+                  </span>
+                }
+              </span>
+              <span class="meta">{{ d.shared ? 'Shared win · ' : '' }}{{ d.rounds }} rounds</span>
+              <span class="ago">{{ d.endedAt | timeAgo: now() }}</span>
+            </li>
+          } @empty {
+            <li class="empty">No duels logged yet.</li>
+          }
+        </ol>
+        <h3>Top duellers</h3>
+        <ol class="mini ranked">
+          @for (p of o.topDuellers; track p.username) {
+            <li>
+              <span class="name">{{ p.username }}</span>
+              <span class="meta">{{ p.duelsWon }} won</span>
+              <strong>{{ p.duelsPlayed }} duels</strong>
+            </li>
+          } @empty {
+            <li class="empty">No duels yet.</li>
+          }
+        </ol>
+      </section>
+
       <!-- Funnel -->
       <section class="card panel span-4">
         <h2>Player funnel</h2>

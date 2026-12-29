@@ -103,11 +103,29 @@ interface Board {
   finishedAt: number | null;
 }
 
+/** One `duels` row (migration 0009). */
+interface DuelLogRow {
+  /** `endedAt * 1024 + 10 random bits`: time-ordered, unique, and the retry guard of the stats write. */
+  id: number;
+  endedAt: number;
+  rounds: number;
+  /** Final standings order. */
+  players: { uid: string; score: number; rank: number; left: boolean }[];
+  winner: string | null;
+}
+
 /** Duel stats waiting to be written to D1. */
 interface StatsEntry {
   id: string;
   played: string[];
   winner: string | null;
+  /** Absent on entries queued before the duel log existed: those are written without it. */
+  log?: DuelLogRow;
+}
+
+/** Log id for a duel that ended at `endedAt`. Stays below 2^53 until the year 2248. */
+export function duelLogId(endedAt: number): number {
+  return endedAt * 1024 + Math.floor(Math.random() * 1024);
 }
 
 export interface RoomState {
@@ -607,7 +625,18 @@ export class DuelRoom extends DurableObject<Env> {
     room.phaseEndsAt = null;
     room.boards = {};
     room.lastActivity = now;
-    room.outbox.push({ id: crypto.randomUUID(), played: room.players.map((p) => p.uid), winner: result.winnerUid });
+    room.outbox.push({
+      id: crypto.randomUUID(),
+      played: room.players.map((p) => p.uid),
+      winner: result.winnerUid,
+      log: {
+        id: duelLogId(now),
+        endedAt: now,
+        rounds: room.rounds,
+        players: result.standings.map((s) => ({ uid: s.uid, score: s.score, rank: s.rank, left: s.left })),
+        winner: result.winnerUid,
+      },
+    });
     await this.save();
     this.broadcastRoom();
     await this.flush();
@@ -672,14 +701,30 @@ export class DuelRoom extends DurableObject<Env> {
     const db = this.env.DB;
     const stmts: D1PreparedStatement[] = [];
     for (const e of entries) {
+      // The log row goes in last. A batch retried after it already landed (e.g. the outbox save
+      // failed afterwards) finds the row, so the counters don't count the duel twice.
+      const log = e.log;
+      const guard = log ? ' AND NOT EXISTS (SELECT 1 FROM duels WHERE id = ?)' : '';
+      const guardArgs = log ? [log.id] : [];
       if (e.played.length) {
         stmts.push(
           db
-            .prepare(`UPDATE statistics SET duels_played = duels_played + 1 WHERE uid IN (${e.played.map(() => '?').join(', ')})`)
-            .bind(...e.played),
+            .prepare(
+              `UPDATE statistics SET duels_played = duels_played + 1 WHERE uid IN (${e.played.map(() => '?').join(', ')})${guard}`,
+            )
+            .bind(...e.played, ...guardArgs),
         );
       }
-      if (e.winner) stmts.push(db.prepare('UPDATE statistics SET duels_won = duels_won + 1 WHERE uid = ?').bind(e.winner));
+      if (e.winner) {
+        stmts.push(db.prepare(`UPDATE statistics SET duels_won = duels_won + 1 WHERE uid = ?${guard}`).bind(e.winner, ...guardArgs));
+      }
+      if (log) {
+        stmts.push(
+          db
+            .prepare('INSERT OR IGNORE INTO duels (id, ended_at, rounds, players, winner) VALUES (?, ?, ?, ?, ?)')
+            .bind(log.id, log.endedAt, log.rounds, JSON.stringify(log.players), log.winner),
+        );
+      }
     }
     try {
       if (stmts.length) await db.batch(stmts);

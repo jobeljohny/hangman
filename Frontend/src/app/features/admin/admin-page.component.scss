@@ -335,6 +335,41 @@
   }
 }
 
+// ---- duels ------------------------------------------------------------------
+.duels .vs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  white-space: normal;
+  font-weight: 400;
+}
+
+.fighter {
+  color: var(--text-muted);
+
+  b {
+    font-variant-numeric: tabular-nums;
+  }
+
+  &.win {
+    color: var(--text);
+    font-weight: 600;
+
+    b {
+      color: var(--accent);
+    }
+  }
+
+  &.gone {
+    color: var(--text-faint);
+    text-decoration: line-through;
+  }
+}
+
+.panel .note {
+  margin: var(--space-3) 0 0;
+}
+
 .cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

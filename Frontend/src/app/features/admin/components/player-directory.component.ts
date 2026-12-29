@@ -26,6 +26,7 @@ const SORTS: { id: AdminPlayerSort; label: string }[] = [
   { id: 'recent', label: 'Last played' },
   { id: 'highscore', label: 'Highscore' },
   { id: 'games', label: 'Games' },
+  { id: 'duels', label: 'Duels' },
   { id: 'joined', label: 'Newest' },
 ];
 
@@ -114,6 +115,7 @@ const SORTS: { id: AdminPlayerSort; label: string }[] = [
                       <div><dt>Round win rate</dt><dd>{{ winRate(p) }}%</dd></div>
                       <div><dt>Streak (now / best)</dt><dd>{{ p.currentStreak }} / {{ p.bestStreak }}</dd></div>
                       <div><dt>Achievements</dt><dd>{{ p.achievements }}</dd></div>
+                      <div><dt>Duels (played / won)</dt><dd>{{ p.duelsPlayed }} / {{ p.duelsWon }}</dd></div>
                       <div class="wide">
                         <dt>Latest run</dt>
                         <dd>

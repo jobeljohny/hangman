@@ -1,7 +1,7 @@
 import { LucideDynamicIcon } from '@lucide/angular';
-import { Activity, Award, Film, Gamepad2, Radio, RefreshCw, ServerCrash, Target, Users, Wrench } from 'lucide';
+import { Activity, Award, Film, Gamepad2, Radio, RefreshCw, ServerCrash, Swords, Target, Users, Wrench } from 'lucide';
 import { iconSet } from '../../core/lucide';
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -23,7 +23,7 @@ import { BarListComponent, type BarListItem } from './components/bar-list.compon
 import { DayBarsComponent } from './components/day-bars.component';
 import { PlayerDirectoryComponent } from './components/player-directory.component';
 
-const ICONS = iconSet({ Activity, Award, Film, Gamepad2, Radio, RefreshCw, ServerCrash, Target, Users, Wrench });
+const ICONS = iconSet({ Activity, Award, Film, Gamepad2, Radio, RefreshCw, ServerCrash, Swords, Target, Users, Wrench });
 
 type Pending = 'reset-stats' | null;
 
@@ -35,6 +35,7 @@ type Pending = 'reset-stats' | null;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     BarListComponent,
+    DatePipe,
     DayBarsComponent,
     DecimalPipe,
     LucideDynamicIcon,

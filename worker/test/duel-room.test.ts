@@ -423,6 +423,15 @@ describe('DuelRoom game loop', () => {
     expect(await duelStats(a.uid)).toEqual({ played: 1, won: 1 });
     expect(await duelStats(b.uid)).toEqual({ played: 1, won: 0 });
     expect((await stored(code))!.outbox).toEqual([]);
+
+    // One duel log row, in the same batch as the counters.
+    const log = await env.DB.prepare('SELECT * FROM duels WHERE winner = ?').bind(a.uid).first<Record<string, any>>();
+    expect(log).toMatchObject({ rounds: 3, winner: a.uid });
+    expect(Math.floor(log!.id / 1024)).toBe(log!.ended_at);
+    expect(JSON.parse(log!.players)).toEqual([
+      { uid: a.uid, score: 29, rank: 1, left: false },
+      { uid: b.uid, score: 0, rank: 2, left: false },
+    ]);
   });
 
   it('a tie for first is a shared win that counts for nobody', async () => {
@@ -567,6 +576,52 @@ describe('duel stats', () => {
     const { token } = await player();
     const res = await call('GET', '/api/me/stats', { token });
     expect(res.body.statistics).toMatchObject({ duelsPlayed: 0, duelsWon: 0 });
+  });
+
+  it('a retried stats batch counts the duel once', async () => {
+    const { code, seats } = await startedDuel(2, 3);
+    const [a, b] = seats as [Seat, Seat];
+    await solve(code, a);
+    await fail(code, b);
+    await phaseOf(a, 'reveal');
+    for (let round = 1; round <= 3; round++) {
+      if (round > 1) await fastForward(code); // playing → reveal
+      await fastForward(code); // reveal → standings / final
+      if (round < 3) await fastForward(code); // standings → next round
+    }
+    await phaseOf(a, 'final');
+    const row = await env.DB.prepare('SELECT * FROM duels WHERE winner = ?').bind(a.uid).first<Record<string, any>>();
+    expect(row).not.toBeNull();
+
+    // The batch landed but (say) the outbox save failed: the same entry is flushed again.
+    await patch(code, (r) => {
+      r.outbox.push({
+        id: 'retry',
+        played: [a.uid, b.uid],
+        winner: a.uid,
+        log: { id: row!.id, endedAt: row!.ended_at, rounds: 3, players: JSON.parse(row!.players), winner: a.uid },
+      });
+      r.retry = null;
+    });
+    await runDurableObjectAlarm(stub(code));
+    expect((await stored(code))!.outbox).toEqual([]);
+    expect(await duelStats(a.uid)).toEqual({ played: 1, won: 1 });
+    expect(await duelStats(b.uid)).toEqual({ played: 1, won: 0 });
+    const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM duels WHERE winner = ?').bind(a.uid).first<{ n: number }>();
+    expect(n!.n).toBe(1);
+  });
+
+  it('an entry queued before the duel log is written without it', async () => {
+    const { code, seats } = await startedDuel(2, 3);
+    const [a, b] = seats as [Seat, Seat];
+    await patch(code, (r) => {
+      r.outbox.push({ id: 'legacy', played: [a.uid, b.uid], winner: b.uid });
+      r.retry = null;
+    });
+    await runDurableObjectAlarm(stub(code));
+    expect(await duelStats(b.uid)).toEqual({ played: 1, won: 1 });
+    const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM duels WHERE winner = ?').bind(b.uid).first<{ n: number }>();
+    expect(n!.n).toBe(0);
   });
 });
 

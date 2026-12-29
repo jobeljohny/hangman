@@ -141,7 +141,20 @@ export interface AdminPlayer {
   currentStreak: number;
   bestStreak: number;
   achievements: number;
+  duelsPlayed: number;
+  /** Sole first places. */
+  duelsWon: number;
   run: AdminRun | null;
+}
+
+/** A finished duel from the duel log, players in final standings order. */
+export interface AdminDuel {
+  endedAt: number;
+  rounds: number;
+  /** No sole winner: first place was shared. */
+  shared: boolean;
+  /** `username` is null when the account was deleted since. */
+  players: { username: string | null; score: number; rank: number; left: boolean; winner: boolean }[];
 }
 
 /** Count for one local calendar day; `day` = floor((utcMs - tzOffsetMs) / 86_400_000). */
@@ -180,7 +193,27 @@ export interface AdminOverview {
     topStreak: number;
     /** Mean highscore of players with at least one game. */
     avgHighscore: number;
+    /** Players with at least one duel (from the per-player counters, so including duels before the log). */
+    duellers: number;
   };
+  /** From the duel log, which starts with migration 0009 (earlier duels are only in the counters). */
+  duels: {
+    total: number;
+    last24h: number;
+    last7d: number;
+    /** Mean players per duel (0 without duels). */
+    avgPlayers: number;
+    /** Duels that ended in a shared first place. */
+    sharedFirst: number;
+    /** The oldest logged duel, or null. */
+    since: number | null;
+  };
+  /** Last 30 days, days with no duels omitted. */
+  duelsByDay: AdminDayCount[];
+  /** The 5 latest duels, newest first. */
+  recentDuels: AdminDuel[];
+  /** Most duels played. */
+  topDuellers: AdminPlayer[];
   /** Last 30 days, days with no signups omitted. */
   signupsByDay: AdminDayCount[];
   /** Last 30 days, days with no unlocks omitted. */
@@ -197,7 +230,7 @@ export interface AdminOverview {
   runEnders: { title: string; count: number }[];
 }
 
-export type AdminPlayerSort = 'recent' | 'highscore' | 'games' | 'joined';
+export type AdminPlayerSort = 'recent' | 'highscore' | 'games' | 'duels' | 'joined';
 
 /** GET /api/admin/users?q=&sort=&offset=. */
 export interface AdminPlayerPage {
