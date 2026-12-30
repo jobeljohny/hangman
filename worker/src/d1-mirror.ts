@@ -96,8 +96,7 @@ function mirrorBindings(uid: string, s: GameState): unknown[] {
  *      and then nothing below changes anything;
  *  [1] games_played + 1 (RETURNING the row for achievements and the start view's `lifetime`).
  * No mirror write: the mirror holds finished rounds only (`roundEndMirrorStmt`).
- * The rolling movie history lives in the player's Durable Object (`users.recent_movie_ids` is no
- * longer read or written).
+ * The rolling movie history lives in the player's Durable Object.
  */
 export function startRunStmts(db: D1Database, uid: string, now: number): D1PreparedStatement[] {
   return [

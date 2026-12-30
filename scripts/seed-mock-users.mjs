@@ -78,7 +78,7 @@ for (let i = 1; i <= count; i++) {
 const sql = [`DELETE FROM users WHERE uid LIKE 'mock\\_%' ESCAPE '\\';`];
 for (const r of rows) {
   sql.push(
-    `INSERT INTO users (uid, username, first_name, last_name, role, recent_movie_ids, created_at) VALUES (${esc(r.uid)}, ${esc(r.name)}, ${esc(r.first)}, ${esc(r.last)}, 'user', '[]', ${r.createdAt});`,
+    `INSERT INTO users (uid, username, first_name, last_name, role, created_at) VALUES (${esc(r.uid)}, ${esc(r.name)}, ${esc(r.first)}, ${esc(r.last)}, 'user', ${r.createdAt});`,
     `INSERT INTO statistics (uid, highscore, games_played, rounds_won, current_streak, best_streak, updated_at) VALUES (${esc(r.uid)}, ${r.highscore}, ${r.gamesPlayed}, ${r.roundsWon}, ${r.currentStreak}, ${r.bestStreak}, ${r.updatedAt});`,
   );
 }
