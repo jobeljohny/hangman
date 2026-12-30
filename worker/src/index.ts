@@ -11,6 +11,7 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { evaluateAchievements, persistAwardStmts, type StatsRow } from './achievements';
 import { buildOverview, parseTzOffset, searchPlayers } from './admin-insights';
 import { optionalAuth, requireAdmin, requireAuth } from './auth';
+import { rankSql } from './rank';
 import { KEY_REGEX, decryptGuestState } from './game-logic';
 import { guestGuess, guestNext, guestStart, guestTimeout, guestView, type GuestStep } from './guest';
 import type { GameResult } from './player-game';
@@ -176,7 +177,7 @@ app.get('/api/me/stats', requireAuth, async (c) => {
             s.rounds_won AS roundsWon, s.current_streak AS currentStreak, s.best_streak AS bestStreak,
             s.achievement_count AS achievements,
             s.duels_played AS duelsPlayed, s.duels_won AS duelsWon,
-            (SELECT COUNT(*) FROM statistics o WHERE o.highscore > s.highscore) + 1 AS rank
+            ${rankSql('s')} AS rank
        FROM statistics s JOIN users u ON u.uid = s.uid
       WHERE s.uid = ?`,
   )

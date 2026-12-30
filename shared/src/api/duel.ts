@@ -104,7 +104,7 @@ export type DuelPlayerStatus = 'waiting' | 'playing' | 'solved' | 'failed' | 'le
 export interface DuelPlayer {
   uid: string;
   username: string;
-  /** Global leaderboard rank, or null when unranked (no highscore yet). */
+  /** Global leaderboard rank, or null when unranked (no highscore yet). Capped like `UserStat.rank`. */
   rank: number | null;
   /** Total rounds won in solo play: the title is `tierFor(roundsWon)`. */
   roundsWon: number;

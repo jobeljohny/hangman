@@ -79,6 +79,15 @@ export interface GameSnapshot {
 
 const EMPTY_KEYS: ReadonlySet<string> = /* @__PURE__ */ new Set();
 
+/**
+ * A socket with no round in play and nothing in flight is disconnected after this long (result
+ * screen, idle page, forgotten tab). The next command reconnects it, the same way as after the app
+ * was in the background.
+ */
+export const IDLE_DISCONNECT_MS = 120_000;
+/** After the WebSocket failed (couldn't connect, or gave up reconnecting), new runs use HTTP for this long. */
+export const WS_RETRY_AFTER_MS = 5 * 60_000;
+
 const defaultSleep = (ms: number) =>
   new Promise<void>((resolve) => {
     (globalThis as unknown as { setTimeout: (fn: () => void, ms: number) => unknown }).setTimeout(resolve, ms);
@@ -139,6 +148,11 @@ export class GameSession {
   private readonly requests = new Map<string, PendingRequest>();
   /** In-flight WebSocket guesses: rid → key. */
   private readonly guessRids = new Map<string, string>();
+  /** The channel was suspended for inactivity (not by the app going to the background). */
+  private idle = false;
+  private idleTimer: unknown = null;
+  /** Epoch ms before which new runs don't try the WebSocket (it just failed). */
+  private wsRetryAt = 0;
 
   private readonly stateListeners = new Set<() => void>();
   private readonly eventListeners = new Set<(event: GameEvent) => void>();
@@ -170,6 +184,7 @@ export class GameSession {
   dispose() {
     this.disposed = true;
     this.generation++;
+    this.clearIdleTimer();
     this.closeChannel();
     this.stateListeners.clear();
     this.eventListeners.clear();
@@ -181,8 +196,8 @@ export class GameSession {
    */
   setForeground(active: boolean) {
     if (!this.channel) return;
-    if (active) this.channel.resume();
-    else this.channel.suspend();
+    if (!active) this.channel.suspend();
+    else if (!this.idle) this.channel.resume(); // an idle socket stays down until the next command
   }
 
   // ---- commands ---------------------------------------------------------------------
@@ -193,7 +208,7 @@ export class GameSession {
     return this.requestRound(async () => {
       await this.waitUntilReady();
       const kind: ChannelKind | null = this.realtime?.enabled() ? 'player' : this.guestRealtime ? 'guest' : null;
-      if (kind && (await this.ensureChannel(kind))) {
+      if (kind && this.now() >= this.wsRetryAt && (await this.ensureChannel(kind))) {
         try {
           return await this.wsRequest('start', { t: 'start' }, () => this.httpStart());
         } catch (err) {
@@ -206,6 +221,7 @@ export class GameSession {
 
   /** Continues the run after a won round. */
   nextRound(): Promise<void> {
+    this.wake();
     this.set({ busy: true });
     const ref = requestRef(this.ref);
     const http = () => this.api.nextRound(ref);
@@ -226,6 +242,7 @@ export class GameSession {
     }
     if (pendingKeys.has(key)) return;
     this.setPending(key, true);
+    this.wake();
     if (this.usingWs()) {
       this.wsGuess(key);
       return;
@@ -242,6 +259,7 @@ export class GameSession {
     const { view, busy, deadline } = this.snapshot;
     if (!view || !isActive(view) || busy || deadline === null || this.now() < deadline) return;
     const generation = this.generation;
+    this.wake();
     this.set({ busy: true, deadline: null });
     const http = () => this.api.reportTimeout(requestRef(this.ref));
     try {
@@ -336,6 +354,7 @@ export class GameSession {
 
   /** Opens the channel of this kind if needed. False = use HTTP for this run. */
   private async ensureChannel(kind: ChannelKind): Promise<boolean> {
+    this.idle = false;
     if (this.channel?.isOpen && this.channelKind === kind) return true;
     this.closeChannel();
     let deps: ChannelDeps = this.realtime!;
@@ -369,14 +388,48 @@ export class GameSession {
       await channel.open(); // the hello reply is superseded by the start reply
       if (this.channel !== channel) return false;
       this.set({ transport: 'ws', reconnecting: false });
+      this.armIdle();
       return true;
     } catch {
       if (this.channel === channel) this.channel = null;
+      this.wsRetryAt = this.now() + WS_RETRY_AFTER_MS;
       return false;
     }
   }
 
+  /** Reconnects a socket that was disconnected for inactivity. */
+  private wake() {
+    if (!this.idle) return;
+    this.idle = false;
+    this.channel?.resume();
+  }
+
+  /** (Re)starts the inactivity countdown; called on every command and every frame. */
+  private armIdle() {
+    this.clearIdleTimer();
+    if (!this.channel || this.disposed) return;
+    this.idleTimer = this.timer().setTimeout(() => {
+      this.idleTimer = null;
+      const busy = this.requests.size > 0 || this.guessRids.size > 0 || isActive(this.snapshot.view);
+      if (busy) return this.armIdle();
+      this.idle = true;
+      this.channel?.suspend();
+    }, IDLE_DISCONNECT_MS);
+  }
+
+  private clearIdleTimer() {
+    if (this.idleTimer !== null) this.timer().clearTimeout(this.idleTimer);
+    this.idleTimer = null;
+  }
+
+  private timer(): Pick<ChannelTimers, 'setTimeout' | 'clearTimeout'> {
+    if (this.timers) return this.timers;
+    const g = globalThis as unknown as ChannelTimers;
+    return { setTimeout: (fn, ms) => g.setTimeout(fn, ms), clearTimeout: (h) => g.clearTimeout(h) };
+  }
+
   private closeChannel() {
+    this.clearIdleTimer();
     const channel = this.channel;
     this.channel = null;
     this.channelKind = null;
@@ -392,6 +445,7 @@ export class GameSession {
 
   /** Sends a round request; resolves with its `view` reply, rejects with an `ApiError` on `error`. */
   private wsRequest(kind: RoundKind, msg: ClientMessage, fallback: () => Promise<GameView>): Promise<GameView> {
+    this.armIdle();
     return new Promise<GameView>((resolve, reject) => {
       const rid = this.nextRid(kind[0]!);
       const full = { ...msg, rid } as ClientMessage;
@@ -401,12 +455,14 @@ export class GameSession {
   }
 
   private wsGuess(key: string) {
+    this.armIdle();
     const rid = this.nextRid('g');
     this.guessRids.set(rid, key);
     this.channel?.send({ t: 'guess', key, rid }); // if it isn't open, onResync re-sends it
   }
 
   private onFrame(msg: ServerMessage) {
+    this.armIdle();
     switch (msg.t) {
       case 'view': {
         if (msg.rid && this.requests.has(msg.rid)) {
@@ -460,6 +516,7 @@ export class GameSession {
    */
   private onResync(hello: ServerMessage) {
     this.set({ reconnecting: false });
+    this.armIdle();
     const snapshot = hello.t === 'view' ? hello.view : null;
 
     for (const [rid, req] of [...this.requests]) {
@@ -496,6 +553,10 @@ export class GameSession {
   }
 
   private onChannelEnded(reason: ChannelEnd) {
+    this.clearIdleTimer();
+    this.idle = false;
+    if (reason === 'failed') this.wsRetryAt = this.now() + WS_RETRY_AFTER_MS;
+    if (reason === 'unsupported') this.wsRetryAt = Infinity; // this server won't change mid-visit
     this.channel = null;
     this.set({ reconnecting: false, transport: 'http' });
     const requests = [...this.requests.values()];

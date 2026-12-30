@@ -1,7 +1,7 @@
 import { Crown, RefreshCw, ServerCrash, Trophy } from 'lucide-react-native';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { tierFor } from '@hangman/shared';
+import { tierFor, formatRank } from '@hangman/shared';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -44,7 +44,7 @@ export default function LeaderboardScreen() {
       </View>
       {myEntry && (
         <AppText color="textMuted" style={styles.summary}>
-          You&apos;re <AppText color="accent" style={styles.strong}>#{myEntry.pos}</AppText> with{' '}
+          You&apos;re <AppText color="accent" style={styles.strong}>#{formatRank(myEntry.pos)}</AppText> with{' '}
           <AppText color="accent" style={styles.strong}>{myEntry.highscore}</AppText> pts · {tierFor(myEntry.roundsWon).name}
         </AppText>
       )}

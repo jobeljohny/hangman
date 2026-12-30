@@ -10,6 +10,9 @@ import type {
 
 /**
  * Read-only insights for the admin dashboard, derived from the existing tables (no event log).
+ * D1 bills every row a query scans, so the overview reads each player once and derives every total
+ * and list from that one pass, instead of one scan per list. Achievements are only shown as totals
+ * (from `statistics.achievement_count`): `user_achievements` is never scanned.
  *
  * "Last played" is the later of the player's latest round start (`game_sessions.round_started_at`)
  * and their latest stats write (`statistics.updated_at`). The stats time is only trusted once the
@@ -133,163 +136,129 @@ export async function buildOverview(db: D1Database, tzOffsetMinutes: number, now
   // Local midnight CHART_DAYS - 1 days ago, so the chart covers exactly CHART_DAYS calendar days.
   const today = Math.floor((now - tzMs) / DAY_MS);
   const chartSince = (today - (CHART_DAYS - 1)) * DAY_MS + tzMs;
-  const players = (order: string, where = '', limit = 10) =>
-    db.prepare(`${PLAYERS_CTE} SELECT ${PLAYER_COLUMNS} FROM p ${where} ORDER BY ${order} LIMIT ${limit}`);
+  const dayOf = (t: number) => Math.floor((t - tzMs) / DAY_MS);
 
-  const [
-    summary,
-    recent,
-    newest,
-    byGames,
-    byStreak,
-    signups,
-    unlocks,
-    achCounts,
-    recentUnlocks,
-    catalogue,
-    enders,
-    duelSummary,
-    duelDays,
-    recentDuels,
-    topDuellers,
-  ] = await db.batch([
-      db
-        .prepare(
-          `${PLAYERS_CTE}
-           SELECT COUNT(*) AS users,
-                  SUM(created_at >= ?2) AS new24h, SUM(created_at >= ?3) AS new7d, SUM(created_at >= ?4) AS new30d,
-                  SUM(last_played >= ?1) AS online,
-                  SUM(last_played >= ?2) AS active24h, SUM(last_played >= ?3) AS active7d,
-                  SUM(last_played >= ?4) AS active30d,
-                  SUM(last_played IS NOT NULL) AS seen, SUM(games_played > 0) AS played, SUM(rounds_won > 0) AS wonARound,
-                  SUM(games_played >= 10) AS played10, SUM(games_played >= 50) AS played50,
-                  SUM(games_played) AS gamesPlayed, SUM(rounds_won) AS roundsWon,
-                  SUM(achievement_count) AS achievementUnlocks, SUM(achievement_count > 0) AS playersWithAchievements,
-                  MAX(highscore) AS topHighscore, MAX(best_streak) AS topStreak,
-                  AVG(CASE WHEN games_played > 0 THEN highscore END) AS avgHighscore,
-                  SUM(duels_played > 0) AS duellers
-             FROM p`,
-        )
-        .bind(now - ONLINE_WINDOW_MS, now - DAY_MS, now - 7 * DAY_MS, now - 30 * DAY_MS),
-      players('last_played DESC', 'WHERE last_played IS NOT NULL'),
-      players('created_at DESC', '', 8),
-      players('games_played DESC, rounds_won DESC', 'WHERE games_played > 0', 5),
-      players('best_streak DESC, highscore DESC', 'WHERE best_streak > 0', 5),
-      db
-        .prepare(
-          `SELECT (created_at - CAST(?1 AS INTEGER)) / ${DAY_MS} AS day, COUNT(*) AS count
-             FROM users WHERE created_at >= ?2 GROUP BY day ORDER BY day`,
-        )
-        .bind(tzMs, chartSince),
-      db
-        .prepare(
-          `SELECT (unlocked_at - CAST(?1 AS INTEGER)) / ${DAY_MS} AS day, COUNT(*) AS count
-             FROM user_achievements WHERE unlocked_at >= ?2 GROUP BY day ORDER BY day`,
-        )
-        .bind(tzMs, chartSince),
-      db.prepare('SELECT achievement_id AS id, COUNT(*) AS count FROM user_achievements GROUP BY achievement_id'),
-      db.prepare(
-        `SELECT u.username, a.achievement_id AS id, a.unlocked_at AS unlockedAt
-           FROM user_achievements a JOIN users u ON u.uid = a.uid
-          ORDER BY a.unlocked_at DESC LIMIT 10`,
-      ),
-      db.prepare(
-        `SELECT COUNT(*) AS total, SUM(is_active) AS active,
-                SUM(is_active AND year IS NULL) AS missingYear, SUM(is_active AND genres IS NULL) AS missingGenres
-           FROM movies`,
-      ),
-      db.prepare(
-        `SELECT title, COUNT(*) AS count FROM game_sessions WHERE status = 'lost'
-          GROUP BY title HAVING count > 1 ORDER BY count DESC, title LIMIT 5`,
-      ),
-      // One pass over the log for every duel total.
-      db
-        .prepare(
-          `SELECT COUNT(*) AS total, SUM(id >= ?1) AS last24h, SUM(id >= ?2) AS last7d,
-                  AVG(json_array_length(players)) AS avgPlayers, SUM(winner IS NULL) AS sharedFirst,
-                  MIN(ended_at) AS since
-             FROM duels`,
-        )
-        .bind((now - DAY_MS) * DUEL_ID_PER_MS, (now - 7 * DAY_MS) * DUEL_ID_PER_MS),
-      // Reads only the chart's 30 days.
-      db
-        .prepare(
-          `SELECT (ended_at - CAST(?1 AS INTEGER)) / ${DAY_MS} AS day, COUNT(*) AS count
-             FROM duels WHERE id >= ?2 GROUP BY day ORDER BY day`,
-        )
-        .bind(tzMs, chartSince * DUEL_ID_PER_MS),
-      // The 5 newest rows by rowid, then their players (at most 25 primary-key lookups).
-      db.prepare(
-        `SELECT d.id, d.ended_at AS endedAt, d.rounds, d.winner IS NULL AS shared,
-                u.username, json_extract(j.value, '$.score') AS score, json_extract(j.value, '$.rank') AS rank,
-                json_extract(j.value, '$.left') AS "left",
-                COALESCE(json_extract(j.value, '$.uid') = d.winner, 0) AS winner
-           FROM (SELECT * FROM duels ORDER BY id DESC LIMIT 5) d
-           JOIN json_each(d.players) j
-           LEFT JOIN users u ON u.uid = json_extract(j.value, '$.uid')
-          ORDER BY d.id DESC, j.key`,
-      ),
-      players('duels_played DESC, duels_won DESC', 'WHERE duels_played > 0', 5),
-    ]);
+  // Five statements, one round-trip. Rows read: 3 per player (user, stats, mirror), the duels of the
+  // chart window, and a handful of lookups. Every total and list below is computed from them in memory.
+  const [playersRes, catalogueRes, duelWindowRes, firstDuelRes, recentDuelsRes] = await db.batch([
+    db.prepare(`${PLAYERS_CTE} SELECT ${PLAYER_COLUMNS} FROM p`),
+    db.prepare('SELECT total, active, missing_year, missing_genres, counted_at FROM catalogue_stats WHERE id = 1'),
+    // Range read on the rowid (`DUEL_ID_PER_MS`): only the chart's 30 days.
+    db
+      .prepare('SELECT ended_at AS endedAt, json_array_length(players) AS players, winner IS NULL AS shared FROM duels WHERE id >= ?')
+      .bind(chartSince * DUEL_ID_PER_MS),
+    // The oldest row by rowid: one row.
+    db.prepare('SELECT ended_at AS endedAt FROM duels ORDER BY id LIMIT 1'),
+    // The 5 newest rows by rowid, then their players (at most 25 primary-key lookups).
+    db.prepare(
+      `SELECT d.id, d.ended_at AS endedAt, d.rounds, d.winner IS NULL AS shared,
+              u.username, json_extract(j.value, '$.score') AS score, json_extract(j.value, '$.rank') AS rank,
+              json_extract(j.value, '$.left') AS "left",
+              COALESCE(json_extract(j.value, '$.uid') = d.winner, 0) AS winner
+         FROM (SELECT * FROM duels ORDER BY id DESC LIMIT 5) d
+         JOIN json_each(d.players) j
+         LEFT JOIN users u ON u.uid = json_extract(j.value, '$.uid')
+        ORDER BY d.id DESC, j.key`,
+    ),
+  ]);
 
-  const s = (summary.results[0] ?? {}) as Record<string, unknown>;
-  const c = (catalogue.results[0] ?? {}) as Record<string, unknown>;
-  const d = (duelSummary.results[0] ?? {}) as Record<string, unknown>;
-  const asPlayers = (r: D1Result) => (r.results as unknown as PlayerRow[]).map(toPlayer);
+  const rows = playersRes.results as unknown as PlayerRow[];
+  const count = (test: (r: PlayerRow) => boolean) => rows.reduce((n, r) => (test(r) ? n + 1 : n), 0);
+  const sum = (pick: (r: PlayerRow) => number) => rows.reduce((n, r) => n + pick(r), 0);
+  const playedAt = (r: PlayerRow) => r.last_played ?? -Infinity;
+  const players = rows.filter((r) => r.games_played > 0);
+  /** The first `limit` rows of `from` in `order` (ties by username, so lists are stable). */
+  const top = (from: PlayerRow[], order: (a: PlayerRow, b: PlayerRow) => number, limit: number) =>
+    [...from]
+      .sort((a, b) => order(a, b) || a.username.localeCompare(b.username))
+      .slice(0, limit)
+      .map(toPlayer);
+
+  const signups = new Map<number, number>();
+  for (const r of rows) if (r.created_at >= chartSince) signups.set(dayOf(r.created_at), (signups.get(dayOf(r.created_at)) ?? 0) + 1);
+
+  const enders = new Map<string, number>();
+  for (const r of rows) if (r.run_status === 'lost' && r.run_title) enders.set(r.run_title, (enders.get(r.run_title) ?? 0) + 1);
+
+  const window = duelWindowRes.results as unknown as { endedAt: number; players: number; shared: number }[];
+  const duelDays = new Map<number, number>();
+  for (const d of window) duelDays.set(dayOf(d.endedAt), (duelDays.get(dayOf(d.endedAt)) ?? 0) + 1);
+  const firstDuel = (firstDuelRes.results[0] as { endedAt: number } | undefined)?.endedAt ?? null;
+
+  const c = (catalogueRes.results[0] ?? null) as Record<string, number> | null;
 
   return {
     generatedAt: now,
     tzOffsetMinutes,
     totals: {
-      users: num(s['users']),
-      new24h: num(s['new24h']),
-      new7d: num(s['new7d']),
-      new30d: num(s['new30d']),
-      online: num(s['online']),
-      active24h: num(s['active24h']),
-      active7d: num(s['active7d']),
-      active30d: num(s['active30d']),
-      seen: num(s['seen']),
-      played: num(s['played']),
-      wonARound: num(s['wonARound']),
-      played10: num(s['played10']),
-      played50: num(s['played50']),
-      gamesPlayed: num(s['gamesPlayed']),
-      roundsWon: num(s['roundsWon']),
-      achievementUnlocks: num(s['achievementUnlocks']),
-      playersWithAchievements: num(s['playersWithAchievements']),
-      topHighscore: num(s['topHighscore']),
-      topStreak: num(s['topStreak']),
-      avgHighscore: Math.round(num(s['avgHighscore'])),
-      duellers: num(s['duellers']),
+      users: rows.length,
+      new24h: count((r) => r.created_at >= now - DAY_MS),
+      new7d: count((r) => r.created_at >= now - 7 * DAY_MS),
+      new30d: count((r) => r.created_at >= now - 30 * DAY_MS),
+      online: count((r) => playedAt(r) >= now - ONLINE_WINDOW_MS),
+      active24h: count((r) => playedAt(r) >= now - DAY_MS),
+      active7d: count((r) => playedAt(r) >= now - 7 * DAY_MS),
+      active30d: count((r) => playedAt(r) >= now - 30 * DAY_MS),
+      seen: count((r) => r.last_played !== null),
+      played: players.length,
+      wonARound: count((r) => r.rounds_won > 0),
+      played10: count((r) => r.games_played >= 10),
+      played50: count((r) => r.games_played >= 50),
+      gamesPlayed: sum((r) => r.games_played),
+      roundsWon: sum((r) => r.rounds_won),
+      achievementUnlocks: sum((r) => r.achievement_count),
+      playersWithAchievements: count((r) => r.achievement_count > 0),
+      topHighscore: rows.reduce((m, r) => Math.max(m, r.highscore), 0),
+      topStreak: rows.reduce((m, r) => Math.max(m, r.best_streak), 0),
+      avgHighscore: players.length ? Math.round(players.reduce((n, r) => n + r.highscore, 0) / players.length) : 0,
+      duellers: count((r) => r.duels_played > 0),
     },
     duels: {
-      total: num(d['total']),
-      last24h: num(d['last24h']),
-      last7d: num(d['last7d']),
-      avgPlayers: Math.round(num(d['avgPlayers']) * 10) / 10,
-      sharedFirst: num(d['sharedFirst']),
-      since: typeof d['since'] === 'number' ? d['since'] : null,
+      last30d: window.length,
+      last24h: window.filter((d) => d.endedAt >= now - DAY_MS).length,
+      last7d: window.filter((d) => d.endedAt >= now - 7 * DAY_MS).length,
+      avgPlayers: window.length ? Math.round((window.reduce((n, d) => n + d.players, 0) / window.length) * 10) / 10 : 0,
+      sharedFirst: window.filter((d) => d.shared).length,
+      since: firstDuel,
     },
-    duelsByDay: duelDays.results as unknown as AdminDayCount[],
-    recentDuels: groupDuels(recentDuels.results as unknown as RecentDuelRow[]),
-    topDuellers: asPlayers(topDuellers),
-    signupsByDay: signups.results as unknown as AdminDayCount[],
-    unlocksByDay: unlocks.results as unknown as AdminDayCount[],
-    recentPlayers: asPlayers(recent),
-    newestPlayers: asPlayers(newest),
-    topByGames: asPlayers(byGames),
-    topByStreak: asPlayers(byStreak),
-    achievementCounts: achCounts.results as unknown as AdminOverview['achievementCounts'],
-    recentUnlocks: recentUnlocks.results as unknown as AdminOverview['recentUnlocks'],
+    duelsByDay: byDay(duelDays),
+    recentDuels: groupDuels(recentDuelsRes.results as unknown as RecentDuelRow[]),
+    topDuellers: top(
+      rows.filter((r) => r.duels_played > 0),
+      (a, b) => b.duels_played - a.duels_played || b.duels_won - a.duels_won,
+      5,
+    ),
+    signupsByDay: byDay(signups),
+    recentPlayers: top(
+      rows.filter((r) => r.last_played !== null),
+      (a, b) => playedAt(b) - playedAt(a),
+      10,
+    ),
+    newestPlayers: top(rows, (a, b) => b.created_at - a.created_at, 8),
+    topByGames: top(players, (a, b) => b.games_played - a.games_played || b.rounds_won - a.rounds_won, 5),
+    topByStreak: top(
+      rows.filter((r) => r.best_streak > 0),
+      (a, b) => b.best_streak - a.best_streak || b.highscore - a.highscore,
+      5,
+    ),
     catalogue: {
-      total: num(c['total']),
-      active: num(c['active']),
-      missingYear: num(c['missingYear']),
-      missingGenres: num(c['missingGenres']),
+      total: c?.['total'] ?? 0,
+      active: c?.['active'] ?? 0,
+      missingYear: c?.['missing_year'] ?? 0,
+      missingGenres: c?.['missing_genres'] ?? 0,
+      countedAt: c?.['counted_at'] ?? null,
     },
-    runEnders: enders.results as unknown as AdminOverview['runEnders'],
+    runEnders: [...enders]
+      .filter(([, n]) => n > 1)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 5)
+      .map(([title, n]) => ({ title, count: n })),
   };
+}
+
+/** Day buckets as the chart expects them: ascending, days without any omitted. */
+function byDay(counts: Map<number, number>): AdminDayCount[] {
+  return [...counts].sort((a, b) => a[0] - b[0]).map(([day, n]) => ({ day, count: n }));
 }
 
 const SORTS: Record<AdminPlayerSort, string> = {

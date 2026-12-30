@@ -17,9 +17,13 @@ import {
 import { baseUrl } from '../../../core/config/api.config';
 import { ApiService } from '../../../core/services/api.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { PlayerDataStore } from '../../../core/services/player-data.store';
 import { ToastService } from '../../../core/services/toast.service';
 import { GameStateService } from './game-state.service';
 import { GameTimerService } from './game-timer.service';
+
+/** How long a tab stays hidden before its game socket disconnects. */
+const HIDDEN_DISCONNECT_MS = 30_000;
 
 /** HttpClient observable → promise that rejects with the shared `ApiError` the session understands. */
 function call<T>(request: Observable<T>): Promise<T> {
@@ -46,6 +50,7 @@ export class GameSessionService {
   private readonly state = inject(GameStateService);
   private readonly timer = inject(GameTimerService);
   private readonly toasts = inject(ToastService);
+  private readonly playerData = inject(PlayerDataStore);
   private readonly document = inject(DOCUMENT);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -73,9 +78,11 @@ export class GameSessionService {
     const unsubscribe = this.session.subscribe(() => this.onSnapshot());
     const off = this.session.onEvent((event) => this.onEvent(event));
     this.onSnapshot();
+    const stopWatchingVisibility = this.watchVisibility();
     inject(DestroyRef).onDestroy(() => {
       unsubscribe();
       off();
+      stopWatchingVisibility();
       this.session.dispose();
     });
   }
@@ -94,6 +101,29 @@ export class GameSessionService {
   }
 
   // ---- wiring ---------------------------------------------------------------------
+  /**
+   * A tab hidden for a while disconnects its socket (as the mobile app does in the background) and
+   * reconnects with a fresh snapshot when it is shown again. The delay keeps a quick tab switch from
+   * costing a reconnect.
+   */
+  private watchVisibility(): () => void {
+    if (!this.browser) return () => undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onChange = () => {
+      clearTimeout(timer);
+      if (this.document.visibilityState === 'hidden') {
+        timer = setTimeout(() => this.session.setForeground(false), HIDDEN_DISCONNECT_MS);
+      } else {
+        this.session.setForeground(true);
+      }
+    };
+    this.document.addEventListener('visibilitychange', onChange);
+    return () => {
+      clearTimeout(timer);
+      this.document.removeEventListener('visibilitychange', onChange);
+    };
+  }
+
   /** Signed-in players play over the game WebSocket (browser only; guests and SSR use HTTP). */
   private realtimeDeps(): RealtimeDeps | undefined {
     if (!this.browser || typeof WebSocket === 'undefined') return undefined;
@@ -143,6 +173,8 @@ export class GameSessionService {
 
   private onEvent(event: GameEvent) {
     if (event.type === 'achievements') return this.announceAchievements(event.ids);
+    // A saved round changed the player's stats (and maybe the leaderboard).
+    if (event.type === 'round-over' && !this.session.getSnapshot().isGuestRun) this.playerData.playedRecently();
     this.emit(event);
   }
 

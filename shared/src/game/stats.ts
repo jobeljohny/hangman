@@ -27,3 +27,14 @@ export function summarizeStats(s: Pick<UserStatistic, 'gamesPlayed' | 'roundsWon
  * over the WebSocket first and is recorded a moment later, so stats fetched sooner can lag a round.
  */
 export const STATS_SETTLE_MS = 1_500;
+
+/**
+ * Global ranks are exact up to this place. Counting the players above you costs one row read per
+ * player, so the server stops counting here and reports `RANK_CAP + 1` for everyone below.
+ */
+export const RANK_CAP = 500;
+
+/** A global rank for display: `"42"`, or `"500+"` past the cap. No `#`: callers add their own. */
+export function formatRank(rank: number): string {
+  return rank > RANK_CAP ? `${RANK_CAP}+` : String(rank);
+}

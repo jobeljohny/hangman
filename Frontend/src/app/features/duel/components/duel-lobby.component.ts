@@ -2,7 +2,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { Copy, Crown, DoorOpen, Play, Share2, WifiOff } from 'lucide';
 import { iconSet } from '../../../core/lucide';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { DUEL_ROUND_OPTIONS, DuelRoom, DuelRounds, MAX_DUEL_PLAYERS, MIN_DUEL_PLAYERS } from '@hangman/shared';
+import { DUEL_ROUND_OPTIONS, DuelRoom, DuelRounds, MAX_DUEL_PLAYERS, MIN_DUEL_PLAYERS, formatRank } from '@hangman/shared';
 import { tierFor } from '../../stats/tiers';
 import { DuelAvatarComponent } from './duel-avatar.component';
 
@@ -92,7 +92,7 @@ const ICONS = iconSet({ Copy, Crown, DoorOpen, Play, Share2, WifiOff });
               <span class="away-tag"><svg [lucideIcon]="icons.WifiOff"></svg> away</span>
             } @else {
               <span class="rank" [class.rank--none]="p.rank === null">
-                <small>Rank</small>{{ p.rank === null ? '—' : '#' + p.rank }}
+                <small>Rank</small>{{ p.rank === null ? '—' : '#' + formatRank(p.rank) }}
               </span>
             }
           </li>
@@ -439,6 +439,7 @@ const ICONS = iconSet({ Copy, Crown, DoorOpen, Play, Share2, WifiOff });
   `,
 })
 export class DuelLobbyComponent {
+  protected readonly formatRank = formatRank;
   protected readonly icons = ICONS;
   readonly room = input.required<DuelRoom>();
   readonly meUid = input<string | null>(null);

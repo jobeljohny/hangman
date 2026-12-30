@@ -9,16 +9,9 @@ import {
   type ServerMessage,
 } from '@hangman/shared';
 import { DurableObject } from 'cloudflare:workers';
+import { FrameLimiter } from './frame-limit';
 import { evaluateAchievements, persistAwardStmts, type AwardEvent, type StatsRow } from './achievements';
-import {
-  afterWin,
-  lostStatsStmt,
-  mirrorUpsertStmt,
-  roundEndMirrorStmt,
-  startRunStmts,
-  wonStatsStmts,
-  type SessionRow,
-} from './d1-mirror';
+import { afterWin, lostStatsStmt, roundEndMirrorStmt, startRunStmts, wonStatsStmts } from './d1-mirror';
 import {
   GRACE_MS,
   KEY_REGEX,
@@ -27,7 +20,6 @@ import {
   advanceRound,
   applyGuess,
   newRun,
-  parseIdList,
   pickRandomMovie,
   poolForRound,
   publicView,
@@ -62,8 +54,8 @@ import type { Env, GameState } from './types';
  *
  * Concurrency: while the object awaits D1, other events can be delivered (input gates open on
  * external I/O). So state is always committed to storage *before* any D1 await, and the commands that
- * need D1 before they can decide (start, next without a prefetched movie, hydration) run inside
- * `blockConcurrencyWhile`. The guess path never awaits external I/O.
+ * need D1 before they can decide (start, next without a prefetched movie) run inside
+ * `blockConcurrencyWhile`. The guess and `next` (with its prefetched movie) paths never await D1.
  */
 
 /** Result of a command, as the HTTP routes return it (and the WS maps to `view`/`error`). */
@@ -77,10 +69,7 @@ interface CommandResult {
   endId?: string;
 }
 
-type PendingWrite =
-  /** Written by earlier versions only (a round start no longer touches D1); still flushed if stored. */
-  | { id: string; kind: 'round-start'; run: GameState }
-  | { id: string; kind: 'round-end'; prev: GameState; next: GameState; timeout: boolean; at: number };
+type PendingWrite = { id: string; kind: 'round-end'; prev: GameState; next: GameState; timeout: boolean; at: number };
 
 interface Meta {
   uid: string;
@@ -116,13 +105,9 @@ interface Stored {
   retry: Retry | null;
 }
 
-/** Keys used before everything moved into `state`: read once, deleted on the first write. */
-const LEGACY_KEYS = ['meta', 'run', 'recent', 'next', 'outbox', 'retry'];
-
 const RETRY_BACKOFF_MS = [5_000, 30_000, 300_000];
 /** `WebSocket.readyState` of an open socket. */
 const WS_OPEN = 1;
-const MAX_FRAMES_PER_SECOND = 30;
 
 const fail = (status: number, error: ApiErrorCode, extra?: Record<string, unknown>): GameResult => ({
   ok: false,
@@ -143,15 +128,12 @@ export class PlayerGame extends DurableObject<Env> {
   private flushChain: Promise<void> = Promise.resolve();
   /** Achievements unlocked by flushed round-end entries, until the command that ended the round reads them. */
   private readonly unlocked = new Map<string, string[]>();
-  /** Per-socket frame counters (in memory: reset if the object hibernates, which is fine). */
-  private readonly frames = new WeakMap<WebSocket, { second: number; count: number }>();
+  private readonly limiter = new FrameLimiter();
 
   /** The run has guesses that only the socket attachments hold (not in storage yet). */
   private dirty = false;
   /** Flushed outbox entries that storage still lists (cleared by the next `persist`). */
   private done: string[] = [];
-  /** The storage still has the pre-`state` keys. */
-  private legacy = false;
   /** The alarm time this instance last set (null: unknown, e.g. after a wake). */
   private alarmAt: number | null = null;
 
@@ -162,25 +144,16 @@ export class PlayerGame extends DurableObject<Env> {
     void ctx.blockConcurrencyWhile(() => this.load());
   }
 
-  /** Loads storage (either layout) and folds in what the sockets' attachments hold. */
+  /** Loads storage and folds in what the sockets' attachments hold. */
   private async load(): Promise<void> {
-    const { storage } = this.ctx;
-    const state = await storage.get<Stored>('state');
+    const state = await this.ctx.storage.get<Stored>('state');
     if (state) {
       this.meta = state.meta;
       this.run = state.run;
       this.recent = state.recent;
-      this.outbox = state.outbox;
+      // Entries of other kinds were written by versions before December 2026: nothing left to record.
+      this.outbox = state.outbox.filter((e) => e.kind === 'round-end');
       this.retry = state.retry;
-    } else {
-      const stored = await storage.get(LEGACY_KEYS);
-      this.legacy = stored.size > 0;
-      this.meta = (stored.get('meta') as Meta | undefined) ?? null;
-      this.run = (stored.get('run') as GameState | undefined) ?? null;
-      this.recent = (stored.get('recent') as number[] | undefined) ?? [];
-      this.nextMovie = (stored.get('next') as Movie | undefined) ?? null;
-      this.outbox = (stored.get('outbox') as PendingWrite[] | undefined) ?? [];
-      this.retry = (stored.get('retry') as Retry | undefined) ?? null;
     }
     for (const ws of this.ctx.getWebSockets()) this.recover(ws);
   }
@@ -222,7 +195,6 @@ export class PlayerGame extends DurableObject<Env> {
     this.unlocked.clear();
     this.dirty = false;
     this.done = [];
-    this.legacy = false;
     this.alarmAt = null;
   }
 
@@ -260,7 +232,7 @@ export class PlayerGame extends DurableObject<Env> {
   }
 
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
-    if (this.rateLimited(ws)) {
+    if (this.limiter.limited(ws)) {
       ws.close(WS_CLOSE.RATE_LIMITED, 'rate limited');
       return;
     }
@@ -277,7 +249,7 @@ export class PlayerGame extends DurableObject<Env> {
             ws.close(WS_CLOSE.UNSUPPORTED, 'unsupported protocol version');
             return;
           }
-          await this.ensure(uid);
+          this.checkUid(uid);
           return send(ws, this.run ? { t: 'view', view: this.view(this.run) } : { t: 'idle' });
         }
         case 'start': {
@@ -325,15 +297,6 @@ export class PlayerGame extends DurableObject<Env> {
     }
   }
 
-  private rateLimited(ws: WebSocket): boolean {
-    const second = Math.floor(Date.now() / 1000);
-    const f = this.frames.get(ws);
-    if (!f || f.second !== second) {
-      this.frames.set(ws, { second, count: 1 });
-      return false;
-    }
-    return ++f.count > MAX_FRAMES_PER_SECOND;
-  }
 
   private closeSockets(code: number, reason: string, except?: WebSocket) {
     for (const ws of this.ctx.getWebSockets()) {
@@ -403,10 +366,6 @@ export class PlayerGame extends DurableObject<Env> {
     await this.ctx.storage.put('state', state);
     this.dirty = false;
     this.done = [];
-    if (this.legacy) {
-      this.legacy = false;
-      await this.ctx.storage.delete(LEGACY_KEYS);
-    }
     this.syncSockets();
   }
 
@@ -472,7 +431,7 @@ export class PlayerGame extends DurableObject<Env> {
   private async cmdStart(uid: string): Promise<CommandResult> {
     return this.ctx.blockConcurrencyWhile(async () => {
       try {
-        await this.hydrate(uid);
+        this.checkUid(uid);
         // Earlier results must land before the mirror row is replaced (their guard is the session id).
         if (this.outbox.length) await this.flush();
         if (this.outbox.length) return { result: fail(503, 'INTERNAL_ERROR') };
@@ -480,7 +439,7 @@ export class PlayerGame extends DurableObject<Env> {
         const db = this.env.DB;
         const now = Date.now();
         const pool = poolForRound(1);
-        const prefetched = await this.usablePrefetch(this.recent, pool);
+        const prefetched = this.usablePrefetch(this.recent, pool);
         const movie = prefetched ?? (await pickRandomMovie(db, this.recent, pool));
         const state = newRun(movie, now);
         const recent = pushRecent(this.recent, movie.id);
@@ -529,7 +488,7 @@ export class PlayerGame extends DurableObject<Env> {
   private async cmdGuess(uid: string, sessionId: string | null, rawKey: unknown, viaSocket = false): Promise<CommandResult> {
     const key = typeof rawKey === 'string' ? rawKey.toLowerCase() : '';
     if (!KEY_REGEX.test(key)) return { result: fail(400, 'INVALID_KEY') };
-    const checked = await this.current(uid, sessionId);
+    const checked = this.current(uid, sessionId);
     if ('result' in checked) return checked;
     const prev = checked.run;
     if (prev.status !== 'active') {
@@ -553,7 +512,7 @@ export class PlayerGame extends DurableObject<Env> {
   }
 
   private async cmdTimeout(uid: string, sessionId: string | null): Promise<CommandResult> {
-    const checked = await this.current(uid, sessionId);
+    const checked = this.current(uid, sessionId);
     if ('result' in checked) return checked;
     const prev = checked.run;
     if (prev.status === 'lost') return { result: this.ok(prev) }; // idempotent
@@ -574,15 +533,14 @@ export class PlayerGame extends DurableObject<Env> {
   private async cmdNext(uid: string, sessionId: string | null): Promise<CommandResult> {
     return this.ctx.blockConcurrencyWhile(async () => {
       try {
-        await this.hydrate(uid); // already inside blockConcurrencyWhile, so don't let current() open another
-        const checked = await this.current(uid, sessionId, true);
+        const checked = this.current(uid, sessionId);
         if ('result' in checked) return checked;
         const prev = checked.run;
         if (prev.status !== 'round_won') return { result: fail(409, 'ROUND_NOT_WON') };
 
         const excluded = new Set([...prev.usedMovieIds, ...this.recent]);
         const pool = poolForRound(prev.round + 1);
-        const prefetched = await this.usablePrefetch(excluded, pool);
+        const prefetched = this.usablePrefetch(excluded, pool);
         const movie = prefetched ?? (await pickRandomMovie(this.env.DB, excluded, pool));
         const next = advanceRound(prev, movie, Date.now());
         const recent = pushRecent(this.recent, movie.id);
@@ -602,14 +560,9 @@ export class PlayerGame extends DurableObject<Env> {
     });
   }
 
-  /** The run a command applies to, or the error the legacy routes returned. */
-  private async current(
-    uid: string,
-    sessionId: string | null,
-    hydrated = false,
-  ): Promise<{ run: GameState } | CommandResult> {
-    if (hydrated) this.checkUid(uid);
-    else await this.ensure(uid);
+  /** The run a command applies to, or the error the HTTP routes return. */
+  private current(uid: string, sessionId: string | null): { run: GameState } | CommandResult {
+    this.checkUid(uid);
     const run = this.run;
     if (!run) return { result: fail(404, 'NO_SESSION') };
     if (sessionId !== null && run.sessionId !== sessionId) return { result: fail(409, 'SESSION_MISMATCH') };
@@ -625,37 +578,8 @@ export class PlayerGame extends DurableObject<Env> {
   }
 
   // =====================================================================================
-  // Hydration (first use of this object), prefetch
+  // Prefetch
   // =====================================================================================
-
-  /** Loads the player's existing D1 run once, so a run in progress at deploy time carries on. */
-  private async ensure(uid: string): Promise<void> {
-    if (this.meta) return this.checkUid(uid);
-    await this.ctx.blockConcurrencyWhile(async () => {
-      try {
-        await this.hydrate(uid);
-      } catch (err) {
-        console.error('hydrate', err); // retried on the next command
-      }
-    });
-  }
-
-  /** Must run inside `blockConcurrencyWhile`. A no-op once hydrated. */
-  private async hydrate(uid: string): Promise<void> {
-    if (this.meta) return this.checkUid(uid);
-    const row = await this.env.DB.prepare(
-      `SELECT u.recent_movie_ids AS recent, g.*
-         FROM users u LEFT JOIN game_sessions g ON g.uid = u.uid WHERE u.uid = ?`,
-    )
-      .bind(uid)
-      .first<Partial<SessionRow> & { recent: string }>();
-    if (!row) return; // no profile yet: hydrate again next time
-    this.meta = { uid };
-    this.recent = parseIdList(row.recent);
-    this.run = row.session_id ? rowToState(row as SessionRow) : null;
-    await this.persist();
-    await this.scheduleAlarm();
-  }
 
   private checkUid(uid: string) {
     // idFromName(uid) makes this impossible unless the routing is broken; never mix two players' state.
@@ -668,26 +592,18 @@ export class PlayerGame extends DurableObject<Env> {
   }
 
   /**
-   * The prefetched movie, if it is still in the catalogue. A catalogue import can retire and delete
-   * movies after they were prefetched (the stored copy outlives it), and a deleted id would break the
-   * game_sessions foreign key on every later start. One primary-key read; a stale copy is dropped
-   * and the caller picks a fresh movie. Returns the current row, so title/year/genres are fresh too.
-   * It must also be in this round's pool (`poolForRound`): a run that ended leaves behind the movie
-   * prefetched for its next round, which may come from the whole catalogue, and the next run starts
-   * at round 1.
+   * The prefetched movie, if this round may use it: not excluded, and in this round's pool
+   * (`poolForRound`; a run that ended leaves behind the movie prefetched for its next round, which may
+   * come from the whole catalogue, and the next run starts at round 1). Pure memory: no D1 read on the
+   * reply path. A catalogue import can retire a movie after it was prefetched; such a round still
+   * plays, and its result is recorded without the mirror row (the FOREIGN KEY fallback in `write`).
    */
-  private async usablePrefetch(excluded: Iterable<number>, poolSize: number | null): Promise<Movie | null> {
+  private usablePrefetch(excluded: Iterable<number>, poolSize: number | null): Movie | null {
     const stored = this.nextMovie;
     if (!stored) return null;
-    if (!new Set(excluded).has(stored.id)) {
-      const sql = 'SELECT id, title, year, genres FROM movies WHERE id = ? AND is_active = 1';
-      const row = await (poolSize === null
-        ? this.env.DB.prepare(sql).bind(stored.id)
-        : this.env.DB.prepare(`${sql} AND pick_no <= ?`).bind(stored.id, poolSize)
-      ).first<Movie>();
-      if (row) return row;
-    }
-    // Stale (or already used): forget it so it cannot be offered again.
+    const inPool = poolSize === null || (typeof stored.pickNo === 'number' && stored.pickNo <= poolSize);
+    if (inPool && !new Set(excluded).has(stored.id)) return stored;
+    // Unusable here: forget it so it cannot be offered again.
     this.nextMovie = null;
     this.syncSockets();
     return null;
@@ -717,11 +633,9 @@ export class PlayerGame extends DurableObject<Env> {
   // Outbox
   // =====================================================================================
 
-  private enqueue(entry: Omit<Extract<PendingWrite, { kind: 'round-start' }>, 'id'>): string;
-  private enqueue(entry: Omit<Extract<PendingWrite, { kind: 'round-end' }>, 'id'>): string;
   private enqueue(entry: Omit<PendingWrite, 'id'>): string {
     const id = crypto.randomUUID();
-    this.outbox.push({ ...entry, id } as PendingWrite);
+    this.outbox.push({ ...entry, id });
     return id;
   }
 
@@ -770,10 +684,6 @@ export class PlayerGame extends DurableObject<Env> {
     const db = this.env.DB;
     const uid = this.meta?.uid;
     if (!uid) return []; // forgotten (account deleted): drop
-    if (entry.kind === 'round-start') {
-      await mirrorUpsertStmt(db, uid, entry.run).run();
-      return [];
-    }
     const { prev, next, timeout, at } = entry;
     const won = next.status === 'round_won';
     const statsStmts = (guarded: boolean) =>
@@ -810,25 +720,6 @@ export class PlayerGame extends DurableObject<Env> {
     }
     return award.ids;
   }
-}
-
-/** A `game_sessions` row (a run in progress before this object existed) as game state. */
-function rowToState(r: SessionRow): GameState {
-  return {
-    sessionId: r.session_id,
-    movieId: r.movie_id,
-    title: r.title,
-    year: r.movie_year ?? null,
-    genres: r.movie_genres ?? null,
-    round: r.round,
-    score: r.score,
-    lives: r.lives,
-    revealedKey: r.revealed_key,
-    guessedKeys: JSON.parse(r.guessed_keys) as string[],
-    usedMovieIds: parseIdList(r.used_movie_ids),
-    roundStartedAt: r.round_started_at,
-    status: r.status,
-  };
 }
 
 function deadlineOf(run: GameState): number {

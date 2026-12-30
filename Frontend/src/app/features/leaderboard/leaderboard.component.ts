@@ -1,11 +1,10 @@
 import { LucideDynamicIcon } from '@lucide/angular';
 import { Crown, Flame, RefreshCw, ServerCrash, Trophy } from 'lucide';
 import { iconSet } from '../../core/lucide';
-import { isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { ApiService } from '../../core/services/api.service';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
+import { formatRank } from '@hangman/shared';
 import { AuthService } from '../../core/services/auth.service';
+import { PlayerDataStore } from '../../core/services/player-data.store';
 import { SpinnerComponent } from '../../shared/spinner/spinner.component';
 import { StateMessageComponent } from '../../shared/state-message/state-message.component';
 import { tierFor } from '../stats/tiers';
@@ -21,20 +20,20 @@ const ICONS = iconSet({ Crown, Flame, RefreshCw, ServerCrash, Trophy });
 })
 export class LeaderboardComponent {
   protected readonly icons = { ...ICONS, error: ICONS.ServerCrash };
-  private readonly api = inject(ApiService);
   private readonly auth = inject(AuthService);
-  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly data = inject(PlayerDataStore);
   // Live data only: the prerendered page ships the heading + spinner, scores load in the browser.
-  protected readonly entries = rxResource({
-    params: () => (this.isBrowser ? true : undefined),
-    stream: () => this.api.getLeaderboard(),
-  });
+  protected readonly entries = this.data.leaderboard;
   // The signed-in player's own standing, so they can compare themselves with the board.
-  private readonly myStats = rxResource({
-    params: () => (this.isBrowser && this.auth.isLoggedIn() ? true : undefined),
-    stream: () => this.api.getMyStats(),
-  });
+  private readonly myStats = this.data.myStats;
   protected readonly me = this.auth.username;
+
+  constructor() {
+    this.data.ensureLeaderboard();
+    effect(() => {
+      if (this.auth.isLoggedIn()) untracked(() => this.data.ensureMyStats());
+    });
+  }
 
   /** Board rows with their position and title. */
   protected readonly rows = computed(() =>
@@ -53,7 +52,7 @@ export class LeaderboardComponent {
     const data = this.myStats.value();
     if (!data) return null;
     const s = data.statistics;
-    return { ...s, pos: data.rank, tier: tierFor(s.roundsWon) };
+    return { ...s, pos: formatRank(data.rank), tier: tierFor(s.roundsWon) };
   });
   protected readonly meOnBoard = computed(() => this.rows().some((r) => r.username === this.me()));
 }

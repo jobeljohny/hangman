@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInLeft, FadeInRight, ZoomIn } from 'react-native-reanimated';
-import { tierFor, type DuelPlayer } from '@hangman/shared';
+import { tierFor, type DuelPlayer, formatRank } from '@hangman/shared';
 
 import { AppText } from '@/components/app-text';
 import { FONT, RADIUS, SPACE, useAppTheme } from '@/theme';
@@ -31,7 +31,7 @@ export function DuelSplash({ players, rounds, secondsLeft, meUid }: DuelSplashPr
           const me = p.uid === meUid;
           const alt = i % 2 === 1;
           const tier = tierFor(p.roundsWon);
-          const rank = p.rank === null ? 'Unranked' : `#${p.rank}`;
+          const rank = p.rank === null ? 'Unranked' : `#${formatRank(p.rank)}`;
           const Enter = alt ? FadeInRight : FadeInLeft;
           return (
             <Fragment key={p.uid}>
@@ -45,7 +45,7 @@ export function DuelSplash({ players, rounds, secondsLeft, meUid }: DuelSplashPr
               <Animated.View
                 entering={Enter.delay(i * 200).duration(520)}
                 accessible
-                accessibilityLabel={`${p.username}${me ? ' (you)' : ''}, ${tier.name}, ${p.rank === null ? 'unranked' : `rank ${p.rank}`}`}
+                accessibilityLabel={`${p.username}${me ? ' (you)' : ''}, ${tier.name}, ${p.rank === null ? 'unranked' : `rank ${formatRank(p.rank)}`}`}
                 style={[styles.fighter, alt && styles.alt]}>
                 <Fade color={me ? colors.accent : colors.surfaceRaised} opacity={me ? 0.18 : 1} reverse={alt} />
                 <View style={[styles.ring, { borderColor: me ? colors.accent : colors.borderStrong }]}>

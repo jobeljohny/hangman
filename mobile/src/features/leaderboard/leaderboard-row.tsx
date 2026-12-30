@@ -1,6 +1,6 @@
 import { Flame, Trophy } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
-import { tierFor, type LeaderboardEntry } from '@hangman/shared';
+import { tierFor, type LeaderboardEntry, formatRank } from '@hangman/shared';
 
 import { AppText } from '@/components/app-text';
 import { CONTENT_ICONS } from '@/components/content-icons';
@@ -48,7 +48,7 @@ export function LeaderboardRow({ entry, isMe, first }: { entry: RankedEntry; isM
   return (
     <View
       accessible
-      accessibilityLabel={`Rank ${entry.pos}, ${entry.username}${isMe ? ' (you)' : ''}, ${tier.name}, ${entry.highscore} points, best streak ${entry.bestStreak}, ${entry.achievements} achievements`}
+      accessibilityLabel={`Rank ${formatRank(entry.pos)}, ${entry.username}${isMe ? ' (you)' : ''}, ${tier.name}, ${entry.highscore} points, best streak ${entry.bestStreak}, ${entry.achievements} achievements`}
       style={[
         styles.row,
         styles.body,
@@ -57,7 +57,7 @@ export function LeaderboardRow({ entry, isMe, first }: { entry: RankedEntry; isM
         isMe && { backgroundColor: colors.accentSoft },
       ]}>
       <AppText color="textMuted" style={[styles.rankNum, styles.rank]}>
-        {entry.pos}
+        {formatRank(entry.pos)}
       </AppText>
       <View style={styles.player}>
         <View style={styles.nameRow}>

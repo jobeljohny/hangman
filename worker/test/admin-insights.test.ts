@@ -58,12 +58,13 @@ describe('admin insights', () => {
     // Day keys must be whole local-day numbers or the chart can't match them (D1 binds numbers as REAL).
     const today = Math.floor((o.generatedAt + 330 * 60_000) / DAY);
     expect(o.signupsByDay.at(-1)).toEqual({ day: today, count: 2 });
-    expect(o.unlocksByDay.at(-1).day).toBe(today);
-    expect(o.catalogue.active).toBeGreaterThan(0);
-    expect(o.catalogue.missingYear).toBe(1);
-    // The first game start unlocks at least one achievement.
-    expect(o.achievementCounts.length).toBeGreaterThan(0);
-    expect(o.recentUnlocks[0].username).toBe('ins_player');
+    // From the summary row the importer refreshes (migration 0010), not a scan of the catalogue.
+    expect(o.catalogue).toMatchObject({ total: 8, active: 8, missingYear: 1, missingGenres: 1 });
+    expect(o.catalogue.countedAt).toEqual(expect.any(Number));
+    // Achievements only as totals, from the statistics rows (the first game start unlocks one).
+    expect(o.totals.achievementUnlocks).toBeGreaterThan(0);
+    expect(o.totals.playersWithAchievements).toBe(1);
+    expect(o).not.toHaveProperty('recentUnlocks');
   });
 
   it('a stats reset does not make never-played accounts look active', async () => {
@@ -100,7 +101,8 @@ describe('admin insights', () => {
 
     const o = (await call('GET', '/api/admin/overview?tz=0', { token: admin })).body;
     expect(o.totals.duellers).toBe(3);
-    expect(o.duels).toEqual({ total: 3, last24h: 1, last7d: 2, avgPlayers: 2.3, sharedFirst: 1, since: now - 40 * DAY });
+    // Counts cover the chart's 30 days; `since` is still the oldest logged duel.
+    expect(o.duels).toEqual({ last30d: 2, last24h: 1, last7d: 2, avgPlayers: 2.5, sharedFirst: 1, since: now - 40 * DAY });
     expect(o.duelsByDay.reduce((n: number, d: any) => n + d.count, 0)).toBe(2);
     expect(o.duelsByDay.at(-1)).toEqual({ day: Math.floor((now - 60_000) / DAY), count: 1 });
 
@@ -132,7 +134,8 @@ describe('admin insights', () => {
     // A stats reset clears the log with the counters.
     await call('POST', '/api/admin/reset-stats', { token: admin });
     const after = (await call('GET', '/api/admin/overview', { token: admin })).body;
-    expect(after.duels.total).toBe(0);
+    expect(after.duels.last30d).toBe(0);
+    expect(after.duels.since).toBeNull();
     expect(after.recentDuels).toEqual([]);
     expect(after.topDuellers).toEqual([]);
   });

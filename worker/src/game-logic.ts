@@ -108,6 +108,8 @@ export interface Movie {
   title: string;
   year?: number | null;
   genres?: string | null;
+  /** Its `pick_no` when it was read (its place by fame): tells which round pools it belongs to. */
+  pickNo?: number | null;
 }
 
 export function newRun(movie: Movie, now: number): GameState {
@@ -228,7 +230,7 @@ export function parseIdList(json: string | null | undefined): number[] {
 const PICK_MAX_TTL_MS = 10 * 60_000;
 /** Random picks to try before the slow path. */
 const PICK_TRIES = 5;
-const MOVIE_COLUMNS = 'id, title, year, genres';
+const MOVIE_COLUMNS = 'id, title, year, genres, pick_no AS pickNo';
 
 /** The best-known movies the early rounds draw from: the top 400, then the top 1,600. */
 const EASY_POOL = 400;
