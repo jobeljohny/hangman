@@ -70,13 +70,9 @@
       </section>
 
       <!-- Trends -->
-      <section class="card panel span-6">
+      <section class="card panel span-12">
         <h2>New sign-ups</h2>
         <app-day-bars [days]="o.signupsByDay" [tzOffsetMinutes]="o.tzOffsetMinutes" [generatedAt]="o.generatedAt" unit="sign-up" />
-      </section>
-      <section class="card panel span-6">
-        <h2>Achievement unlocks</h2>
-        <app-day-bars [days]="o.unlocksByDay" [tzOffsetMinutes]="o.tzOffsetMinutes" [generatedAt]="o.generatedAt" unit="unlock" />
       </section>
 
       <!-- Duels -->
@@ -84,7 +80,7 @@
         <h2><svg [lucideIcon]="icons.Swords" aria-hidden="true"></svg> Duels</h2>
         <app-day-bars [days]="o.duelsByDay" [tzOffsetMinutes]="o.tzOffsetMinutes" [generatedAt]="o.generatedAt" unit="duel" />
         <div class="stats-row">
-          <div><strong>{{ o.duels.total | number }}</strong><span>all time</span></div>
+          <div><strong>{{ o.duels.last30d | number }}</strong><span>last 30 days</span></div>
           <div><strong>{{ o.duels.last24h | number }}</strong><span>last 24 hours</span></div>
           <div><strong>{{ o.totals.duellers | number }}</strong><span>players have duelled</span></div>
           <div><strong>{{ o.duels.avgPlayers }}</strong><span>players per duel</span></div>
@@ -92,7 +88,7 @@
         @if (o.duels.since; as since) {
           <p class="sub note">
             Logged since {{ since | date: 'mediumDate' }}.
-            {{ o.duels.sharedFirst }} ended in a shared first place. Player counts include earlier duels.
+            {{ o.duels.sharedFirst }} of the last 30 days ended in a shared first place. Player counts include earlier duels.
           </p>
         }
       </section>
@@ -182,60 +178,6 @@
         </ol>
       </section>
 
-      <!-- Achievements -->
-      @if (achievements(); as a) {
-        <section class="card panel span-8">
-          <h2><svg [lucideIcon]="icons.Award" aria-hidden="true"></svg> Achievements</h2>
-          <p class="sub">
-            Share of players with at least one game.
-            {{ a.catalogSize - a.unclaimed }} of {{ a.catalogSize }} have been unlocked by someone;
-            <strong>{{ a.unclaimed }}</strong> by nobody yet.
-          </p>
-          <div class="cols">
-            <div>
-              <h3>Most common</h3>
-              <ul class="mini">
-                @for (x of a.common; track x.title) {
-                  <li [title]="x.desc">
-                    <span class="name">{{ x.title }}</span>
-                    <strong>{{ x.share }}%</strong>
-                  </li>
-                } @empty {
-                  <li class="empty">None yet.</li>
-                }
-              </ul>
-            </div>
-            <div>
-              <h3>Rarest earned</h3>
-              <ul class="mini">
-                @for (x of a.rare; track x.title) {
-                  <li [title]="x.desc">
-                    <span class="name">{{ x.title }}</span>
-                    <span class="meta">{{ x.count }} {{ x.count === 1 ? 'player' : 'players' }}</span>
-                  </li>
-                } @empty {
-                  <li class="empty">None yet.</li>
-                }
-              </ul>
-            </div>
-          </div>
-        </section>
-        <section class="card panel span-4">
-          <h2>Latest unlocks</h2>
-          <ol class="mini">
-            @for (u of a.recent; track u.username + u.id) {
-              <li>
-                <span class="name">{{ u.username }}</span>
-                <span class="meta">{{ u.title }}</span>
-                <span class="ago">{{ u.unlockedAt | timeAgo: now() }}</span>
-              </li>
-            } @empty {
-              <li class="empty">No unlocks yet.</li>
-            }
-          </ol>
-        </section>
-      }
-
       <!-- Catalogue -->
       <section class="card panel span-6">
         <h2><svg [lucideIcon]="icons.Film" aria-hidden="true"></svg> Movie catalogue</h2>
@@ -245,6 +187,13 @@
           <div [class.warn]="o.catalogue.missingYear"><strong>{{ o.catalogue.missingYear | number }}</strong><span>no year clue</span></div>
           <div [class.warn]="o.catalogue.missingGenres"><strong>{{ o.catalogue.missingGenres | number }}</strong><span>no genre clue</span></div>
         </div>
+        <p class="sub note">
+          @if (o.catalogue.countedAt; as counted) {
+            Counted at the last catalogue import, {{ counted | date: 'mediumDate' }}.
+          } @else {
+            Not counted yet: run the catalogue import once.
+          }
+        </p>
       </section>
       <section class="card panel span-6">
         <h2>Run enders</h2>

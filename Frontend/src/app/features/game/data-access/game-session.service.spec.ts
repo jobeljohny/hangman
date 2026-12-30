@@ -65,6 +65,7 @@ describe('GameSessionService', () => {
             readyToPlay$: of(true),
             needsUsername: () => false,
             isSignedIn: () => signedIn,
+            user: () => null,
           },
         },
       ],
@@ -188,7 +189,7 @@ describe('GameSessionService', () => {
         { provide: ToastService, useValue: toasts },
         {
           provide: AuthService,
-          useValue: { authReady$: of(true), readyToPlay$: of(true), needsUsername: () => false, isSignedIn: () => true },
+          useValue: { authReady$: of(true), readyToPlay$: of(true), needsUsername: () => false, isSignedIn: () => true, user: () => null },
         },
       ],
     });
@@ -226,7 +227,7 @@ describe('GameSessionService', () => {
         { provide: ToastService, useValue: toasts },
         {
           provide: AuthService,
-          useValue: { authReady$: of(true), readyToPlay$: of(true), needsUsername: () => false, isSignedIn: () => false },
+          useValue: { authReady$: of(true), readyToPlay$: of(true), needsUsername: () => false, isSignedIn: () => false, user: () => null },
         },
       ],
     });

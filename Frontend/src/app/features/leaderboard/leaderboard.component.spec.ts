@@ -8,7 +8,7 @@ import { LeaderboardComponent } from './leaderboard.component';
 describe('LeaderboardComponent', () => {
   it('requests the leaderboard and renders the rows', async () => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { username: () => 'bob', isLoggedIn: () => false } }],
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { username: () => 'bob', isLoggedIn: () => false, user: () => null } }],
     });
     const fixture = TestBed.createComponent(LeaderboardComponent);
     fixture.detectChanges();

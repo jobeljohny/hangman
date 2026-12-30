@@ -1,8 +1,7 @@
 import { createExecutionContext, env, runDurableObjectAlarm, waitOnExecutionContext } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/index';
-import { GRACE_MS, ROUND_MS, newRun } from '../src/game-logic';
-import { mirrorUpsertStmt } from '../src/d1-mirror';
+import { GRACE_MS, ROUND_MS } from '../src/game-logic';
 import { RENUMBER_PICK_NO_SQL } from './catalogue';
 import {
   call,
@@ -140,18 +139,6 @@ describe('PlayerGame (Durable Object)', () => {
     expect((await userStats('u-do-retry')).rounds_won).toBe(1);
   });
 
-  it('picks up a run that was in progress in D1 before the object existed', async () => {
-    const token = await createProfile('u-do-hydrate', 'hydrated');
-    const movie = await env.DB.prepare("SELECT id, title FROM movies WHERE title = 'heat'").first<{ id: number; title: string }>();
-    const legacy = newRun({ id: movie!.id, title: movie!.title }, Date.now());
-    await mirrorUpsertStmt(env.DB, 'u-do-hydrate', legacy).run();
-
-    const [wrong] = wrongKeysFor('heat', 1);
-    const res = await call('POST', '/api/games/guess', { token, body: { key: wrong, sessionId: legacy.sessionId } });
-    expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ sessionId: legacy.sessionId, outcome: 'wrong', lives: 5 });
-  });
-
   it('prefetches the next movie and uses it for the next round', async () => {
     const token = await createProfile('u-do-prefetch', 'prefetch');
     const start = await call('POST', '/api/games/start', { token });
@@ -169,10 +156,10 @@ describe('PlayerGame (Durable Object)', () => {
     expect((await liveRun('u-do-prefetch')).movieId).toBe(prefetched!.id);
   });
 
-  it('ignores a prefetched movie that a catalogue import has since deleted', async () => {
+  it('plays a prefetched movie that a catalogue import has since deleted, and still records the round', async () => {
     const token = await createProfile('u-do-stale-next', 'stalenext');
     await call('POST', '/api/games/start', { token });
-    let prefetched: { id: number } | null = null;
+    let prefetched: { id: number; title: string } | null = null;
     for (let i = 0; i < 20 && !prefetched; i++) {
       prefetched = await inPlayer('u-do-stale-next', async (g) => g.nextMovie);
       if (!prefetched) await new Promise((r) => setTimeout(r, 10));
@@ -184,11 +171,22 @@ describe('PlayerGame (Durable Object)', () => {
       env.DB.prepare('DELETE FROM game_sessions WHERE movie_id = ?').bind(prefetched!.id),
       env.DB.prepare('DELETE FROM movies WHERE id = ?').bind(prefetched!.id),
     ]);
-
-    const restart = await call('POST', '/api/games/start', { token });
-    expect(restart.status).toBe(200);
-    expect(restart.body).toMatchObject({ round: 1, status: 'active' });
-    expect((await liveRun('u-do-stale-next')).movieId).not.toBe(prefetched!.id);
+    try {
+      // No D1 read checks the prefetch: the round plays the movie it already holds...
+      const restart = await call('POST', '/api/games/start', { token });
+      expect(restart.status).toBe(200);
+      expect((await liveRun('u-do-stale-next')).movieId).toBe(prefetched!.id);
+      // ...and its result is recorded without the mirror row (the foreign key would reject it).
+      const sessionId = restart.body.sessionId;
+      for (const key of wrongKeysFor(prefetched!.title, 6)) {
+        await call('POST', '/api/games/guess', { token, body: { key, sessionId } });
+      }
+      expect((await liveRun('u-do-stale-next')).status).toBe('lost');
+      expect(await inPlayer('u-do-stale-next', async (g) => g.outbox.length)).toBe(0);
+    } finally {
+      await env.DB.prepare('INSERT INTO movies (id, title, is_active) VALUES (?, ?, 1)').bind(prefetched!.id, prefetched!.title).run();
+      await env.DB.prepare(RENUMBER_PICK_NO_SQL).run();
+    }
   });
 
   it('starts a new run on an easy movie, not on a leftover prefetch from later rounds', async () => {
@@ -201,6 +199,11 @@ describe('PlayerGame (Durable Object)', () => {
     }
     expect(prefetched).not.toBeNull();
     // As if the movie had been prefetched for round 11+: far down a big catalogue, outside round 1's pool.
+    // The object checks the pick_no it read with the movie (no D1 read); D1 is updated too, so the
+    // fresh pick can't land on it again in the tiny test catalogue.
+    await inPlayer('u-do-pool-next', async (g) => {
+      g.nextMovie = { ...g.nextMovie, pickNo: 5000 };
+    });
     await env.DB.prepare('UPDATE movies SET pick_no = 5000 WHERE id = ?').bind(prefetched!.id).run();
     try {
       const restart = await call('POST', '/api/games/start', { token });
@@ -311,6 +314,14 @@ describe('game WebSocket', () => {
     expect(await second.closed).toBe(4001);
   });
 
+  it("lets an older app's resync burst through (hello + every unanswered key at once)", async () => {
+    const token = await createProfile('u-ws-burst', 'wsburst');
+    const s = await connect(token);
+    for (let i = 0; i < 40; i++) s.send({ t: 'hello', v: 1 });
+    for (let i = 0; i < 40; i++) expect(await s.next()).toEqual({ t: 'idle' });
+    s.ws.close(1000);
+  });
+
   it('closes on an unsupported protocol version, on deletion and when flooded', async () => {
     const token = await createProfile('u-ws-close', 'wsclose');
     const old = await connect(token);
@@ -318,7 +329,7 @@ describe('game WebSocket', () => {
     expect(await old.closed).toBe(4400);
 
     const flood = await connect(token);
-    for (let i = 0; i < 40; i++) flood.send({ t: 'hello', v: 1 });
+    for (let i = 0; i < 60; i++) flood.send({ t: 'hello', v: 1 });
     expect(await flood.closed).toBe(4008);
 
     const doomed = await connect(token);
@@ -416,23 +427,6 @@ describe('free-plan budget (storage rows written)', () => {
     second.send({ t: 'hello', v: 1 });
     expect((await second.next()).view).toMatchObject({ lives: 5 });
     second.ws.close(1000);
-  });
-
-  it('moves the pre-`state` storage layout into one key on the first write', async () => {
-    const token = await createProfile('u-legacy', 'legacykeys');
-    const movie = await env.DB.prepare("SELECT id, title FROM movies WHERE title = 'heat'").first<{ id: number; title: string }>();
-    const run = newRun({ id: movie!.id, title: movie!.title }, Date.now());
-    const loaded = await inPlayer('u-legacy', async (g, state) => {
-      await state.storage.put({ meta: { uid: 'u-legacy' }, run, recent: [movie!.id] });
-      await g.load();
-      return { run: g.run, recent: g.recent, legacy: g.legacy };
-    });
-    expect(loaded).toMatchObject({ run: { sessionId: run.sessionId }, recent: [movie!.id], legacy: true });
-
-    const [wrong] = wrongKeysFor('heat', 1);
-    const res = await call('POST', '/api/games/guess', { token, body: { key: wrong, sessionId: run.sessionId } });
-    expect(res.body).toMatchObject({ sessionId: run.sessionId, lives: 5 });
-    expect(await inPlayer('u-legacy', async (_g, state) => [...(await state.storage.list()).keys()])).toEqual(['state']);
   });
 
   it('records each round once: a stale outbox entry replayed after a later round changes nothing', async () => {

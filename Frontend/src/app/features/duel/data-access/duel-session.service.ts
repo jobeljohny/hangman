@@ -15,6 +15,7 @@ import {
 } from '@hangman/shared';
 import { baseUrl } from '../../../core/config/api.config';
 import { ApiService } from '../../../core/services/api.service';
+import { PlayerDataStore } from '../../../core/services/player-data.store';
 
 const TICK_MS = 250;
 
@@ -25,6 +26,7 @@ const TICK_MS = 250;
 @Injectable()
 export class DuelSessionService {
   private readonly api = inject(ApiService);
+  private readonly playerData = inject(PlayerDataStore);
   private readonly document = inject(DOCUMENT);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -68,7 +70,11 @@ export class DuelSessionService {
     this.session = session;
     this.unsubscribe = [
       session.subscribe(() => this._snapshot.set(session.getSnapshot())),
-      session.onEvent((event) => this._events.next(event)),
+      session.onEvent((event) => {
+        // A finished duel (or leaving one that started) changed the player's duel stats.
+        if ((event.type === 'phase' && event.phase === 'final') || event.type === 'ended') this.playerData.playedRecently();
+        this._events.next(event);
+      }),
     ];
     this._snapshot.set(session.getSnapshot());
     this.ticker = setInterval(() => this.now.set(Date.now()), TICK_MS);

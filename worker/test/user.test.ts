@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:test';
+import { RANK_CAP, formatRank } from '@hangman/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { call, createProfile, idToken, inPlayer, liveRun, missingKeys, rewindRound, setupAuth, userSession, userStats, wrongKeysFor } from './helpers';
 
@@ -148,5 +149,22 @@ describe('logged-in gameplay', () => {
     expect(res.status).toBe(200);
     expect(res.body.statistics).toMatchObject({ username: 'ranka', highscore: 100, bestStreak: 4 });
     expect(res.body.rank).toBe(2);
+  });
+
+  it('counts at most RANK_CAP players ahead: below the cap the rank is RANK_CAP + 1', async () => {
+    const token = await newUser('u-rank-low', 'ranklow');
+    await env.DB.prepare('UPDATE statistics SET highscore = 1 WHERE uid = ?').bind('u-rank-low').run();
+    const ahead = (n: number) => `WITH RECURSIVE i(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM i WHERE n < ${n})`;
+    await env.DB.batch([
+      env.DB.prepare(`${ahead(RANK_CAP + 20)} INSERT INTO users (uid, username, created_at) SELECT 'u-cap-' || n, 'cap_' || n, 0 FROM i`),
+      env.DB.prepare(`${ahead(RANK_CAP + 20)} INSERT INTO statistics (uid, highscore, updated_at) SELECT 'u-cap-' || n, 1000 + n, 0 FROM i`),
+    ]);
+    try {
+      const res = await call('GET', '/api/me/stats', { token });
+      expect(res.body.rank).toBe(RANK_CAP + 1);
+      expect(formatRank(res.body.rank)).toBe(`${RANK_CAP}+`);
+    } finally {
+      await env.DB.prepare("DELETE FROM users WHERE uid LIKE 'u-cap-%'").run();
+    }
   });
 });

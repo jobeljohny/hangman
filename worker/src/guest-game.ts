@@ -1,11 +1,11 @@
 import { REALTIME_PROTOCOL_VERSION, WS_CLOSE, WS_PING, WS_PONG } from '@hangman/shared';
 import { DurableObject } from 'cloudflare:workers';
+import { FrameLimiter } from './frame-limit';
 import { KEY_REGEX, decryptGuestState } from './game-logic';
 import { guestGuess, guestNext, guestStart, guestTimeout, guestView, type GuestStep } from './guest';
 import { parseClientMessage, send, toMessage } from './player-game';
 import type { Env, GameState } from './types';
 
-const MAX_FRAMES_PER_SECOND = 30;
 
 /**
  * A guest run over a WebSocket: one object per connection (`newUniqueId`). Same rules as the guest
@@ -19,7 +19,7 @@ const MAX_FRAMES_PER_SECOND = 30;
  */
 export class GuestGame extends DurableObject<Env> {
   private run: GameState | null = null;
-  private readonly frames = new WeakMap<WebSocket, { second: number; count: number }>();
+  private readonly limiter = new FrameLimiter();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -41,7 +41,7 @@ export class GuestGame extends DurableObject<Env> {
   }
 
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
-    if (this.rateLimited(ws)) {
+    if (this.limiter.limited(ws)) {
       ws.close(WS_CLOSE.RATE_LIMITED, 'rate limited');
       return;
     }
@@ -124,14 +124,5 @@ export class GuestGame extends DurableObject<Env> {
     }
   }
 
-  private rateLimited(ws: WebSocket): boolean {
-    const second = Math.floor(Date.now() / 1000);
-    const f = this.frames.get(ws);
-    if (!f || f.second !== second) {
-      this.frames.set(ws, { second, count: 1 });
-      return false;
-    }
-    return ++f.count > MAX_FRAMES_PER_SECOND;
-  }
 }
 

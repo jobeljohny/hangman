@@ -1,7 +1,7 @@
 import { Crown, DoorOpen, Play, Share2, WifiOff } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeInRight } from 'react-native-reanimated';
-import { DUEL_ROUND_OPTIONS, MAX_DUEL_PLAYERS, MIN_DUEL_PLAYERS, tierFor, type DuelRoom, type DuelRounds } from '@hangman/shared';
+import { DUEL_ROUND_OPTIONS, MAX_DUEL_PLAYERS, MIN_DUEL_PLAYERS, tierFor, type DuelRoom, type DuelRounds, formatRank } from '@hangman/shared';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -72,7 +72,7 @@ export function DuelLobby({ room, meUid, isHost, onConfigure, onStart, onShare, 
           const me = p.uid === meUid;
           const host = p.uid === room.hostUid;
           const tier = tierFor(p.roundsWon);
-          const rank = p.rank === null ? 'unranked' : `rank ${p.rank}`;
+          const rank = p.rank === null ? 'unranked' : `rank ${formatRank(p.rank)}`;
           return (
             <Animated.View
               key={p.uid}
@@ -98,7 +98,7 @@ export function DuelLobby({ room, meUid, isHost, onConfigure, onStart, onShare, 
                     RANK
                   </AppText>
                   <AppText color={p.rank === null ? 'textFaint' : 'text'} style={styles.rankValue}>
-                    {p.rank === null ? '—' : `#${p.rank}`}
+                    {p.rank === null ? '—' : `#${formatRank(p.rank)}`}
                   </AppText>
                 </View>
               ) : (

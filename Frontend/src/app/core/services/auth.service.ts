@@ -12,6 +12,37 @@ import { NotificationService } from './notification.service';
 
 export class UsernameTakenError extends Error {}
 
+/**
+ * The signed-in profile is kept in localStorage, so a page load shows it at once and needs no
+ * GET /api/me; it is re-checked in the background once it is older than this.
+ */
+const PROFILE_CACHE_KEY = 'hangman.profile';
+const PROFILE_MAX_AGE_MS = 6 * 3_600_000;
+
+interface CachedProfile {
+  uid: string;
+  profile: Profile;
+  at: number;
+}
+
+function readCachedProfile(uid: string): CachedProfile | null {
+  try {
+    const cached = JSON.parse(localStorage.getItem(PROFILE_CACHE_KEY) ?? 'null') as CachedProfile | null;
+    return cached?.uid === uid && cached.profile?.username ? cached : null;
+  } catch {
+    return null; // storage blocked or corrupt: just ask the server
+  }
+}
+
+function writeCachedProfile(uid: string | null, profile: Profile | null) {
+  try {
+    if (uid && profile) localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify({ uid, profile, at: Date.now() }));
+    else localStorage.removeItem(PROFILE_CACHE_KEY);
+  } catch {
+    /* storage blocked: nothing cached */
+  }
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -119,17 +150,33 @@ export class AuthService {
       this._ready.set(true);
       return;
     }
+    const cached = readCachedProfile(user.uid);
+    if (cached) {
+      this._profile.set(cached.profile);
+      this._needsUsername.set(false);
+      this._ready.set(true);
+      if (Date.now() - cached.at > PROFILE_MAX_AGE_MS) void this.loadProfile(user, true);
+      return;
+    }
     await this.loadProfile(user);
     this._ready.set(true);
   }
 
-  private async loadProfile(user: User) {
+  /** `revalidating`: a cached profile is on screen; only a definite answer replaces it. */
+  private async loadProfile(user: User, revalidating = false) {
     try {
       const profile = await firstValueFrom(this.api.getMe());
       if (this._user()?.uid !== user.uid) return; // signed out / switched meanwhile
       this.setProfile(profile);
     } catch (err) {
-      if (this._user()?.uid !== user.uid || this._profile()) return; // stale response
+      if (this._user()?.uid !== user.uid) return; // stale response
+      if (revalidating && err instanceof HttpErrorResponse && err.status === 404) {
+        // The account is gone (deleted elsewhere): back to choosing a username.
+        this.setProfile(null);
+        this._needsUsername.set(true);
+        return;
+      }
+      if (revalidating || this._profile()) return; // keep what is shown
       if (err instanceof HttpErrorResponse && err.status === 404) {
         // First sign-in: prompt for a username immediately.
         this.setProfile(null);
@@ -142,6 +189,7 @@ export class AuthService {
 
   private setProfile(profile: Profile | null) {
     this._profile.set(profile);
+    writeCachedProfile(this._user()?.uid ?? null, profile);
     if (profile) this._needsUsername.set(false);
   }
 }

@@ -1,6 +1,6 @@
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { DuelPlayer } from '@hangman/shared';
+import { DuelPlayer, formatRank } from '@hangman/shared';
 import { tierFor } from '../../stats/tiers';
 import { DuelAvatarComponent } from './duel-avatar.component';
 
@@ -27,7 +27,7 @@ import { DuelAvatarComponent } from './duel-avatar.component';
             <span class="tier-tag"><svg [lucideIcon]="p.tier.icon"></svg>{{ p.tier.name }}</span>
           </span>
           <span class="rank" [class.rank--none]="p.rank === null">
-            <small>Global rank</small>{{ p.rank === null ? 'Unranked' : '#' + p.rank }}
+            <small>Global rank</small>{{ p.rank === null ? 'Unranked' : '#' + formatRank(p.rank) }}
           </span>
         </li>
       }
@@ -312,6 +312,7 @@ import { DuelAvatarComponent } from './duel-avatar.component';
   `,
 })
 export class DuelSplashComponent {
+  protected readonly formatRank = formatRank;
   readonly players = input.required<readonly DuelPlayer[]>();
   readonly rounds = input.required<number>();
   readonly secondsLeft = input.required<number>();

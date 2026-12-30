@@ -1,28 +1,10 @@
 import { STATS_RETURNING, type StatsRow } from './achievements';
-import type { GameState, GameStatus } from './types';
-
-/** A `game_sessions` row (the mirror; also how runs were stored before the Durable Object). */
-export interface SessionRow {
-  uid: string;
-  session_id: string;
-  movie_id: number;
-  title: string;
-  movie_year: number | null;
-  movie_genres: string | null;
-  round: number;
-  score: number;
-  lives: number;
-  revealed_key: string;
-  guessed_keys: string;
-  used_movie_ids: string;
-  round_started_at: number;
-  status: GameStatus;
-}
+import type { GameState } from './types';
 
 /**
  * D1 statements used by the PlayerGame Durable Object. The DO owns the active run; D1 keeps the
- * authoritative statistics/achievements and a `game_sessions` *mirror* (read by admin insights and
- * by `hydrate`) holding the player's last *finished* round. D1 is written once per round, when it
+ * authoritative statistics/achievements and a `game_sessions` *mirror* (read by admin insights)
+ * holding the player's last *finished* round. D1 is written once per round, when it
  * ends (plus `games_played` at a run's start): the free plan allows 100k rows written per day.
  * Every statement here is safe to re-run (the outbox retries).
  */
@@ -109,21 +91,13 @@ function mirrorBindings(uid: string, s: GameState): unknown[] {
 }
 
 /**
- * Upserts the mirror row, but only for an existing user (so a missing profile writes nothing and the
- * foreign key never fails a batch). Unconditional: tests and the legacy `round-start` outbox entries.
- */
-export function mirrorUpsertStmt(db: D1Database, uid: string, s: GameState): D1PreparedStatement {
-  return db.prepare(MIRROR_INSERT).bind(...mirrorBindings(uid, s));
-}
-
-/**
  * New run, in one round-trip:
  *  [0] the profile as it was *before* this start (createdAt, lastActiveAt); no row = no profile,
  *      and then nothing below changes anything;
  *  [1] games_played + 1 (RETURNING the row for achievements and the start view's `lifetime`).
  * No mirror write: the mirror holds finished rounds only (`roundEndMirrorStmt`).
- * The rolling movie history lives in the player's Durable Object (`users.recent_movie_ids` is only
- * read once, to seed a new object).
+ * The rolling movie history lives in the player's Durable Object (`users.recent_movie_ids` is no
+ * longer read or written).
  */
 export function startRunStmts(db: D1Database, uid: string, now: number): D1PreparedStatement[] {
   return [

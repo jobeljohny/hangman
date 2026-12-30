@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  CONNECT_TIMEOUT_MS,
   GameSession,
+  IDLE_DISCONNECT_MS,
   RECONNECT_BACKOFF_MS,
+  RECONNECT_SLOW_BACKOFF_MS,
+  SEND_BURST,
+  WS_RETRY_AFTER_MS,
   gameSocketUrl,
   guestSocketUrl,
   type GameEvent,
@@ -256,6 +261,8 @@ describe('GameSession over the WebSocket', () => {
     session.guess('a');
     getTicket.mockRejectedValue(new Error('offline'));
     sock().drop();
+    // The first attempt reuses the still-valid ticket and times out; the rest fail to get one.
+    await vi.advanceTimersByTimeAsync(CONNECT_TIMEOUT_MS + 1);
     for (const ms of RECONNECT_BACKOFF_MS) await vi.advanceTimersByTimeAsync(ms + 1);
     await tick();
     expect(snap()).toMatchObject({ transport: 'http', reconnecting: false });
@@ -297,6 +304,95 @@ describe('GameSession over the WebSocket', () => {
     await begin();
     session.dispose();
     expect(sock().closedWith).toBe(1000);
+  });
+
+  it('reuses a still-valid ticket to reconnect', async () => {
+    await begin();
+    sock().drop();
+    await tick();
+    expect(sockets).toHaveLength(2);
+    expect(getTicket).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits before reconnecting after a rate-limit close', async () => {
+    await begin();
+    sock().drop(4008);
+    await tick();
+    expect(sockets).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(RECONNECT_SLOW_BACKOFF_MS[0]! + 1);
+    expect(sockets).toHaveLength(2);
+  });
+
+  it('slows down reconnects when the connection keeps dropping', async () => {
+    await begin();
+    for (let i = 0; i < 2; i++) {
+      sock().drop();
+      await tick();
+      sock().open();
+      sock().receive({ t: 'view', view: view() });
+      await tick();
+    }
+    const before = sockets.length;
+    sock().drop();
+    await tick();
+    expect(sockets).toHaveLength(before); // third drop within a minute: no immediate retry
+    await vi.advanceTimersByTimeAsync(RECONNECT_SLOW_BACKOFF_MS[0]! + 1);
+    expect(sockets).toHaveLength(before + 1);
+  });
+
+  it('paces a burst of frames instead of flooding the server', async () => {
+    await begin();
+    const keys = 'abcdfghijklmnopqrstuvwxyz'.split(''); // 25 keys ('e' is revealed)
+    for (const k of keys) session.guess(k);
+    const guesses = () => sock().sent.filter((m) => m.t === 'guess').length;
+    expect(guesses()).toBeLessThanOrEqual(SEND_BURST - 2); // hello and start used two
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(guesses()).toBe(keys.length);
+  });
+
+  it('disconnects when idle and reconnects on the next command', async () => {
+    await begin(view({ status: 'round_won', score: 30 }));
+    await vi.advanceTimersByTimeAsync(IDLE_DISCONNECT_MS + 1);
+    expect(sock().closedWith).toBe(1000);
+    session.setForeground(true); // coming back to the tab doesn't reconnect an idle socket
+    await tick();
+    expect(sockets).toHaveLength(1);
+
+    const next = session.nextRound();
+    await tick();
+    expect(sockets).toHaveLength(2);
+    sock().open();
+    sock().receive({ t: 'view', view: view({ status: 'round_won', score: 30 }) });
+    await tick();
+    const req = sock().last('next');
+    expect(req).toBeTruthy();
+    sock().receive({ t: 'view', view: view({ round: 2, score: 30 }), rid: req.rid });
+    await next;
+    expect(snap().view?.round).toBe(2);
+  });
+
+  it('keeps the socket while a round is in play', async () => {
+    await begin();
+    await vi.advanceTimersByTimeAsync(IDLE_DISCONNECT_MS + 1);
+    expect(sock().closedWith).toBeNull();
+  });
+
+  it('uses HTTP for a while after the socket failed to connect', async () => {
+    api.startGame.mockResolvedValue(view());
+    const first = session.start();
+    await tick();
+    sock().drop(1006);
+    await first;
+    expect(snap().transport).toBe('http');
+
+    await session.start();
+    expect(sockets).toHaveLength(1); // no new attempt yet
+    expect(api.startGame).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync(WS_RETRY_AFTER_MS);
+    void session.start();
+    await tick();
+    expect(sockets).toHaveLength(2);
   });
 });
 

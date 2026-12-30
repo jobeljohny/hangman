@@ -1,10 +1,10 @@
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ChevronLeft, RefreshCw, ServerCrash } from 'lucide';
 import { iconSet } from '../../core/lucide';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, effect, inject, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
+import { PlayerDataStore } from '../../core/services/player-data.store';
 import { SpinnerComponent } from '../../shared/spinner/spinner.component';
 import { StateMessageComponent } from '../../shared/state-message/state-message.component';
 import { TiersListComponent } from './components/tiers-list.component';
@@ -72,6 +72,14 @@ const ICONS = iconSet({ ChevronLeft, RefreshCw, ServerCrash });
 })
 export class TiersPageComponent {
   protected readonly icons = { ...ICONS, error: ICONS.ServerCrash };
-  private readonly api = inject(ApiService);
-  protected readonly stats = rxResource({ stream: () => this.api.getMyStats() });
+  private readonly data = inject(PlayerDataStore);
+  /** Usually already loaded by the stats page this one opens from. */
+  protected readonly stats = this.data.myStats;
+
+  constructor() {
+    const auth = inject(AuthService);
+    effect(() => {
+      if (auth.isLoggedIn()) untracked(() => this.data.ensureMyStats());
+    });
+  }
 }

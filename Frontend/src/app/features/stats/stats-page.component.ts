@@ -15,11 +15,12 @@ import {
   Users,
 } from 'lucide';
 import { iconSet } from '../../core/lucide';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
+import { formatRank } from '@hangman/shared';
 import { Router } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
+import { PlayerDataStore } from '../../core/services/player-data.store';
 import { SpinnerComponent } from '../../shared/spinner/spinner.component';
 import { StateMessageComponent } from '../../shared/state-message/state-message.component';
 import { Dialog } from '@angular/cdk/dialog';
@@ -59,11 +60,24 @@ const ICONS = iconSet({
 })
 export class StatsPageComponent {
   protected readonly icons = { ...ICONS, error: ICONS.ServerCrash };
-  private readonly api = inject(ApiService);
+  private readonly auth = inject(AuthService);
   private readonly dialog = inject(Dialog);
   private readonly router = inject(Router);
   private readonly isMobile = inject(BreakpointObserver);
-  protected readonly stats = rxResource({ stream: () => this.api.getMyStats() });
+  private readonly data = inject(PlayerDataStore);
+  protected readonly stats = this.data.myStats;
+  protected readonly formatRank = formatRank;
+
+  constructor() {
+    // Both at once: the achievements section below needs its list as soon as the stats render.
+    effect(() => {
+      if (!this.auth.isLoggedIn()) return;
+      untracked(() => {
+        this.data.ensureMyStats();
+        this.data.ensureMyAchievements();
+      });
+    });
+  }
 
   protected openTiers() {
     // Phones get a full page; larger screens keep the dialog.

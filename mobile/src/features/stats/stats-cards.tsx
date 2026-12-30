@@ -1,6 +1,6 @@
 import { Award, Crown, Flame, Gamepad2, Medal, Repeat, Swords, Trophy, Users, type LucideIcon } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
-import { summarizeStats, type UserStat } from '@hangman/shared';
+import { summarizeStats, type UserStat, formatRank } from '@hangman/shared';
 
 import { AppText } from '@/components/app-text';
 import { RADIUS, SPACE, useAppTheme } from '@/theme';
@@ -16,7 +16,7 @@ export function StatsCards({ data }: { data: UserStat }) {
     <View style={styles.root}>
       <View style={styles.pair}>
         <Hero icon={Trophy} value={String(s.highscore)} label="Highscore" highlight />
-        <Hero icon={Crown} value={`#${data.rank}`} label="Global rank" />
+        <Hero icon={Crown} value={`#${formatRank(data.rank)}`} label="Global rank" />
       </View>
 
       <View style={[styles.card, card]}>

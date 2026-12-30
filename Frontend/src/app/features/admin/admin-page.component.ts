@@ -13,7 +13,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { ACHIEVEMENTS, achievementById } from '@hangman/shared';
 import { NotificationService } from '../../core/services/notification.service';
 import { SpinnerComponent } from '../../shared/spinner/spinner.component';
 import { StateMessageComponent } from '../../shared/state-message/state-message.component';
@@ -107,25 +106,6 @@ export class AdminPageComponent {
       ['50+ games', t.played50],
     ];
     return rows.map(([label, value]) => ({ label, value, note: `${pct(value, t.users)}%` }));
-  });
-
-  protected readonly achievements = computed(() => {
-    const o = this.overview.value();
-    if (!o) return null;
-    const players = Math.max(1, o.totals.played);
-    const held = o.achievementCounts
-      .map((c) => ({ ...c, def: achievementById(c.id) }))
-      .filter((c) => !!c.def)
-      .map((c) => ({ title: c.def!.title, desc: c.def!.desc, count: c.count, share: pct(c.count, players) }));
-    const byCount = [...held].sort((a, b) => b.count - a.count || a.title.localeCompare(b.title));
-    const heldIds = new Set(o.achievementCounts.map((c) => c.id));
-    return {
-      common: byCount.slice(0, 5),
-      rare: byCount.slice(-5).reverse(),
-      unclaimed: ACHIEVEMENTS.filter((a) => !heldIds.has(a.id)).length,
-      catalogSize: ACHIEVEMENTS.length,
-      recent: o.recentUnlocks.map((u) => ({ ...u, title: achievementById(u.id)?.title ?? u.id })),
-    };
   });
 
   protected reload() {

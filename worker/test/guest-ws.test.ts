@@ -148,7 +148,7 @@ describe('guest game WebSocket', () => {
     old.send({ t: 'hello', v: 99 });
     expect(await old.closed).toBe(4400);
     const flood = await connectGuest();
-    for (let i = 0; i < 40; i++) flood.send({ t: 'hello', v: 1 });
+    for (let i = 0; i < 60; i++) flood.send({ t: 'hello', v: 1 });
     expect(await flood.closed).toBe(4008);
   });
 });

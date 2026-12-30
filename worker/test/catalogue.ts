@@ -8,3 +8,10 @@ FROM (
   FROM movies WHERE is_active = 1
 ) AS r
 WHERE movies.id = r.id`;
+
+/** Refreshes the admin dashboard's catalogue summary, as every loader must (migration 0010). */
+export const REFRESH_CATALOGUE_STATS_SQL = `INSERT OR REPLACE INTO catalogue_stats (id, total, active, missing_year, missing_genres, counted_at)
+SELECT 1, COUNT(*), COALESCE(SUM(is_active), 0),
+       COALESCE(SUM(is_active AND year IS NULL), 0), COALESCE(SUM(is_active AND genres IS NULL), 0),
+       CAST(unixepoch('subsec') * 1000 AS INTEGER)
+  FROM movies`;

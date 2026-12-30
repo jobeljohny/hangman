@@ -30,6 +30,7 @@ import {
   type GuessOutcome,
 } from '@hangman/shared';
 import { DurableObject } from 'cloudflare:workers';
+import { FrameLimiter } from './frame-limit';
 import {
   KEY_REGEX,
   MAX_LIVES,
@@ -44,6 +45,7 @@ import {
   timeLeftSeconds,
   type Movie,
 } from './game-logic';
+import { rankSql } from './rank';
 import type { Env, GameState } from './types';
 
 /**
@@ -79,7 +81,6 @@ export const LOBBY_DISCONNECT_GRACE_MS = 60_000;
  * game's grace: every player watches the clock sit at 0 until the round ends, so it must feel instant.
  */
 export const DUEL_GRACE_MS = 600;
-const MAX_FRAMES_PER_SECOND = 30;
 const STATS_RETRY_MS = [5_000, 30_000, 300_000];
 
 interface Member {
@@ -171,7 +172,7 @@ const IN_DUEL: readonly DuelPhase[] = ['splash', 'playing', 'reveal', 'standings
 
 export class DuelRoom extends DurableObject<Env> {
   private room: RoomState | null = null;
-  private readonly frames = new WeakMap<WebSocket, { second: number; count: number }>();
+  private readonly limiter = new FrameLimiter();
   /** Serialises outbox flushes. */
   private flushChain: Promise<void> = Promise.resolve();
   /** Some board's latest guesses are only in its socket's attachment. */
@@ -241,7 +242,7 @@ export class DuelRoom extends DurableObject<Env> {
   }
 
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
-    if (this.rateLimited(ws)) {
+    if (this.limiter.limited(ws)) {
       this.closeSocket(ws, WS_CLOSE.RATE_LIMITED, 'rate limited');
       return;
     }
@@ -760,8 +761,7 @@ export class DuelRoom extends DurableObject<Env> {
   private async loadMember(uid: string): Promise<Member | null> {
     const row = await this.env.DB.prepare(
       `SELECT u.username, s.rounds_won AS roundsWon,
-              CASE WHEN s.highscore > 0
-                   THEN (SELECT COUNT(*) FROM statistics o WHERE o.highscore > s.highscore) + 1 END AS rank
+              CASE WHEN s.highscore > 0 THEN ${rankSql('s')} END AS rank
          FROM users u JOIN statistics s ON s.uid = u.uid
         WHERE u.uid = ?`,
     )
@@ -937,15 +937,6 @@ export class DuelRoom extends DurableObject<Env> {
     }
   }
 
-  private rateLimited(ws: WebSocket): boolean {
-    const second = Math.floor(Date.now() / 1000);
-    const f = this.frames.get(ws);
-    if (!f || f.second !== second) {
-      this.frames.set(ws, { second, count: 1 });
-      return false;
-    }
-    return ++f.count > MAX_FRAMES_PER_SECOND;
-  }
 }
 
 function send(ws: WebSocket, msg: DuelServerMessage) {

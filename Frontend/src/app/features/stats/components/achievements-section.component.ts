@@ -3,9 +3,8 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { Lock, Trophy } from 'lucide';
 import { iconSet } from '../../../core/lucide';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { UserStatistic } from '@hangman/shared';
-import { ApiService } from '../../../core/services/api.service';
+import { PlayerDataStore } from '../../../core/services/player-data.store';
 import { ACHIEVEMENTS, AchievementDef, achievementProgress } from '../achievements.data';
 import { AchievementDialogComponent, AchievementDialogData } from './achievement-dialog.component';
 
@@ -245,12 +244,16 @@ type Filter = 'all' | 'unlocked' | 'locked';
 })
 export class AchievementsSectionComponent {
   protected readonly icons = ICONS;
-  private readonly api = inject(ApiService);
   private readonly dialog = inject(Dialog);
 
   readonly stats = input.required<UserStatistic>();
 
-  protected readonly unlocked = rxResource({ stream: () => this.api.getMyAchievements() });
+  private readonly data = inject(PlayerDataStore);
+  protected readonly unlocked = this.data.myAchievements;
+
+  constructor() {
+    this.data.ensureMyAchievements();
+  }
   protected readonly total = ACHIEVEMENTS.length;
   protected readonly filter = signal<Filter>('all');
   protected readonly filters: readonly { value: Filter; label: string }[] = [

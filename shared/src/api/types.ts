@@ -103,6 +103,7 @@ export interface UserStatistic extends LeaderboardEntry {
 /** GET /api/me/stats. */
 export interface UserStat {
   statistics: UserStatistic;
+  /** Global rank. Exact up to `RANK_CAP`; `RANK_CAP + 1` means "below the cap" (show with `formatRank`). */
   rank: number;
 }
 
@@ -196,14 +197,17 @@ export interface AdminOverview {
     /** Players with at least one duel (from the per-player counters, so including duels before the log). */
     duellers: number;
   };
-  /** From the duel log, which starts with migration 0009 (earlier duels are only in the counters). */
+  /**
+   * From the duel log, which starts with migration 0009 (earlier duels are only in the counters).
+   * Counts cover the chart's 30 days, so a dashboard load never reads the whole log.
+   */
   duels: {
-    total: number;
+    last30d: number;
     last24h: number;
     last7d: number;
-    /** Mean players per duel (0 without duels). */
+    /** Mean players per duel in the last 30 days (0 without duels). */
     avgPlayers: number;
-    /** Duels that ended in a shared first place. */
+    /** Duels of the last 30 days that ended in a shared first place. */
     sharedFirst: number;
     /** The oldest logged duel, or null. */
     since: number | null;
@@ -216,16 +220,12 @@ export interface AdminOverview {
   topDuellers: AdminPlayer[];
   /** Last 30 days, days with no signups omitted. */
   signupsByDay: AdminDayCount[];
-  /** Last 30 days, days with no unlocks omitted. */
-  unlocksByDay: AdminDayCount[];
   recentPlayers: AdminPlayer[];
   newestPlayers: AdminPlayer[];
   topByGames: AdminPlayer[];
   topByStreak: AdminPlayer[];
-  /** Unlock count per achievement id (ids nobody holds are omitted). */
-  achievementCounts: { id: string; count: number }[];
-  recentUnlocks: { username: string; id: string; unlockedAt: number }[];
-  catalogue: { total: number; active: number; missingYear: number; missingGenres: number };
+  /** As of the last catalogue import (`countedAt`; null before the first one since migration 0010). */
+  catalogue: { total: number; active: number; missingYear: number; missingGenres: number; countedAt: number | null };
   /** Movies that most often ended players' latest runs. */
   runEnders: { title: string; count: number }[];
 }

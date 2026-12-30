@@ -6,7 +6,8 @@
  * The expected file format is described in the README ("Movie catalogue"). Every file should be an
  * upsert, so re-running is safe. Afterwards it renumbers pick_no (1..N over the active movies, best known
  * first by fame_rank), which the Worker needs to pick movies; see worker/migrations/0007_movie_pick_no.sql
- * and 0008_movie_fame_rank.sql.
+ * and 0008_movie_fame_rank.sql. Then it refreshes the admin dashboard's catalogue summary
+ * (worker/migrations/0010_catalogue_stats.sql).
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
@@ -44,6 +45,12 @@ const RENUMBER_PICK_NO_SQL =
   'FROM movies WHERE is_active = 1) AS r ' +
   'WHERE movies.id = r.id';
 
+const REFRESH_CATALOGUE_STATS_SQL =
+  'INSERT OR REPLACE INTO catalogue_stats (id, total, active, missing_year, missing_genres, counted_at) ' +
+  'SELECT 1, COUNT(*), COALESCE(SUM(is_active), 0), ' +
+  'COALESCE(SUM(is_active AND year IS NULL), 0), COALESCE(SUM(is_active AND genres IS NULL), 0), ' +
+  "CAST(unixepoch('subsec') * 1000 AS INTEGER) FROM movies";
+
 function d1Execute(arg) {
   const res = spawnSync('npx', ['wrangler', 'd1', 'execute', 'hangman-db', mode, '--yes', arg], {
     cwd: WORKER,
@@ -58,4 +65,6 @@ for (const [i, f] of files.entries()) {
 }
 console.log('Renumbering pick_no...');
 d1Execute(`--command=${RENUMBER_PICK_NO_SQL}`);
+console.log('Refreshing the catalogue summary...');
+d1Execute(`--command=${REFRESH_CATALOGUE_STATS_SQL}`);
 console.log(`Applied ${files.length} file(s) (${mode}).`);
