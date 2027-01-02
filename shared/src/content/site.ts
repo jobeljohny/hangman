@@ -6,6 +6,8 @@ export const SITE_INFO = {
   /** Public contact for legal/privacy requests. Must be a mailbox you actually monitor. */
   contactEmail: 'jobeljohny@gmail.com',
   feedbackUrl: 'https://feedback.hangmanonline.in',
+  /** Android app listing on Google Play. */
+  playStoreUrl: 'https://play.google.com/store/apps/details?id=in.hangmanonline.app',
   /** Web routes, relative to `url`. */
   paths: {
     privacy: '/privacy',

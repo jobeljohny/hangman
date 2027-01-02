@@ -24,9 +24,10 @@
   .board { order: 5; }
   .actions { order: 6; }
   .links { order: 7; }
+  .store { order: 8; }
 
   @include bp.up(md) {
-    .eyebrow, h1, .gallows, .board, .actions, .links { order: 0; }
+    .eyebrow, h1, .gallows, .board, .actions, .links, .store { order: 0; }
 
     display: grid;
     align-items: center;
@@ -40,7 +41,6 @@
 
 // ---- Scene: gallows with a swinging figure and a puzzle board -------------
 .scene {
-  display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-5);
@@ -80,7 +80,6 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--space-3) var(--space-4);
   min-height: 2.4rem;
   gap: var(--space-2) var(--space-3);
   // Mobile: smaller slots/letters; restored at md

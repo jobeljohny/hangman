@@ -8,6 +8,7 @@ import { interval } from 'rxjs';
 import { SITE } from '../../core/config/site.config';
 import { HomeAboutComponent } from './components/home-about.component';
 import { TipCardComponent } from './components/tip-card.component';
+import { PlayBadgeComponent } from '../../shared/play-badge/play-badge.component';
 
 const ICONS = iconSet({ CircleHelp, CodeXml, Crown, MessageSquareText, Play, Swords });
 
@@ -30,7 +31,7 @@ const HOLD_TICKS = 4;
   templateUrl: './home-page.component.html',
   styleUrl: './home-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TipCardComponent, HomeAboutComponent, LucideDynamicIcon],
+  imports: [RouterLink, TipCardComponent, HomeAboutComponent, LucideDynamicIcon, PlayBadgeComponent],
 })
 export class HomePageComponent {
   protected readonly icons = ICONS;
