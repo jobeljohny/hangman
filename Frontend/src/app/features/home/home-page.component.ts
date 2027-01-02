@@ -18,6 +18,8 @@ interface HomeLink {
   readonly icon: AppIcon;
   readonly route?: string;
   readonly href?: string;
+  /** Hidden on phones to keep the landing page short (still reachable from the nav menu / footer). */
+  readonly desktopOnly?: boolean;
 }
 
 /** Decorative demo puzzles for the title screen. */
@@ -37,7 +39,7 @@ export class HomePageComponent {
   protected readonly icons = ICONS;
   protected readonly links: readonly HomeLink[] = [
     { label: 'How to play', description: 'Rules and scoring', icon: ICONS.CircleHelp, route: '/instructions' },
-    { label: 'Leaderboard', description: 'See the top players', icon: ICONS.Crown, route: '/leaderboard' },
+    { label: 'Leaderboard', description: 'See the top players', icon: ICONS.Crown, route: '/leaderboard', desktopOnly: true },
     {
       label: 'Feedback',
       description: 'Share ideas, report bugs',
@@ -49,6 +51,7 @@ export class HomePageComponent {
       description: 'Source code on GitHub',
       icon: ICONS.CodeXml,
       href: 'https://github.com/jobeljohny/hangman',
+      desktopOnly: true,
     },
   ];
 

@@ -294,6 +294,12 @@ h1 {
     content: none;
   }
 
+  &.desktop-only {
+    @include bp.down(md) {
+      display: none;
+    }
+  }
+
   &:hover,
   &:focus-visible {
     transform: translateY(-2px);

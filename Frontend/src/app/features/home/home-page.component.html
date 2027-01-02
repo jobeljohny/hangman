@@ -32,12 +32,12 @@
     <nav class="links" aria-label="More">
       @for (link of links; track link.label) {
         @if (link.route) {
-          <a class="link" [routerLink]="link.route">
+          <a class="link" [class.desktop-only]="link.desktopOnly" [routerLink]="link.route">
             <svg [lucideIcon]="link.icon"></svg>
             <span class="text"><strong>{{ link.label }}</strong><small>{{ link.description }}</small></span>
           </a>
         } @else {
-          <a class="link" [href]="link.href" target="_blank" rel="noopener noreferrer">
+          <a class="link" [class.desktop-only]="link.desktopOnly" [href]="link.href" target="_blank" rel="noopener noreferrer">
             <svg [lucideIcon]="link.icon"></svg>
             <span class="text"><strong>{{ link.label }}</strong><small>{{ link.description }}</small></span>
           </a>
