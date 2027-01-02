@@ -50,7 +50,7 @@ export class HomePageComponent {
       label: 'About',
       description: 'Source code on GitHub',
       icon: ICONS.CodeXml,
-      href: 'https://github.com/jobeljohny/hangman',
+      href: SITE.repoUrl,
       desktopOnly: true,
     },
   ];

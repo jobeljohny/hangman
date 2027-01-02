@@ -1,0 +1,182 @@
+// Both layers sit under the header, so the X toggle stays put. The header's backdrop-filter makes it the
+// containing block, so the layers use absolute positioning plus a viewport height. No blur here: a
+// full-screen blur costs a lot on low-end phones, and only opacity/transform are animated.
+.scrim,
+.drawer {
+  position: absolute;
+  top: 100%;
+  height: calc(100vh - var(--header-height));
+  height: calc(100dvh - var(--header-height));
+}
+
+.scrim {
+  left: 0;
+  right: 0;
+  background: rgba(0, 0, 0, 0.5);
+  animation: fade 0.2s ease-out;
+}
+
+.drawer {
+  right: 0;
+  width: min(320px, 86vw);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom));
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: -24px 0 48px -24px rgba(0, 0, 0, 0.6);
+  animation: slide 0.28s var(--ease-out);
+}
+
+// ---- Account card -----------------------------------------------------------
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+
+  .btn svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  line-height: 1;
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+
+  strong {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    color: var(--text-faint);
+    font-size: 0.78rem;
+  }
+}
+
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+// ---- Rows ------------------------------------------------------------------
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 46px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast),
+    background-color var(--duration-fast);
+
+  svg,
+  img {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+
+  .ext {
+    width: 15px;
+    height: 15px;
+    margin-left: auto;
+    opacity: 0.5;
+  }
+
+  &:hover {
+    color: var(--text);
+    background: var(--surface-raised);
+  }
+
+  // Same treatment as the desktop nav's active link.
+  &.active {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+}
+
+hr {
+  margin: var(--space-1) var(--space-3);
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.foot {
+  margin-top: auto;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrim,
+  .drawer {
+    animation: none;
+  }
+}

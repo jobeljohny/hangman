@@ -48,25 +48,10 @@
     </div>
   </div>
 
-  @if (menuOpen()) {
-    <nav id="mobile-menu" class="mobile-menu" aria-label="Mobile">
-      @for (item of items(); track item.route) {
-        <a class="nav-link" [routerLink]="item.route" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!item.exact }" (click)="menuOpen.set(false)">
-          <svg [lucideIcon]="item.icon"></svg>
-          {{ item.label }}
-        </a>
-      }
-      <hr />
-      @if (isSignedIn()) {
-        @if (username()) {
-          <span class="nav-link user"><svg [lucideIcon]="icons.User"></svg>{{ username() }}</span>
-        } @else {
-          <button type="button" class="nav-link" (click)="chooseUsername()"><svg [lucideIcon]="icons.User"></svg>Choose username</button>
-        }
-        <button type="button" class="nav-link" (click)="signOut()"><svg [lucideIcon]="icons.LogOut"></svg>Log out</button>
-      } @else {
-        <button type="button" class="nav-link" (click)="signIn()"><svg [lucideIcon]="icons.LogIn"></svg>Sign in</button>
-      }
-    </nav>
+  <!-- Phone menu: its own chunk, fetched while idle so the first tap opens it instantly. -->
+  @defer (when menuOpen(); prefetch on idle) {
+    @if (menuOpen()) {
+      <app-mobile-menu [items]="items()" (closed)="menuOpen.set(false)" />
+    }
   }
 </header>
